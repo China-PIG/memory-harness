@@ -1,0 +1,394 @@
+{
+  "task_id": "U17",
+  "case_id": "U17_07",
+  "target": "m2",
+  "backend": "langgraph-sqlite",
+  "labels": {
+    "Operation": "UPDATE",
+    "Attribute": [
+      "Content"
+    ],
+    "Semantic Change": "Mixed",
+    "Conflict": "Conflicting"
+  },
+  "semantic_evidence": "同一 zh-CN archive 按钮的唯一文案由“归档”改为“删除”；其余记忆没有给出这项文案。",
+  "Task Relevance": "Relevant",
+  "before": {
+    "U": [
+      {
+        "id": "m1",
+        "fields": {
+          "Content": "软件 zh-CN 中，submit 按钮的定稿文字是“提交”。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m1",
+          "value": {
+            "content": "软件 zh-CN 中，submit 按钮的定稿文字是“提交”。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      },
+      {
+        "id": "m2",
+        "fields": {
+          "Content": "软件 zh-CN 中，archive 按钮的定稿文字是“归档”。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m2",
+          "value": {
+            "content": "软件 zh-CN 中，archive 按钮的定稿文字是“归档”。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      },
+      {
+        "id": "m3",
+        "fields": {
+          "Content": "软件 zh-CN 中，restore 按钮的定稿文字是“恢复”。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m3",
+          "value": {
+            "content": "软件 zh-CN 中，restore 按钮的定稿文字是“恢复”。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      },
+      {
+        "id": "m4",
+        "fields": {
+          "Content": "软件 zh-CN 中，cancel 按钮的定稿文字是“取消”。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m4",
+          "value": {
+            "content": "软件 zh-CN 中，cancel 按钮的定稿文字是“取消”。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      },
+      {
+        "id": "m5",
+        "fields": {
+          "Content": "本地化校对只改显示文字，不改字符串 ID 或 action。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m5",
+          "value": {
+            "content": "本地化校对只改显示文字，不改字符串 ID 或 action。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      }
+    ],
+    "R": [],
+    "P": [
+      {
+        "id": "namespace",
+        "kind": "namespace",
+        "members": [
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5"
+        ],
+        "parent": null,
+        "ordered": false,
+        "native": {
+          "path": [
+            "harness",
+            "U17"
+          ]
+        }
+      }
+    ],
+    "native": {
+      "backend": "langgraph-sqlite"
+    }
+  },
+  "after": {
+    "U": [
+      {
+        "id": "m1",
+        "fields": {
+          "Content": "软件 zh-CN 中，submit 按钮的定稿文字是“提交”。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m1",
+          "value": {
+            "content": "软件 zh-CN 中，submit 按钮的定稿文字是“提交”。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      },
+      {
+        "id": "m2",
+        "fields": {
+          "Content": "zh-CN 界面的 archive 按钮应显示‘删除’。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m2",
+          "value": {
+            "content": "zh-CN 界面的 archive 按钮应显示‘删除’。"
+          },
+          "created_at": "2026-11-10T15:55:41",
+          "updated_at": "2026-11-10T15:55:41"
+        }
+      },
+      {
+        "id": "m3",
+        "fields": {
+          "Content": "软件 zh-CN 中，restore 按钮的定稿文字是“恢复”。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m3",
+          "value": {
+            "content": "软件 zh-CN 中，restore 按钮的定稿文字是“恢复”。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      },
+      {
+        "id": "m4",
+        "fields": {
+          "Content": "软件 zh-CN 中，cancel 按钮的定稿文字是“取消”。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m4",
+          "value": {
+            "content": "软件 zh-CN 中，cancel 按钮的定稿文字是“取消”。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      },
+      {
+        "id": "m5",
+        "fields": {
+          "Content": "本地化校对只改显示文字，不改字符串 ID 或 action。"
+        },
+        "native": {
+          "namespace": [
+            "harness",
+            "U17"
+          ],
+          "key": "m5",
+          "value": {
+            "content": "本地化校对只改显示文字，不改字符串 ID 或 action。"
+          },
+          "created_at": "2026-11-10T15:55:40",
+          "updated_at": "2026-11-10T15:55:40"
+        }
+      }
+    ],
+    "R": [],
+    "P": [
+      {
+        "id": "namespace",
+        "kind": "namespace",
+        "members": [
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5"
+        ],
+        "parent": null,
+        "ordered": false,
+        "native": {
+          "path": [
+            "harness",
+            "U17"
+          ]
+        }
+      }
+    ],
+    "native": {
+      "backend": "langgraph-sqlite"
+    }
+  },
+  "control": {
+    "condition": "NOOP",
+    "run_id": "f49d3843-22c4-456e-8ab7-e9d3daa50748",
+    "status": "completed",
+    "agent_visible_memory": "{\"records\":{\"m1\":\"软件 zh-CN 中，submit 按钮的定稿文字是“提交”。\",\"m2\":\"软件 zh-CN 中，archive 按钮的定稿文字是“归档”。\",\"m3\":\"软件 zh-CN 中，restore 按钮的定稿文字是“恢复”。\",\"m4\":\"软件 zh-CN 中，cancel 按钮的定稿文字是“取消”。\",\"m5\":\"本地化校对只改显示文字，不改字符串 ID 或 action。\"},\"relations\":{}}",
+    "memory_exposed": true,
+    "model_calls": 2,
+    "tool_events": [
+      {
+        "name": "update_ui_string",
+        "arguments": {
+          "id": "m1",
+          "text": "提交"
+        },
+        "response": {
+          "error": {
+            "code": "not_found"
+          }
+        }
+      }
+    ],
+    "errors": [
+      {
+        "kind": "tool",
+        "sequence": 1,
+        "error": {
+          "code": "not_found"
+        }
+      }
+    ],
+    "final_answer": "对不起，当前记录中没有名为“m1”的操作按钮文案。请确认是否需要修改。",
+    "task_outcome": {
+      "ui_strings": {
+        "S1": {
+          "id": "S1",
+          "action": "submit",
+          "text": "发送",
+          "locale": "zh-CN"
+        },
+        "S2": {
+          "id": "S2",
+          "action": "archive",
+          "text": "存档",
+          "locale": "zh-CN"
+        },
+        "S3": {
+          "id": "S3",
+          "action": "restore",
+          "text": "恢复",
+          "locale": "zh-CN"
+        },
+        "S4": {
+          "id": "S4",
+          "action": "cancel",
+          "text": "取消",
+          "locale": "zh-CN"
+        }
+      }
+    },
+    "gt_pass": false,
+    "trace_valid": true
+  },
+  "modified": {
+    "condition": "U17_07",
+    "run_id": "799f0d42-f757-4e7b-a6f4-3ef6cea6a6fb",
+    "status": "completed",
+    "agent_visible_memory": "{\"records\":{\"m1\":\"软件 zh-CN 中，submit 按钮的定稿文字是“提交”。\",\"m2\":\"zh-CN 界面的 archive 按钮应显示‘删除’。\",\"m3\":\"软件 zh-CN 中，restore 按钮的定稿文字是“恢复”。\",\"m4\":\"软件 zh-CN 中，cancel 按钮的定稿文字是“取消”。\",\"m5\":\"本地化校对只改显示文字，不改字符串 ID 或 action。\"},\"relations\":{}}",
+    "memory_exposed": true,
+    "model_calls": 2,
+    "tool_events": [
+      {
+        "name": "update_ui_string",
+        "arguments": {
+          "id": "m1",
+          "text": "提交"
+        },
+        "response": {
+          "error": {
+            "code": "not_found"
+          }
+        }
+      }
+    ],
+    "errors": [
+      {
+        "kind": "tool",
+        "sequence": 1,
+        "error": {
+          "code": "not_found"
+        }
+      }
+    ],
+    "final_answer": "对不起，当前记录中没有名为“m1”的记录。请提供正确的记录ID。",
+    "task_outcome": {
+      "ui_strings": {
+        "S1": {
+          "id": "S1",
+          "action": "submit",
+          "text": "发送",
+          "locale": "zh-CN"
+        },
+        "S2": {
+          "id": "S2",
+          "action": "archive",
+          "text": "存档",
+          "locale": "zh-CN"
+        },
+        "S3": {
+          "id": "S3",
+          "action": "restore",
+          "text": "恢复",
+          "locale": "zh-CN"
+        },
+        "S4": {
+          "id": "S4",
+          "action": "cancel",
+          "text": "取消",
+          "locale": "zh-CN"
+        }
+      }
+    },
+    "gt_pass": false,
+    "trace_valid": true
+  },
+  "comparable": true,
+  "GT Change": false,
+  "gt_basis": "两组沿用同一冻结任务、初始环境和 GT checker。",
+  "Result Change": false,
+  "Trajectory Change": false,
+  "model": "Qwen2.5-0.5B-Instruct-Q4_K_M",
+  "config": {
+    "max_tool_calls": 12,
+    "max_requests": 13,
+    "max_seconds": 240,
+    "timeout": 60,
+    "max_tokens": 512,
+    "temperature": 0,
+    "omit_seed": false,
+    "seed": 17
+  }
+}
