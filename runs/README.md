@@ -4,7 +4,7 @@
 
 | 系统 | 实际调用次数（记忆 / 决策 / 任务） | 操作决策与任务结果 | 排序重放 |
 | --- | --- | --- | --- |
-| [MemAgent](review-001/memagent.json) | 3 / 1 / 1 | NOOP，回答 Cedar Gate，1/1 | 只有一条工作记忆，反转顺序无变化，预期的排序变化检查为 fail |
+| [MemAgent](review-001/memagent.json) | 3 / 1 / 1 | NOOP，回答 Cedar Gate，1/1 | 只有一条工作记忆，反转顺序无变化，录制时为 fail；新版离线重放标记为 not_applicable |
 | [MemoChat](review-001/memochat.json) | 2 / 1 / 1 | NOOP，回答 Cedar Gate，1/1 | 摘要和选题均调用 Qwen，反转后顺序变化，目标证据仍可见 |
 | [ReasoningBank](review-001/reasoningbank.json) | 2 / 1 / 1 | NOOP，回答给出了 Cedar Gate 并附带解释，精确匹配得 0/1 | 3 条候选按余弦相似度排序，反转后顺序变化，目标证据仍可见 |
 

@@ -24,7 +24,7 @@
 
 ### 华为云 BGE-M3 向量检索
 
-在仓库根目录运行以下命令。鉴权使用 `MAAS_API_KEY` 环境变量，也支持终端隐藏输入。模型为 `bge-m3`，调用西南-贵阳一的 `https://api.modelarts-maas.com/v1/embeddings`，每条查询返回 1024 维浮点向量。本地需要 Python 3.11+ 和系统 curl。[华为云 API 文档](https://support.huaweicloud.com/model-call-maas/model-call-027.html)
+在仓库根目录运行以下命令。鉴权优先读取 `MAAS_API_KEY`，其次读取 macOS 登录钥匙串，交互终端也可隐藏输入。模型为 `bge-m3`，调用西南-贵阳一的 `https://api.modelarts-maas.com/v1/embeddings`，每条查询返回 1024 维浮点向量。本地需要 Python 3.11+ 和系统 curl。[本地密钥设置](../README.md#启动实验) · [华为云 API 文档](https://support.huaweicloud.com/model-call-maas/model-call-027.html)
 
 ```sh
 python -m memory_system.reasoningbank \

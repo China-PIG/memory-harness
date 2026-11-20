@@ -1,43 +1,117 @@
 # Memory Harness
 
-用同一个任务比较 MemAgent、MemoChat 和 ReasoningBank，记录检索到的记忆、实际交付给任务模型的内容、操作决策和任务得分。记忆操作由华为云 DeepSeek 决策，任务由拯救者上的 Qwen 执行。ReasoningBank 使用华为云 BGE-M3 检索。
+Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 
-## 快速开始
+## 启动实验
 
-需要 Bash 和 Python 3.11+，在线运行还需要 curl 和对应的模型服务。启动脚本优先使用项目的 `.venv/bin/python`，其次使用 PATH 上的 `python3`。如果要运行含 SQLite 的完整测试，可在虚拟环境中执行 `python -m pip install -e '.[sqlite]'`。
+在仓库根目录运行以下命令。需要 Bash 和 Python 3.11 或更高版本。启动脚本优先使用 `.venv/bin/python`，其次使用 `PATH` 中的 `python3`。
+
+**先用已有报告做一次离线实验。** 下面的命令读取保存的 ReasoningBank 候选，查看返回前 1、2、3 条记忆时，送货入口 `Cedar Gate` 是否出现在最终上下文中。它可以断网运行，无需 API 密钥。
 
 ```sh
-./run.sh                              # 在内置 QA 用例上顺序运行三个系统
-./run.sh pipeline --system memagent    # 单独运行一个系统
-./run.sh stage-replay --from-report runs/review-001/reasoningbank.json
-./run.sh --help
+./run.sh stage-replay --from-report runs/review-001/reasoningbank.json \
+  --top-n 1,2,3 --check
 ```
 
-前两条命令从环境变量 `MAAS_API_KEY` 读取密钥，交互终端也可以隐藏输入一次。第三条命令自动识别报告中的系统并在本地重放，无需密钥。
+终端会打印报告路径。在这份录制上，原生排序取第 1 条时看不到目标证据，取前 2 条时能够看到。查看报告中的 `stage_replay.sensitivity.sweep` 可逐项核对命中与证据检查。`--check` 检查录制基线和声明的对照，扫描中某个较小的 `k` 缺少证据仍会作为实验结果保留。
 
-## 运行自己的用例
+**用真实模型运行完整实验。** 在线运行还需要系统 `curl`、可访问的 Qwen/Ollama 服务，以及有权调用所需华为云 MaaS 模型的密钥。项目优先读取环境变量 `MAAS_API_KEY`。在 macOS 上，环境变量为空时自动读取登录钥匙串。两者均无可用密钥时，交互终端会提示隐藏输入一次。
+
+在 Mac 上可用下面的命令保存或更换项目密钥。按提示隐藏输入，密钥保存在仓库外的系统钥匙串中，后续终端和批处理均可复用。
 
 ```sh
+security add-generic-password -a MAAS_API_KEY -s memory-harness.huawei-maas -U -w
+```
+
+```sh
+# 用内置的博物馆送货用例，依次运行三个系统
+./run.sh
+
+# 只运行 MemoChat
+./run.sh pipeline --system memochat
+
+# 用中文订单问题和已有经验库运行 ReasoningBank
 ./run.sh pipeline --system reasoningbank \
   --case examples/order-lookup.json --bank examples/reasoningbank.jsonl
 ```
 
-`--case` 提供问题、历史、可接受答案和 `top_n`。`--bank` 为 ReasoningBank 指定已有经验库。`--config`、`--policy`、`--repository`、`--split-plan` 和阶段重放参数与单系统 Python CLI 共用。查看三种入口和策略验证的用法。[实验运行与评估](assets/experiment-guide.md)
+| 系统 | 写入和检索如何工作 | 默认记忆模型 |
+| --- | --- | --- |
+| MemAgent | 保存有序历史块。查询时逐块读取，用问题与上一轮工作记忆生成下一轮工作记忆。 | Qwen |
+| MemoChat | 从对话中提取主题和摘要。查询时选择相关主题，返回对应片段和近期对话。 | Qwen |
+| ReasoningBank | 导入已有经验，按当前问题与历史查询的向量余弦相似度选取记录，交付其中的 `memory_items`。 | 华为云 `bge-m3` |
 
-每次启动会在项目的 `runs/local/<时间戳>-<随机后缀>/` 下为每个系统保存一份 JSON。可用 `--output-dir DIR` 指定批次的父目录，或用 `--output FILE` 为单系统指定新文件。命令行传入的相对路径以当前工作目录为准。
+三个系统默认都由华为云 `deepseek-v4.1-flash` 决定是否操作记忆，由 `qwen3.5:4b-q4_K_M-memory32k` 执行任务。`--config` 可分别覆盖 `memory_pipeline`、`decision`、`task` 三个角色的配置。例如，若上述 Qwen 模型运行在本机 Ollama，可将以下内容保存为 `ollama.json`，再执行 `./run.sh pipeline --system memagent --config ollama.json`。[记忆系统接入说明](memory_system/README.md)
 
-终端汇总每个系统的状态、决策、得分和报告路径。`[0]` 表示运行完成且答案未通过用例的匹配规则；操作对照的两个分数依次属于原始分支和干预分支。某个系统执行失败时，批次继续运行后续系统，最后以非零状态退出。
+```json
+{
+  "memory_pipeline": {"endpoint": "http://localhost:11434/api/chat"},
+  "task": {"endpoint": "http://localhost:11434/api/chat"}
+}
+```
 
-## 项目结构
+## 一次 pipeline 怎样运行
+
+```mermaid
+flowchart TD
+    A["用例提供有序历史、问题和 top_n"] --> B["记忆系统写入历史，按问题召回候选"]
+    B --> C["保存存储与候选检查点，按原生顺序取前 n 条"]
+    C --> D["捕获原始命中、可见记忆 M₀ 和实际准备发送的消息"]
+    D --> E["stage-replay 从相同检查点重放各组"]
+    E --> F["比较排序、命中和最终上下文，记录证据去向"]
+    D --> G["post-retrieval 由 DeepSeek 读取原始命中与可见记忆"]
+    G -->|NOOP| H["Qwen 使用 M₀ 执行一次任务"]
+    G -->|有效操作| I["在副本上执行并核验修改，得到 M₁"]
+    I --> J["两个独立会话分别使用 M₀ 和 M₁ 执行任务"]
+    H --> K["本地评分，记录任务轨迹与调用成本"]
+    J --> K
+    F --> L["该系统的 JSON 报告"]
+    K --> L
+```
+
+1. **准备任务。** 默认用例询问星期五玻璃展柜的送货入口。自定义 `--case` 提供 `id`、`history`、`question`、`accepted_answers`、`top_n`。可选的 `expected_evidence` 指定阶段检查要追踪的证据，省略时使用第一个可接受答案。ReasoningBank 的 `--bank` 用 JSONL 经验记录替换该用例的历史。[示例用例](examples/order-lookup.json) · [示例经验库](examples/reasoningbank.jsonl)
+2. **捕获共同起点。** 每个系统在自己的临时工作区写入历史并检索。Harness 保存截取前的候选、原始命中顺序、交付消息和截断记录。M₀ 表示模型输入中实际可见的记忆。
+3. **重放记忆处理阶段。** 完整 `pipeline` 先运行 `stage-replay`，默认比较原生排序与反转排序。在相同上下文预算下，沿候选、前 n 条命中和最终消息追踪证据。这个阶段到任务模型的输入边界结束，任务效果记为 `not_evaluated`。
+4. **执行任务并评分。** 随后的 `post-retrieval` 从同一份原始快照开始。DeepSeek 选择 `NOOP` 时，Qwen 只走原始分支。提案通过核验并产生变化时，Qwen 分别运行原始和干预分支。Harness 保存实际请求、回答、工具事件和成本，再按同一任务标准比较。默认 QA 在本地规范化回答后，与 `accepted_answers` 做精确匹配，得分为 0 或 1。
+
+## 选择对照实验
+
+| 想回答的问题 | 运行方式 | 看什么 |
+| --- | --- | --- |
+| 固定同一次操作，结果能否复现？ | `./run.sh post-retrieval --system memagent --repeats 3 --decision-mode fixed` | 决策一次，复用提案。查看逐次报告和 `repeat_variation` 的有效配对数、均值、标准差。改用 `redraw` 会每次重新决策。 |
+| 改召回、改排序、两者都改，哪一种影响交付？ | `./run.sh stage-replay --from-report runs/review-001/reasoningbank.json --stage-plan examples/recall-rank-plan.json` | 从同一份存储运行 `baseline`、`recall`、`rank`、`both` 四组。逐组核对基线复现、阶段变化与最终可见证据。 |
+| 哪些离线改动能补回缺失证据？ | `./run.sh stage-replay --from-report runs/review-001/reasoningbank.json --search` | `search.candidates` 列出各组的新增覆盖和退化，`search.top` 列出满足筛选条件的组。 |
+
+阶段重放也可使用已有诊断规则，显式启用 `--native-recall` 时可重新调用记忆模型。若要检验候选改动在独立任务上的正确率，可以在开发集形成候选、在验证集选定并冻结版本，再由 `SystemEvaluationHarness` 对留出任务运行两套系统。操作策略修订、证据交接和评估清单有完整的命令示例。[实验运行与评估](assets/experiment-guide.md)
+
+## 怎样读报告
+
+默认路径为 `runs/local/<时间戳>-<随机后缀>/<系统名>.json`。用 `--output-dir DIR` 更换批次父目录，或用 `--output FILE` 给单系统指定一个新文件。批次会继续运行后续系统，最后统一返回退出状态。
+
+| JSON 字段 | 可以核对的内容 |
+| --- | --- |
+| `checkpoint` | 查询、原生存储、截取前的候选和 `top_n`。 |
+| `stage_replay.arm_reports`、`stage_replay.comparisons` | 每组的命中与交付上下文，基线是否复现，证据在哪一阶段出现或丢失。新版重放在 `evidence_journeys` 中保留逐阶段记录。 |
+| `post_retrieval.decision_record`、`post_retrieval.task_traces` | 单次决策、提案与实际任务执行。用 `--repeats` 时，在 `post_retrieval.reports` 中逐次查看。 |
+| `post_retrieval.task_feedback.scores` | `NOOP` 是单次得分，如 `[1]`。有效干预按 `[原始分, 干预分]` 排列，如 `[0, 1]`。 |
+| `cost_breakdown` | 按记忆处理、操作决策、任务执行和评估角色记录的调用。 |
+
+例如，同一博物馆用例的历史报告中，MemAgent 和 MemoChat 都选择了 `NOOP` 并得到 `[1]`。ReasoningBank 的回答包含正确门名和额外解释，精确匹配得到 `[0]`。另一次删除餐饮记忆的配对实验中，两个分支都得到 0 分。运行状态、证据是否可见、任务是否得分，可以在这几份报告中分别核对。[真实运行与报告索引](runs/README.md)
+
+## 代码与验证
 
 | 位置 | 用途 |
 | --- | --- |
-| [run.sh](run.sh) | 从工作区启动单个系统或顺序运行整个批次 |
-| [memory_harness/](memory_harness/) | `launcher.py` 调度批次，`cli.py` 处理单系统参数和模型配置，`pipeline.py` 编排实验，`evaluation.py` 和 `policy_evaluation.py` 负责评估 |
-| [memory_system/](memory_system/README.md) | 三种记忆系统的实现、模型客户端和接入说明 |
-| [examples/](examples/) | 可直接传给启动脚本的任务、ReasoningBank 经验库和阶段规则 |
-| [runs/](runs/README.md) | 已保存的真实运行、回归报告与本地批次 |
-| [assets/](assets/) | [框架设计](assets/memory-harness-framework.md)、[代码设计](assets/memory-harness-code-framework.md)、流程图和 [SQLite 实验说明](assets/sqlite-experiment.md) |
-| [tests/](tests/) | 核心逻辑、模型回放、系统接入和启动脚本的回归测试 |
+| [run.sh](run.sh) · [launcher.py](memory_harness/launcher.py) · [cli.py](memory_harness/cli.py) | 选择系统、读取配置、调度批次和保存报告。 |
+| [pipeline.py](memory_harness/pipeline.py) · [memory_system/](memory_system/) | 共享实验编排、内置 QA 和三套记忆系统实现。 |
+| [stage_replay.py](memory_harness/stage_replay.py) · [post_retrieval.py](memory_harness/post_retrieval.py) | 记忆阶段重放、交付核验、操作干预和配对任务执行。 |
+| [evaluation.py](memory_harness/evaluation.py) · [policy_evaluation.py](memory_harness/policy_evaluation.py) | 冻结系统评估、操作策略比较和重复统计。 |
+| [框架设计](assets/memory-harness-framework.md) · [代码设计](assets/memory-harness-code-framework.md) · [SQLite 实验](assets/sqlite-experiment.md) | 设计依据、接口约定及 SQLite 实验说明。 |
 
-安装 SQLite 测试依赖后，在项目根目录执行 `python -m unittest discover -s tests -v`。
+查看完整启动参数可运行 `./run.sh --help`。运行含 SQLite 用例的完整测试可使用以下命令。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[sqlite]'
+.venv/bin/python -m unittest discover -s tests -v
+```
