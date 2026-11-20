@@ -2,6 +2,8 @@
   {
     "stage": "rank",
     "strategy": "lexical-v1",
+    "goal": "repair",
+    "dropped_stage": "rank",
     "observed": false,
     "when_stages": {"recall": true},
     "context_status": "fail",
@@ -11,6 +13,7 @@
   {
     "stage": "recall",
     "strategy": "rerun-native-v1",
+    "goal": "reproduce",
     "observed": true,
     "context_status": "pass",
     "expected_change": false,

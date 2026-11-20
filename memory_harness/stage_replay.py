@@ -1,10 +1,12 @@
 """Replay native candidates or stored history to the local task-input boundary."""
 
+from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass
 from time import monotonic
 
-from .checks import aggregate_checks, diagnose, verify
+from .checks import aggregate_checks, diagnose
+from .evidence import VERSION
 from .records import ContextObservation, RetrievalSnapshot, ref
 from .stages import (
     CandidateBatch,
@@ -24,10 +26,98 @@ def stage_content(value):
     return value
 
 
+def probe_output(record):
+    value = record["output"]
+    if record["stage"] == "rank":
+        return [h.unit_ids for h in sorted(value.hits, key=lambda h: h.rank)]
+    return stage_content(value)
+
+
+def stage_check(left, right, expected, reproduced, candidates, distinct):
+    stage = left["stage"]
+    same_input = left["input_ref"] == right["input_ref"]
+    a, b = left["output"], right["output"]
+    changed = ref(stage_content(a)) != ref(stage_content(b))
+    reordered = None
+    feasible = None
+    count = None
+    if stage == "rank":
+        reordered = probe_output(left) != probe_output(right)
+        if isinstance(candidates, CandidateBatch):
+            count = len(candidates.units)
+            feasible = len({u.id for u in candidates.units}) > 1
+    if distinct > 1:
+        feasible = True
+    effect = reordered if stage == "rank" else changed
+    if expected is None:
+        status, reason = "not_applicable", "no_expectation"
+    elif reproduced is not True or not same_input:
+        status, reason = (
+            "unknown",
+            "unverified_baseline" if reproduced is not True else "different_inputs",
+        )
+        feasible = None
+    elif not expected or effect:
+        feasible = True
+        status, reason = ("pass" if effect == expected else "fail"), "compared"
+    elif feasible is False:
+        status, reason = "not_applicable", "probe_infeasible"
+    elif feasible is True:
+        status, reason = "fail", "unchanged"
+    else:
+        status, reason = "unknown", "feasibility_unknown"
+    return dict(
+        stage=stage,
+        same_input=same_input,
+        changed=changed,
+        order_changed=reordered,
+        expected_change=expected,
+        status=status,
+        status_reason=reason,
+        probe=dict(feasible=feasible, candidates=count, distinct_outputs=distinct),
+        input_refs=[left["input_ref"], right["input_ref"]],
+        output_refs=[left["output_ref"], right["output_ref"]],
+    )
+
+
+def journeys(findings):
+    return [
+        dict(
+            expectation_ref=f["expectation_ref"],
+            hops=f["stages"],
+            dropped_stage=f["dropped_stage"],
+        )
+        for f in findings
+    ]
+
+
 @dataclass(frozen=True)
 class StagePatch:
     stage: str
     strategy: str
+
+
+def replay_events(events, replay):
+    events = list(events)
+    ids = [e.get("event_id") for e in events]
+    if (
+        not ids
+        or not all(isinstance(key, str) and key for key in ids)
+        or len(set(ids)) != len(ids)
+    ):
+        raise ValueError("Expected unique recorded retrieval event IDs")
+    reports = [dict(event_id=e["event_id"], replay=replay(e)) for e in events]
+    return dict(
+        status="completed"
+        if all(r["replay"]["status"] in ("completed", "no_proposal") for r in reports)
+        else "incomplete",
+        events=reports,
+        agent_api_called=False,
+        task_effect="not_evaluated",
+        limitations=[
+            "Later queries follow the recording; task behavior was not evaluated."
+        ],
+    )
 
 
 class StageReplayHarness:
@@ -44,27 +134,18 @@ class StageReplayHarness:
 
     def run_events(self, events, **plan):
         """Replay each recorded query with its own seed and policy, preserving event order."""
-        events = list(events)
-        if not events or len({e["event_id"] for e in events}) != len(events):
-            raise ValueError("Expected unique recorded retrieval event IDs")
-        reports = []
-        for event in events:
-            result = self.run(
+
+        def replay(event):
+            return self.run(
                 event["checkpoint"],
                 event["seed"],
                 event["policy"],
                 event["original"],
+                event_id=event["event_id"],
                 **plan,
             )
-            reports.append(dict(event_id=event["event_id"], replay=result))
-        return dict(
-            status="completed"
-            if all(r["replay"]["status"] == "completed" for r in reports)
-            else "incomplete",
-            events=reports,
-            agent_api_called=False,
-            task_effect="not_evaluated",
-        )
+
+        return replay_events(events, replay)
 
     def run(
         self,
@@ -77,9 +158,13 @@ class StageReplayHarness:
         comparisons,
         baseline="baseline",
         split_ref=None,
+        event_id=None,
+        task_id=None,
     ):
         report = dict(
             entry="stage_replay",
+            evidence_version=VERSION,
+            task_effect="not_evaluated",
             agent_api_called=False,
             arm_reports={},
             comparisons=[],
@@ -159,8 +244,11 @@ class StageReplayHarness:
                     recall = strategies.get("recall")
                     started = monotonic()
                     reused = recall in cache
+                    reader = self.recalls.get(recall)
                     ledger = getattr(
-                        getattr(self.recalls.get(recall), "chat", None), "calls", None
+                        reader,
+                        "calls",
+                        getattr(getattr(reader, "chat", None), "calls", None),
                     )
                     offset = len(ledger) if ledger is not None else 0
                     if recall not in cache:
@@ -214,10 +302,12 @@ class StageReplayHarness:
                     ]
                 ctx = self.contexts.prepare_retrieval(hits, seed, policy)
                 report["arm_reports"][arm] = dict(
-                    trace_id=ref([report["checkpoint_ref"], arm]),
+                    trace_id=ref([report["checkpoint_ref"], arm, event_id])
+                    if event_id is not None
+                    else ref([report["checkpoint_ref"], arm]),
                     query_id=checkpoint.query.id,
-                    task_id=None,
-                    retrieval_event_id=ref(hits),
+                    task_id=task_id,
+                    retrieval_event_id=event_id if event_id is not None else ref(hits),
                     checkpoint_ref=report["checkpoint_ref"],
                     system_ref=checkpoint.system,
                     stage_records=stages,
@@ -244,30 +334,29 @@ class StageReplayHarness:
                 if all(r["stage"] in refs for r in base["stage_records"])
                 else None
             )
+        controls = {}
+        for arm in report["arm_reports"].values():
+            for record in arm["stage_records"]:
+                key = (record["stage"], record["input_ref"])
+                controls.setdefault(key, set()).add(ref(probe_output(record)))
         for a, b, expectations, *extra in comparisons:
             x, y = (report["arm_reports"][arm] for arm in (a, b))
             before, after = (trace["context_observation"].prepared for trace in (x, y))
             stage_checks = []
             expected_effects = extra[0] if extra else {}
+            candidates = next(
+                (r["output"] for r in x["stage_records"] if r["stage"] == "recall"),
+                getattr(checkpoint, "source", None),
+            )
             for left, right in zip(x["stage_records"], y["stage_records"]):
-                stage = left["stage"]
-                same_input = left["input_ref"] == right["input_ref"]
-                changed = ref(stage_content(left["output"])) != ref(
-                    stage_content(right["output"])
-                )
-                expectation = expected_effects.get(stage)
                 stage_checks.append(
-                    dict(
-                        stage=stage,
-                        same_input=same_input,
-                        changed=changed,
-                        input_refs=[left["input_ref"], right["input_ref"]],
-                        output_refs=[left["output_ref"], right["output_ref"]],
-                        status="not_applicable"
-                        if expectation is None
-                        else "pass"
-                        if changed == expectation
-                        else "fail",
+                    stage_check(
+                        left,
+                        right,
+                        expected_effects.get(left["stage"]),
+                        reproduced,
+                        candidates,
+                        len(controls[left["stage"], left["input_ref"]]),
                     )
                 )
             seen = {c["stage"] for c in stage_checks}
@@ -279,10 +368,18 @@ class StageReplayHarness:
                         detail="Requested stage unobservable",
                     )
                 )
-            checks = verify(after, expectations, before)
             before_fields = {u.id: u.fields for u in before.visible.U}
             after_fields = {u.id: u.fields for u in after.visible.U}
+            diagnosis = diagnose(x["stage_records"], before, expectations, before)
+            after_diagnosis = diagnose(y["stage_records"], after, expectations, before)
+            checks = [f["context"] for f in after_diagnosis]
             feedback = dict(
+                arms=[a, b],
+                patches=[arms[a], arms[b]],
+                evidence_journeys=dict(
+                    a=journeys(diagnosis), b=journeys(after_diagnosis)
+                ),
+                stage_status_counts=dict(Counter(c["status"] for c in stage_checks)),
                 comparison_id=f"{a}/{b}",
                 trace_refs=[x["trace_id"], y["trace_id"]],
                 baseline_reproduced=reproduced,
@@ -290,8 +387,8 @@ class StageReplayHarness:
                 stage_effect_status=aggregate_checks(stage_checks),
                 checks=checks,
                 alignment=aggregate_checks(checks),
-                diagnosis=diagnose(x["stage_records"], before, expectations),
-                baseline_checks=verify(before, expectations, before),
+                diagnosis=diagnosis,
+                baseline_checks=[f["context"] for f in diagnosis],
                 task_effect="not_evaluated",
                 unexpected_changes=dict(
                     added_visible_units=sorted(
@@ -329,10 +426,20 @@ class StageReplayHarness:
                     if max(len(arms[a]), len(arms[b])) > 1
                     else []
                 ),
-                removed_visible_units=sorted(
-                    {u.id for u in before.visible.U} - {u.id for u in after.visible.U}
-                ),
             )
+            for scope in ("R", "P"):
+                before_refs = {ref(value) for value in getattr(before.visible, scope)}
+                after_refs = {ref(value) for value in getattr(after.visible, scope)}
+                feedback["unexpected_changes"][f"removed_{scope}"] = sorted(
+                    before_refs - after_refs
+                )
+                feedback["unexpected_changes"][f"added_{scope}"] = sorted(
+                    after_refs - before_refs
+                )
+            # Compatibility with older report readers.
+            feedback["removed_visible_units"] = feedback["unexpected_changes"][
+                "removed_visible_units"
+            ]
             report["comparisons"].append(feedback)
             report["learning_records"].append(
                 dict(

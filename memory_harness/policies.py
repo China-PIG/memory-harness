@@ -151,11 +151,24 @@ class StageProposalPolicy:
                 )
             if "expected_change" in rule and type(rule["expected_change"]) is not bool:
                 raise ValueError("Stage change expectation must be boolean")
+            goal = rule.get(
+                "goal", "repair" if rule.get("expected_change", True) else "reproduce"
+            )
+            if goal not in ("repair", "reproduce"):
+                raise ValueError("Stage rule goal must be repair or reproduce")
+            expected = rule.get("expected_change", goal != "reproduce")
+            if goal == "reproduce" and expected:
+                raise ValueError("Reproduction requires unchanged stage output")
             for finding in diagnosis:
                 item = next((s for s in finding["stages"] if s["stage"] == stage), None)
                 observed = {s["stage"]: s["observed"] for s in finding["stages"]}
                 if (
                     item
+                    and item.get("source_ref") is not None
+                    and (
+                        "dropped_stage" not in rule
+                        or finding.get("dropped_stage") == rule["dropped_stage"]
+                    )
                     and item["observed"] is rule["observed"]
                     and finding["context"]["status"] == rule["context_status"]
                     and all(
@@ -167,8 +180,9 @@ class StageProposalPolicy:
                         dict(
                             patch=StagePatch(stage, rule["strategy"]),
                             rule_ref=ref(rule),
+                            goal=goal,
                             parameters={},
-                            expected_change=rule.get("expected_change", True),
+                            expected_change=expected,
                             basis=rule.get(
                                 "basis", "Matched stage observation and delivery check"
                             ),

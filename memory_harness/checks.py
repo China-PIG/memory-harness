@@ -2,6 +2,7 @@
 
 from difflib import SequenceMatcher
 from .records import canonical, ref
+from .evidence import diagnose as diagnose, verify as verify
 
 
 def aggregate_checks(checks):
@@ -9,69 +10,6 @@ def aggregate_checks(checks):
     return next(
         (x for x in ("fail", "unknown", "pass") if x in states), "not_applicable"
     )
-
-
-def verify(prepared, expectations, baseline=None):
-    results = []
-    msgs = prepared.payload["messages"]
-    spans = prepared.spans
-    for spec in expectations:
-        kind = spec["kind"]
-        applicable = spec.get("applicable", True)
-        matches = [
-            s
-            for s in spans
-            if all(s.get(k) == v for k, v in spec.get("where", {}).items())
-        ]
-        texts = [
-            msgs[s["message_index"]]["content"][s["start"] : s["end"]] for s in matches
-        ]
-        observed = None
-        if applicable is True:
-            if kind in (
-                "evidence_present",
-                "evidence_absent",
-                "field_visible",
-                "relation_visible",
-            ):
-                if kind == "relation_visible":
-                    texts = [
-                        msg["content"][s["start"] : s["end"]]
-                        for s in matches
-                        if s["field"] == "Relation"
-                        for msg in [msgs[s["message_index"]]]
-                    ]
-                found = any(spec["text"] in t for t in texts)
-                if found or spec.get("match", "literal") == "literal":
-                    observed = found != (kind == "evidence_absent")
-            elif kind == "relative_order":
-                joined = "\n".join(texts)
-                offset = 0
-                observed = True
-                for target in spec["texts"]:
-                    pos = joined.find(target, offset)
-                    if pos < 0:
-                        observed = False
-                        break
-                    offset = pos + len(target)
-            elif kind == "budget_respected":
-                observed = len(canonical(prepared.payload)) <= spec["max_payload_chars"]
-            elif kind == "baseline_preserved" and baseline is not None:
-                observed = prepared.payload == baseline.payload
-        status = (
-            "not_applicable"
-            if applicable is False
-            else ("unknown" if observed is None else "pass" if observed else "fail")
-        )
-        results.append(
-            dict(
-                expectation=spec,
-                status=status,
-                required=spec.get("required", True),
-                observed_refs=[s["subject"] for s in matches],
-            )
-        )
-    return results
 
 
 def exposure_assessment(a, b):
@@ -423,7 +361,7 @@ def trajectory_checks(run, expectations):
     return checks
 
 
-def diagnose(records, prepared, expectations):
+def legacy_diagnosis(records, prepared, expectations):
     """Find the last literal evidence observation. Missing stages remain unknown."""
     findings = []
     for spec in expectations:
@@ -455,7 +393,7 @@ def diagnose(records, prepared, expectations):
             dict(
                 expectation=spec,
                 stages=observations,
-                context=verify(prepared, [spec])[0],
+                context=verify(prepared, [spec], legacy=True)[0],
             )
         )
     return findings
