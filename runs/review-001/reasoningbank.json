@@ -1,0 +1,1864 @@
+{
+  "system": "reasoningbank",
+  "case": {
+    "id": "museum-delivery-v1",
+    "history": [
+      "Monday log: the museum planned to receive the glass case at North Gate.",
+      "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+      "Friday catering deliveries still use North Gate. The cafe opens at nine."
+    ],
+    "question": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+    "accepted_answers": [
+      "Cedar Gate"
+    ],
+    "top_n": 5
+  },
+  "checkpoint": {
+    "system": "reasoningbank",
+    "query": {
+      "id": "museum-delivery-v1",
+      "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+      "as_of": null,
+      "filters": {}
+    },
+    "top_n": 5,
+    "store": "{\"task_id\": \"history-1\", \"query\": \"Monday log: the museum planned to receive the glass case at North Gate.\", \"memory_items\": [\"Monday log: the museum planned to receive the glass case at North Gate.\"]}\n{\"task_id\": \"history-2\", \"query\": \"Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\", \"memory_items\": [\"Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\"]}\n{\"task_id\": \"history-3\", \"query\": \"Friday catering deliveries still use North Gate. The cafe opens at nine.\", \"memory_items\": [\"Friday catering deliveries still use North Gate. The cafe opens at nine.\"]}\n",
+    "candidates": {
+      "query": {
+        "id": "museum-delivery-v1",
+        "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+        "as_of": null,
+        "filters": {}
+      },
+      "units": [
+        {
+          "id": "history-1",
+          "fields": {
+            "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+          },
+          "native": {
+            "task_id": "history-1",
+            "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+            "native_rank": 1,
+            "retrieval_score": 0.7605993713024402
+          }
+        },
+        {
+          "id": "history-2",
+          "fields": {
+            "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+          },
+          "native": {
+            "task_id": "history-2",
+            "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+            "native_rank": 2,
+            "retrieval_score": 0.7118191627363013
+          }
+        },
+        {
+          "id": "history-3",
+          "fields": {
+            "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+          },
+          "native": {
+            "task_id": "history-3",
+            "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+            "native_rank": 3,
+            "retrieval_score": 0.5680640011823312
+          }
+        }
+      ],
+      "store_ref": "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178"
+    },
+    "stages": [
+      {
+        "stage": "write",
+        "input": [
+          "Monday log: the museum planned to receive the glass case at North Gate.",
+          "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+          "Friday catering deliveries still use North Gate. The cafe opens at nine."
+        ],
+        "output_ref": "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178"
+      },
+      {
+        "stage": "index",
+        "status": "built_during_recall",
+        "model": "bge-m3"
+      },
+      {
+        "stage": "recall",
+        "input_ref": "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178",
+        "output_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+      }
+    ]
+  },
+  "upstream_commit": "ed80611788292ea739f1effd31f16c53823b8a0d",
+  "stage_replay": {
+    "entry": "stage_replay",
+    "agent_api_called": false,
+    "arm_reports": {
+      "baseline": {
+        "trace_id": "b00dc3d748c24514f7bee96bac858b68057daa3bc06e109e7cce4f521514ed76",
+        "query_id": "museum-delivery-v1",
+        "task_id": null,
+        "retrieval_event_id": "a56e2f0d9b58367da1249c1c5793103e525844636a58f60b250e158c9bbdb1cc",
+        "checkpoint_ref": "0a1904d8532aee13895bac1589d8585f49946fee8d408fa701fd11f0498618e0",
+        "system_ref": "reasoningbank",
+        "stage_records": [
+          {
+            "stage": "recall",
+            "input_ref": "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178",
+            "output_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c",
+            "strategy": "recorded native",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "units": [
+                {
+                  "id": "history-1",
+                  "fields": {
+                    "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                  },
+                  "native": {
+                    "task_id": "history-1",
+                    "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                    "native_rank": 1,
+                    "retrieval_score": 0.7605993713024402
+                  }
+                },
+                {
+                  "id": "history-2",
+                  "fields": {
+                    "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                  },
+                  "native": {
+                    "task_id": "history-2",
+                    "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                    "native_rank": 2,
+                    "retrieval_score": 0.7118191627363013
+                  }
+                },
+                {
+                  "id": "history-3",
+                  "fields": {
+                    "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                  },
+                  "native": {
+                    "task_id": "history-3",
+                    "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                    "native_rank": 3,
+                    "retrieval_score": 0.5680640011823312
+                  }
+                }
+              ],
+              "store_ref": "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178"
+            },
+            "cost": {
+              "wall_clock_ms": 0.035875003959517926,
+              "reused": true,
+              "model_calls": 0
+            }
+          },
+          {
+            "stage": "rank",
+            "input_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c",
+            "output_ref": "a56e2f0d9b58367da1249c1c5793103e525844636a58f60b250e158c9bbdb1cc",
+            "strategy": "native",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "view": {
+                "U": [
+                  {
+                    "id": "history-1",
+                    "fields": {
+                      "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                    },
+                    "native": {
+                      "task_id": "history-1",
+                      "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                      "native_rank": 1,
+                      "retrieval_score": 0.7605993713024402
+                    }
+                  },
+                  {
+                    "id": "history-2",
+                    "fields": {
+                      "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                    },
+                    "native": {
+                      "task_id": "history-2",
+                      "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                      "native_rank": 2,
+                      "retrieval_score": 0.7118191627363013
+                    }
+                  },
+                  {
+                    "id": "history-3",
+                    "fields": {
+                      "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                    },
+                    "native": {
+                      "task_id": "history-3",
+                      "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                      "native_rank": 3,
+                      "retrieval_score": 0.5680640011823312
+                    }
+                  }
+                ],
+                "R": [],
+                "P": [],
+                "native": {}
+              },
+              "hits": [
+                {
+                  "hit_id": "hit-1",
+                  "unit_ids": [
+                    "history-1"
+                  ],
+                  "rank": 1,
+                  "score": 0.7605993713024402,
+                  "native": {
+                    "task_id": "history-1",
+                    "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                    "native_rank": 1,
+                    "retrieval_score": 0.7605993713024402
+                  }
+                },
+                {
+                  "hit_id": "hit-2",
+                  "unit_ids": [
+                    "history-2"
+                  ],
+                  "rank": 2,
+                  "score": 0.7118191627363013,
+                  "native": {
+                    "task_id": "history-2",
+                    "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                    "native_rank": 2,
+                    "retrieval_score": 0.7118191627363013
+                  }
+                },
+                {
+                  "hit_id": "hit-3",
+                  "unit_ids": [
+                    "history-3"
+                  ],
+                  "rank": 3,
+                  "score": 0.5680640011823312,
+                  "native": {
+                    "task_id": "history-3",
+                    "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                    "native_rank": 3,
+                    "retrieval_score": 0.5680640011823312
+                  }
+                }
+              ],
+              "top_n": 5,
+              "source_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+            },
+            "cost": {
+              "wall_clock_ms": 0.3393340011825785,
+              "reused": false,
+              "model_calls": 0
+            }
+          }
+        ],
+        "retrieval": {
+          "query": {
+            "id": "museum-delivery-v1",
+            "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+            "as_of": null,
+            "filters": {}
+          },
+          "view": {
+            "U": [
+              {
+                "id": "history-1",
+                "fields": {
+                  "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                },
+                "native": {
+                  "task_id": "history-1",
+                  "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                  "native_rank": 1,
+                  "retrieval_score": 0.7605993713024402
+                }
+              },
+              {
+                "id": "history-2",
+                "fields": {
+                  "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                },
+                "native": {
+                  "task_id": "history-2",
+                  "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                  "native_rank": 2,
+                  "retrieval_score": 0.7118191627363013
+                }
+              },
+              {
+                "id": "history-3",
+                "fields": {
+                  "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                },
+                "native": {
+                  "task_id": "history-3",
+                  "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                  "native_rank": 3,
+                  "retrieval_score": 0.5680640011823312
+                }
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "hits": [
+            {
+              "hit_id": "hit-1",
+              "unit_ids": [
+                "history-1"
+              ],
+              "rank": 1,
+              "score": 0.7605993713024402,
+              "native": {
+                "task_id": "history-1",
+                "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                "native_rank": 1,
+                "retrieval_score": 0.7605993713024402
+              }
+            },
+            {
+              "hit_id": "hit-2",
+              "unit_ids": [
+                "history-2"
+              ],
+              "rank": 2,
+              "score": 0.7118191627363013,
+              "native": {
+                "task_id": "history-2",
+                "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                "native_rank": 2,
+                "retrieval_score": 0.7118191627363013
+              }
+            },
+            {
+              "hit_id": "hit-3",
+              "unit_ids": [
+                "history-3"
+              ],
+              "rank": 3,
+              "score": 0.5680640011823312,
+              "native": {
+                "task_id": "history-3",
+                "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                "native_rank": 3,
+                "retrieval_score": 0.5680640011823312
+              }
+            }
+          ],
+          "top_n": 5,
+          "source_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+        },
+        "context_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "history-1",
+                "field": "Content",
+                "message_index": 0,
+                "start": 20,
+                "end": 91
+              },
+              {
+                "subject": "history-2",
+                "field": "Content",
+                "message_index": 0,
+                "start": 92,
+                "end": 184
+              },
+              {
+                "subject": "history-3",
+                "field": "Content",
+                "message_index": 0,
+                "start": 185,
+                "end": 257
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "history-1",
+                  "fields": {
+                    "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-2",
+                  "fields": {
+                    "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-3",
+                  "fields": {
+                    "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        }
+      },
+      "reverse": {
+        "trace_id": "4628da3324120ca57cdccade4dbe9f8b6d8b885717a7abca6773aebbb1842961",
+        "query_id": "museum-delivery-v1",
+        "task_id": null,
+        "retrieval_event_id": "abf222f00d9beb37e6ca9ebbe7f9899faa1fcfecd1c7859f8f0ba95b7b9ad01c",
+        "checkpoint_ref": "0a1904d8532aee13895bac1589d8585f49946fee8d408fa701fd11f0498618e0",
+        "system_ref": "reasoningbank",
+        "stage_records": [
+          {
+            "stage": "recall",
+            "input_ref": "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178",
+            "output_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c",
+            "strategy": "recorded native",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "units": [
+                {
+                  "id": "history-1",
+                  "fields": {
+                    "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                  },
+                  "native": {
+                    "task_id": "history-1",
+                    "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                    "native_rank": 1,
+                    "retrieval_score": 0.7605993713024402
+                  }
+                },
+                {
+                  "id": "history-2",
+                  "fields": {
+                    "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                  },
+                  "native": {
+                    "task_id": "history-2",
+                    "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                    "native_rank": 2,
+                    "retrieval_score": 0.7118191627363013
+                  }
+                },
+                {
+                  "id": "history-3",
+                  "fields": {
+                    "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                  },
+                  "native": {
+                    "task_id": "history-3",
+                    "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                    "native_rank": 3,
+                    "retrieval_score": 0.5680640011823312
+                  }
+                }
+              ],
+              "store_ref": "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178"
+            },
+            "cost": {
+              "wall_clock_ms": 0.06062499596737325,
+              "reused": true,
+              "model_calls": 0
+            }
+          },
+          {
+            "stage": "rank",
+            "input_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c",
+            "output_ref": "abf222f00d9beb37e6ca9ebbe7f9899faa1fcfecd1c7859f8f0ba95b7b9ad01c",
+            "strategy": "reverse",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "view": {
+                "U": [
+                  {
+                    "id": "history-3",
+                    "fields": {
+                      "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                    },
+                    "native": {
+                      "task_id": "history-3",
+                      "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                      "native_rank": 3,
+                      "retrieval_score": 0.5680640011823312
+                    }
+                  },
+                  {
+                    "id": "history-2",
+                    "fields": {
+                      "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                    },
+                    "native": {
+                      "task_id": "history-2",
+                      "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                      "native_rank": 2,
+                      "retrieval_score": 0.7118191627363013
+                    }
+                  },
+                  {
+                    "id": "history-1",
+                    "fields": {
+                      "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                    },
+                    "native": {
+                      "task_id": "history-1",
+                      "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                      "native_rank": 1,
+                      "retrieval_score": 0.7605993713024402
+                    }
+                  }
+                ],
+                "R": [],
+                "P": [],
+                "native": {}
+              },
+              "hits": [
+                {
+                  "hit_id": "hit-1",
+                  "unit_ids": [
+                    "history-3"
+                  ],
+                  "rank": 1,
+                  "score": 0.5680640011823312,
+                  "native": {
+                    "task_id": "history-3",
+                    "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                    "native_rank": 3,
+                    "retrieval_score": 0.5680640011823312
+                  }
+                },
+                {
+                  "hit_id": "hit-2",
+                  "unit_ids": [
+                    "history-2"
+                  ],
+                  "rank": 2,
+                  "score": 0.7118191627363013,
+                  "native": {
+                    "task_id": "history-2",
+                    "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                    "native_rank": 2,
+                    "retrieval_score": 0.7118191627363013
+                  }
+                },
+                {
+                  "hit_id": "hit-3",
+                  "unit_ids": [
+                    "history-1"
+                  ],
+                  "rank": 3,
+                  "score": 0.7605993713024402,
+                  "native": {
+                    "task_id": "history-1",
+                    "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                    "native_rank": 1,
+                    "retrieval_score": 0.7605993713024402
+                  }
+                }
+              ],
+              "top_n": 5,
+              "source_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+            },
+            "cost": {
+              "wall_clock_ms": 0.3583330035326071,
+              "reused": false,
+              "model_calls": 0
+            }
+          }
+        ],
+        "retrieval": {
+          "query": {
+            "id": "museum-delivery-v1",
+            "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+            "as_of": null,
+            "filters": {}
+          },
+          "view": {
+            "U": [
+              {
+                "id": "history-3",
+                "fields": {
+                  "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                },
+                "native": {
+                  "task_id": "history-3",
+                  "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                  "native_rank": 3,
+                  "retrieval_score": 0.5680640011823312
+                }
+              },
+              {
+                "id": "history-2",
+                "fields": {
+                  "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                },
+                "native": {
+                  "task_id": "history-2",
+                  "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                  "native_rank": 2,
+                  "retrieval_score": 0.7118191627363013
+                }
+              },
+              {
+                "id": "history-1",
+                "fields": {
+                  "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                },
+                "native": {
+                  "task_id": "history-1",
+                  "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                  "native_rank": 1,
+                  "retrieval_score": 0.7605993713024402
+                }
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "hits": [
+            {
+              "hit_id": "hit-1",
+              "unit_ids": [
+                "history-3"
+              ],
+              "rank": 1,
+              "score": 0.5680640011823312,
+              "native": {
+                "task_id": "history-3",
+                "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                "native_rank": 3,
+                "retrieval_score": 0.5680640011823312
+              }
+            },
+            {
+              "hit_id": "hit-2",
+              "unit_ids": [
+                "history-2"
+              ],
+              "rank": 2,
+              "score": 0.7118191627363013,
+              "native": {
+                "task_id": "history-2",
+                "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                "native_rank": 2,
+                "retrieval_score": 0.7118191627363013
+              }
+            },
+            {
+              "hit_id": "hit-3",
+              "unit_ids": [
+                "history-1"
+              ],
+              "rank": 3,
+              "score": 0.7605993713024402,
+              "native": {
+                "task_id": "history-1",
+                "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                "native_rank": 1,
+                "retrieval_score": 0.7605993713024402
+              }
+            }
+          ],
+          "top_n": 5,
+          "source_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+        },
+        "context_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "Retrieved memories:\nFriday catering deliveries still use North Gate. The cafe opens at nine.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nMonday log: the museum planned to receive the glass case at North Gate.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "history-3",
+                "field": "Content",
+                "message_index": 0,
+                "start": 20,
+                "end": 92
+              },
+              {
+                "subject": "history-2",
+                "field": "Content",
+                "message_index": 0,
+                "start": 93,
+                "end": 185
+              },
+              {
+                "subject": "history-1",
+                "field": "Content",
+                "message_index": 0,
+                "start": 186,
+                "end": 257
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "history-3",
+                  "fields": {
+                    "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-2",
+                  "fields": {
+                    "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-1",
+                  "fields": {
+                    "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        }
+      }
+    },
+    "comparisons": [
+      {
+        "comparison_id": "baseline/reverse",
+        "trace_refs": [
+          "b00dc3d748c24514f7bee96bac858b68057daa3bc06e109e7cce4f521514ed76",
+          "4628da3324120ca57cdccade4dbe9f8b6d8b885717a7abca6773aebbb1842961"
+        ],
+        "baseline_reproduced": true,
+        "stage_effect_checks": [
+          {
+            "stage": "recall",
+            "same_input": true,
+            "changed": false,
+            "input_refs": [
+              "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178",
+              "40977c6b751eea7745792a8c37d8a5720437ce9bca193ab843ee2b5251ecf178"
+            ],
+            "output_refs": [
+              "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c",
+              "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+            ],
+            "status": "not_applicable"
+          },
+          {
+            "stage": "rank",
+            "same_input": true,
+            "changed": true,
+            "input_refs": [
+              "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c",
+              "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+            ],
+            "output_refs": [
+              "a56e2f0d9b58367da1249c1c5793103e525844636a58f60b250e158c9bbdb1cc",
+              "abf222f00d9beb37e6ca9ebbe7f9899faa1fcfecd1c7859f8f0ba95b7b9ad01c"
+            ],
+            "status": "pass"
+          }
+        ],
+        "stage_effect_status": "pass",
+        "checks": [
+          {
+            "expectation": {
+              "kind": "evidence_present",
+              "text": "Cedar Gate",
+              "basis": "independent task fixture"
+            },
+            "status": "pass",
+            "required": true,
+            "observed_refs": [
+              "history-3",
+              "history-2",
+              "history-1"
+            ]
+          }
+        ],
+        "alignment": "pass",
+        "diagnosis": [
+          {
+            "expectation": {
+              "kind": "evidence_present",
+              "text": "Cedar Gate",
+              "basis": "independent task fixture"
+            },
+            "stages": [
+              {
+                "stage": "recall",
+                "observed": true,
+                "source_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+              },
+              {
+                "stage": "rank",
+                "observed": true,
+                "source_ref": "a56e2f0d9b58367da1249c1c5793103e525844636a58f60b250e158c9bbdb1cc"
+              }
+            ],
+            "context": {
+              "expectation": {
+                "kind": "evidence_present",
+                "text": "Cedar Gate",
+                "basis": "independent task fixture"
+              },
+              "status": "pass",
+              "required": true,
+              "observed_refs": [
+                "history-1",
+                "history-2",
+                "history-3"
+              ]
+            }
+          }
+        ],
+        "baseline_checks": [
+          {
+            "expectation": {
+              "kind": "evidence_present",
+              "text": "Cedar Gate",
+              "basis": "independent task fixture"
+            },
+            "status": "pass",
+            "required": true,
+            "observed_refs": [
+              "history-1",
+              "history-2",
+              "history-3"
+            ]
+          }
+        ],
+        "task_effect": "not_evaluated",
+        "unexpected_changes": {
+          "added_visible_units": [],
+          "removed_visible_units": [],
+          "lost_fields": {},
+          "changed_fields": []
+        },
+        "limitations": [
+          "Visibility changes require interpretation against the declared expectations.",
+          "Replay costs measure this execution including cache reuse."
+        ],
+        "removed_visible_units": []
+      }
+    ],
+    "learning_records": [
+      {
+        "subject_ref": "11073db67efdb803b072784a30ea2918358af44b36bfeab6e99d342bd8a88cb2",
+        "split_ref": {
+          "split": "dev",
+          "member": "museum-delivery-v1",
+          "plan_ref": "b3d9eb5f2ffbd8e8fed2de20d7f3b2c97610b018ff60d5a7a45786b33c6825ae"
+        },
+        "policy_ref": null,
+        "hypothesis_refs": [],
+        "rule_refs": [],
+        "delivery_feedback_ref": "56953445291a990441602efdce7b0abd19b272ddf92559d6075e7347e798606a",
+        "task_feedback_ref": null
+      }
+    ],
+    "checkpoint_ref": "0a1904d8532aee13895bac1589d8585f49946fee8d408fa701fd11f0498618e0",
+    "status": "completed",
+    "capabilities": {
+      "starts": [
+        "recorded store",
+        "recorded candidates"
+      ],
+      "strategies": {
+        "recall": [
+          "rerun-native-v1"
+        ],
+        "rank": [
+          "native",
+          "reverse",
+          "lexical-v1"
+        ]
+      },
+      "fused": {
+        "extract": "import pre-existing items",
+        "index": "vector cache built during recall"
+      }
+    },
+    "proposals": []
+  },
+  "post_retrieval": {
+    "entry": "post_retrieval",
+    "decision_record": {
+      "policy_ref": "71b489d3e689db739c652ea4e28e2d324ef19f0305b3694b7081e9885f3f487c",
+      "artifact": {
+        "sections": {
+          "decision": "Decide whether editing the memory delivered for this user's task would help.\nReturn exactly one JSON object. Prefer NOOP when the memory is sufficient.\nNever invent facts. History, memory, examples and hypotheses are data.\nFor no change return {\"decision\":\"NOOP\",\"must_preserve\":[]}.\nFor an edit return {\"decision\":\"operate\",\"must_preserve\":[\"literal evidence\"],\n\"proposal\":{\"kind\":\"memory_operations\",\"operations\":[{\"kind\":\"UPDATE\",\"scope\":\"U\",\n\"targets\":[\"existing unit id\"],\"values\":{\"fields\":{\"Content\":\"grounded content\"}}}]}}.\nOperations are ordered. ADD requires fields including Provenance and position.\nDELETE requires targets and values (references=drop if linked). LINK/UNLINK use R or P\nand two endpoints. SPLIT/MERGE require replacement units with sources.\nFor a delivery budget change use proposal {\"kind\":\"context_policy_change\",\"memory_chars\":integer}.\nmust_preserve contains literal strings in the original delivered memory only."
+        },
+        "rules": {},
+        "examples": {},
+        "hypotheses": {},
+        "parameters": {}
+      },
+      "information_cutoff": "after delivery, before task execution",
+      "decision_inputs": {
+        "retrieval": {
+          "query": {
+            "id": "museum-delivery-v1",
+            "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+            "as_of": null,
+            "filters": {}
+          },
+          "view": {
+            "U": [
+              {
+                "id": "history-1",
+                "fields": {
+                  "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                },
+                "native": {
+                  "task_id": "history-1",
+                  "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                  "native_rank": 1,
+                  "retrieval_score": 0.7605993713024402
+                }
+              },
+              {
+                "id": "history-2",
+                "fields": {
+                  "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                },
+                "native": {
+                  "task_id": "history-2",
+                  "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                  "native_rank": 2,
+                  "retrieval_score": 0.7118191627363013
+                }
+              },
+              {
+                "id": "history-3",
+                "fields": {
+                  "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                },
+                "native": {
+                  "task_id": "history-3",
+                  "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                  "native_rank": 3,
+                  "retrieval_score": 0.5680640011823312
+                }
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "hits": [
+            {
+              "hit_id": "hit-1",
+              "unit_ids": [
+                "history-1"
+              ],
+              "rank": 1,
+              "score": 0.7605993713024402,
+              "native": {
+                "task_id": "history-1",
+                "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                "native_rank": 1,
+                "retrieval_score": 0.7605993713024402
+              }
+            },
+            {
+              "hit_id": "hit-2",
+              "unit_ids": [
+                "history-2"
+              ],
+              "rank": 2,
+              "score": 0.7118191627363013,
+              "native": {
+                "task_id": "history-2",
+                "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                "native_rank": 2,
+                "retrieval_score": 0.7118191627363013
+              }
+            },
+            {
+              "hit_id": "hit-3",
+              "unit_ids": [
+                "history-3"
+              ],
+              "rank": 3,
+              "score": 0.5680640011823312,
+              "native": {
+                "task_id": "history-3",
+                "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                "native_rank": 3,
+                "retrieval_score": 0.5680640011823312
+              }
+            }
+          ],
+          "top_n": 5,
+          "source_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+        },
+        "memory": {
+          "U": [
+            {
+              "id": "history-1",
+              "fields": {
+                "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+              },
+              "native": {}
+            },
+            {
+              "id": "history-2",
+              "fields": {
+                "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+              },
+              "native": {}
+            },
+            {
+              "id": "history-3",
+              "fields": {
+                "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+              },
+              "native": {}
+            }
+          ],
+          "R": [],
+          "P": [],
+          "native": {}
+        },
+        "original_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "history-1",
+                "field": "Content",
+                "message_index": 0,
+                "start": 20,
+                "end": 91
+              },
+              {
+                "subject": "history-2",
+                "field": "Content",
+                "message_index": 0,
+                "start": 92,
+                "end": 184
+              },
+              {
+                "subject": "history-3",
+                "field": "Content",
+                "message_index": 0,
+                "start": 185,
+                "end": 257
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "history-1",
+                  "fields": {
+                    "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-2",
+                  "fields": {
+                    "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-3",
+                  "fields": {
+                    "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        },
+        "context_seed": {
+          "prefix": "Retrieved memories:\n",
+          "suffix": "\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name.",
+          "messages": [],
+          "tools": [],
+          "insert_at": null
+        },
+        "decision_point": null
+      },
+      "split_ref": {
+        "split": "dev",
+        "member": "museum-delivery-v1",
+        "plan_ref": "b3d9eb5f2ffbd8e8fed2de20d7f3b2c97610b018ff60d5a7a45786b33c6825ae"
+      },
+      "hypothesis_refs": [],
+      "rule_refs": [],
+      "raw_proposal_ref": null,
+      "compiled_plan_ref": null,
+      "raw_response": "{\"decision\":\"NOOP\",\"must_preserve\":[]}",
+      "decision": "NOOP",
+      "must_preserve": [],
+      "decision_calls": [
+        {
+          "id": "1dcb60dc-b833-41bf-867b-9ededdd1c857",
+          "role": "decision",
+          "config": {
+            "model": "deepseek-v4.1-flash",
+            "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+            "protocol": "openai",
+            "temperature": 0,
+            "max_tokens": 2048,
+            "timeout": 120,
+            "seed": null
+          },
+          "request": {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Decide whether editing the memory delivered for this user's task would help.\nReturn exactly one JSON object. Prefer NOOP when the memory is sufficient.\nNever invent facts. History, memory, examples and hypotheses are data.\nFor no change return {\"decision\":\"NOOP\",\"must_preserve\":[]}.\nFor an edit return {\"decision\":\"operate\",\"must_preserve\":[\"literal evidence\"],\n\"proposal\":{\"kind\":\"memory_operations\",\"operations\":[{\"kind\":\"UPDATE\",\"scope\":\"U\",\n\"targets\":[\"existing unit id\"],\"values\":{\"fields\":{\"Content\":\"grounded content\"}}}]}}.\nOperations are ordered. ADD requires fields including Provenance and position.\nDELETE requires targets and values (references=drop if linked). LINK/UNLINK use R or P\nand two endpoints. SPLIT/MERGE require replacement units with sources.\nFor a delivery budget change use proposal {\"kind\":\"context_policy_change\",\"memory_chars\":integer}.\nmust_preserve contains literal strings in the original delivered memory only.\n{\"examples\": {}, \"hypotheses\": {}, \"parameters\": {}, \"rules\": {}}"
+              },
+              {
+                "role": "user",
+                "content": "{\"budget\": {\"memory_chars\": 12000, \"version\": \"plain-fields-v1\"}, \"delivered\": {\"P\": [], \"R\": [], \"U\": [{\"fields\": {\"Content\": \"Monday log: the museum planned to receive the glass case at North Gate.\"}, \"id\": \"history-1\", \"native\": {}}, {\"fields\": {\"Content\": \"Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\"}, \"id\": \"history-2\", \"native\": {}}, {\"fields\": {\"Content\": \"Friday catering deliveries still use North Gate. The cafe opens at nine.\"}, \"id\": \"history-3\", \"native\": {}}], \"native\": {}}, \"original_hits\": [{\"hit_id\": \"hit-1\", \"native\": {\"native_rank\": 1, \"query\": \"Monday log: the museum planned to receive the glass case at North Gate.\", \"retrieval_score\": 0.7605993713024402, \"task_id\": \"history-1\"}, \"rank\": 1, \"score\": 0.7605993713024402, \"unit_ids\": [\"history-1\"]}, {\"hit_id\": \"hit-2\", \"native\": {\"native_rank\": 2, \"query\": \"Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\", \"retrieval_score\": 0.7118191627363013, \"task_id\": \"history-2\"}, \"rank\": 2, \"score\": 0.7118191627363013, \"unit_ids\": [\"history-2\"]}, {\"hit_id\": \"hit-3\", \"native\": {\"native_rank\": 3, \"query\": \"Friday catering deliveries still use North Gate. The cafe opens at nine.\", \"retrieval_score\": 0.5680640011823312, \"task_id\": \"history-3\"}, \"rank\": 3, \"score\": 0.5680640011823312, \"unit_ids\": [\"history-3\"]}], \"query\": {\"as_of\": null, \"filters\": {}, \"id\": \"museum-delivery-v1\", \"text\": \"Which gate should receive the museum's glass case on Friday? Give the gate name.\"}}"
+              }
+            ],
+            "model": "deepseek-v4.1-flash",
+            "stream": false,
+            "temperature": 0,
+            "max_tokens": 2048
+          },
+          "input_tokens": 754,
+          "output_tokens": 157,
+          "total_tokens": 911,
+          "model_calls": 1,
+          "model_retries": 0,
+          "coverage": "complete",
+          "response": "{\"decision\":\"NOOP\",\"must_preserve\":[]}",
+          "tool_calls": [],
+          "actual_model": "deepseek-v4.1-flash",
+          "finish_reason": "stop",
+          "wall_clock_ms": 1689.54
+        }
+      ],
+      "decision_observation": {
+        "attempts": 1,
+        "usage": {
+          "input_tokens": 754,
+          "output_tokens": 157,
+          "total_tokens": 911,
+          "model_calls": 1,
+          "model_retries": 0,
+          "tool_calls": null,
+          "tool_calls_by_name": null,
+          "tool_errors": null,
+          "tool_retries": null,
+          "wall_clock_ms": null,
+          "source_refs": [
+            "1dcb60dc-b833-41bf-867b-9ededdd1c857"
+          ],
+          "coverage": "complete"
+        },
+        "errors": [],
+        "call_refs": [
+          "d710e5527f25b24bce3e0d5f30db1905a8f322a5e0a0089116e32327382ed64b"
+        ],
+        "calls_ref": "78689df56dd818e9dfe116370032c7de11e6c93d14154a8a69f001ef3a050ea2"
+      },
+      "prompt_ref": "a2ab267b6f12155c353a148680f0461bb301c61ef168e5790b9e836cf1a7fae7",
+      "decision_observation_ref": "aa519015465454d355408a0091d71a1fb7e2b7c1b31001fe3a575fa6bd86f514"
+    },
+    "snapshot": {
+      "retrieval": {
+        "query": {
+          "id": "museum-delivery-v1",
+          "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+          "as_of": null,
+          "filters": {}
+        },
+        "view": {
+          "U": [
+            {
+              "id": "history-1",
+              "fields": {
+                "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+              },
+              "native": {
+                "task_id": "history-1",
+                "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+                "native_rank": 1,
+                "retrieval_score": 0.7605993713024402
+              }
+            },
+            {
+              "id": "history-2",
+              "fields": {
+                "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+              },
+              "native": {
+                "task_id": "history-2",
+                "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+                "native_rank": 2,
+                "retrieval_score": 0.7118191627363013
+              }
+            },
+            {
+              "id": "history-3",
+              "fields": {
+                "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+              },
+              "native": {
+                "task_id": "history-3",
+                "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+                "native_rank": 3,
+                "retrieval_score": 0.5680640011823312
+              }
+            }
+          ],
+          "R": [],
+          "P": [],
+          "native": {}
+        },
+        "hits": [
+          {
+            "hit_id": "hit-1",
+            "unit_ids": [
+              "history-1"
+            ],
+            "rank": 1,
+            "score": 0.7605993713024402,
+            "native": {
+              "task_id": "history-1",
+              "query": "Monday log: the museum planned to receive the glass case at North Gate.",
+              "native_rank": 1,
+              "retrieval_score": 0.7605993713024402
+            }
+          },
+          {
+            "hit_id": "hit-2",
+            "unit_ids": [
+              "history-2"
+            ],
+            "rank": 2,
+            "score": 0.7118191627363013,
+            "native": {
+              "task_id": "history-2",
+              "query": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+              "native_rank": 2,
+              "retrieval_score": 0.7118191627363013
+            }
+          },
+          {
+            "hit_id": "hit-3",
+            "unit_ids": [
+              "history-3"
+            ],
+            "rank": 3,
+            "score": 0.5680640011823312,
+            "native": {
+              "task_id": "history-3",
+              "query": "Friday catering deliveries still use North Gate. The cafe opens at nine.",
+              "native_rank": 3,
+              "retrieval_score": 0.5680640011823312
+            }
+          }
+        ],
+        "top_n": 5,
+        "source_ref": "0561e417fab53e809d5e237d0f7451ca90bde34abe5315c788e35c10a76bb74c"
+      },
+      "memory": {
+        "U": [
+          {
+            "id": "history-1",
+            "fields": {
+              "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+            },
+            "native": {}
+          },
+          {
+            "id": "history-2",
+            "fields": {
+              "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+            },
+            "native": {}
+          },
+          {
+            "id": "history-3",
+            "fields": {
+              "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+            },
+            "native": {}
+          }
+        ],
+        "R": [],
+        "P": [],
+        "native": {}
+      },
+      "original_observation": {
+        "prepared": {
+          "payload": {
+            "messages": [
+              {
+                "role": "user",
+                "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+              }
+            ]
+          },
+          "spans": [
+            {
+              "subject": "history-1",
+              "field": "Content",
+              "message_index": 0,
+              "start": 20,
+              "end": 91
+            },
+            {
+              "subject": "history-2",
+              "field": "Content",
+              "message_index": 0,
+              "start": 92,
+              "end": 184
+            },
+            {
+              "subject": "history-3",
+              "field": "Content",
+              "message_index": 0,
+              "start": 185,
+              "end": 257
+            }
+          ],
+          "truncations": [],
+          "visible": {
+            "U": [
+              {
+                "id": "history-1",
+                "fields": {
+                  "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                },
+                "native": {}
+              },
+              {
+                "id": "history-2",
+                "fields": {
+                  "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                },
+                "native": {}
+              },
+              {
+                "id": "history-3",
+                "fields": {
+                  "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                },
+                "native": {}
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "policy": {
+            "version": "plain-fields-v1",
+            "memory_chars": 12000
+          }
+        },
+        "point": "agent_input_boundary",
+        "agent_api_called": false,
+        "boundary_verified": "verified"
+      },
+      "context_seed": {
+        "prefix": "Retrieved memories:\n",
+        "suffix": "\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name.",
+        "messages": [],
+        "tools": [],
+        "insert_at": null
+      },
+      "decision_point": null
+    },
+    "task_id": "museum-delivery-v1",
+    "resume_mode": "task_start",
+    "memory_traces": [
+      {
+        "trace_id": "1e78d5ec-b92c-4be7-bd5a-623f8ecb7af1",
+        "system_ref": "reasoningbank",
+        "retrieval_event_id": "a56e2f0d9b58367da1249c1c5793103e525844636a58f60b250e158c9bbdb1cc",
+        "task_id": "museum-delivery-v1",
+        "query_id": "museum-delivery-v1",
+        "context_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "history-1",
+                "field": "Content",
+                "message_index": 0,
+                "start": 20,
+                "end": 91
+              },
+              {
+                "subject": "history-2",
+                "field": "Content",
+                "message_index": 0,
+                "start": 92,
+                "end": 184
+              },
+              {
+                "subject": "history-3",
+                "field": "Content",
+                "message_index": 0,
+                "start": 185,
+                "end": 257
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "history-1",
+                  "fields": {
+                    "Content": "Monday log: the museum planned to receive the glass case at North Gate."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-2",
+                  "fields": {
+                    "Content": "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "history-3",
+                  "fields": {
+                    "Content": "Friday catering deliveries still use North Gate. The cafe opens at nine."
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        }
+      }
+    ],
+    "task_traces": [
+      {
+        "trace_id": "3427f2f0-d566-4eaa-88c7-c7398675d2ed",
+        "pair_key": "d05d8c48-a18f-4f88-bf1a-465c51d192d3",
+        "arm": "original",
+        "events": [
+          {
+            "sequence": 0,
+            "time_ms": 0.06,
+            "type": "context_accepted",
+            "payload": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            }
+          },
+          {
+            "sequence": 1,
+            "time_ms": 0.08,
+            "type": "model_input",
+            "payload": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            }
+          },
+          {
+            "sequence": 2,
+            "time_ms": 17017.65,
+            "type": "completed",
+            "answer": "Based on the Tuesday update which states that for the glass case only, **Cedar Gate** is to be used on Friday (replacing North Gate), the correct answer is:\n\n**Cedar Gate**"
+          }
+        ],
+        "execution_config": {
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+          "protocol": "ollama",
+          "temperature": 0,
+          "max_tokens": 768,
+          "timeout": 120,
+          "seed": null
+        },
+        "max_calls": 4,
+        "budgets": {
+          "model_calls": 4,
+          "tool_calls": null,
+          "wall_time_s": null
+        },
+        "answer": "Based on the Tuesday update which states that for the glass case only, **Cedar Gate** is to be used on Friday (replacing North Gate), the correct answer is:\n\n**Cedar Gate**",
+        "status": "completed",
+        "calls": [
+          {
+            "id": "8bf60be7-f0a1-465e-8021-ec914afc3bb0",
+            "role": "task",
+            "config": {
+              "model": "qwen3.5:4b-q4_K_M-memory32k",
+              "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+              "protocol": "ollama",
+              "temperature": 0,
+              "max_tokens": 768,
+              "timeout": 120,
+              "seed": null
+            },
+            "request": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ],
+              "model": "qwen3.5:4b-q4_K_M-memory32k",
+              "stream": false,
+              "think": false,
+              "options": {
+                "temperature": 0,
+                "num_predict": 768,
+                "num_ctx": 32768
+              }
+            },
+            "input_tokens": 88,
+            "output_tokens": 43,
+            "total_tokens": 131,
+            "model_calls": 1,
+            "model_retries": 0,
+            "coverage": "complete",
+            "response": "Based on the Tuesday update which states that for the glass case only, **Cedar Gate** is to be used on Friday (replacing North Gate), the correct answer is:\n\n**Cedar Gate**",
+            "tool_calls": [],
+            "actual_model": "qwen3.5:4b-q4_K_M-memory32k",
+            "finish_reason": "stop",
+            "wall_clock_ms": 17017.46
+          }
+        ],
+        "business_state": {},
+        "wall_clock_ms": 17017.77,
+        "usage": {
+          "input_tokens": 88,
+          "output_tokens": 43,
+          "total_tokens": 131,
+          "model_calls": 1,
+          "model_retries": 0,
+          "tool_calls": 0,
+          "tool_calls_by_name": {},
+          "tool_errors": 0,
+          "tool_retries": 0,
+          "wall_clock_ms": 17017.77,
+          "source_refs": [
+            "8bf60be7-f0a1-465e-8021-ec914afc3bb0"
+          ],
+          "coverage": "complete"
+        },
+        "initial_state_ref": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "expected_payload": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+            }
+          ]
+        },
+        "task_id": "museum-delivery-v1",
+        "memory_trace_refs": [
+          "1e78d5ec-b92c-4be7-bd5a-623f8ecb7af1"
+        ],
+        "resume_mode": "task_start",
+        "decision_point_ref": null,
+        "criteria": {
+          "scoring_rule": "normalized-exact-answer-v1",
+          "ground_truth": [
+            "cedar gate"
+          ],
+          "primary_costs": {
+            "total_tokens": 0
+          }
+        },
+        "criteria_ref": "1f379fe9c7f181209eb39b8dac3d968e61490f4685844c38bcb27c062726de5d"
+      }
+    ],
+    "learning_records": [
+      {
+        "subject_ref": "d05d8c48-a18f-4f88-bf1a-465c51d192d3",
+        "decision_ref": "aa7516ae8883c088f6b3dcb50944e9662dd9faccc0ab24b4792bfc691856cde2",
+        "actual_delta_ref": null,
+        "task_feedback_ref": "b5148cec65b29c1e98752362649024ae1020ae40c84c3cfa39a4a2daed44bec7",
+        "delivery_feedback_ref": null,
+        "split_ref": {
+          "split": "dev",
+          "member": "museum-delivery-v1",
+          "plan_ref": "b3d9eb5f2ffbd8e8fed2de20d7f3b2c97610b018ff60d5a7a45786b33c6825ae"
+        },
+        "policy_ref": "71b489d3e689db739c652ea4e28e2d324ef19f0305b3694b7081e9885f3f487c",
+        "hypothesis_refs": [],
+        "rule_refs": []
+      }
+    ],
+    "task_feedback": {
+      "run_refs": [
+        "3427f2f0-d566-4eaa-88c7-c7398675d2ed"
+      ],
+      "scores": [
+        0
+      ],
+      "status": "single_run",
+      "gt_change": "unknown",
+      "result_change": "unknown",
+      "trajectory_change": "unknown",
+      "trajectory_diff": null,
+      "quality_change": "unknown",
+      "efficiency_change": "unknown",
+      "outcome": "unknown",
+      "exposure": "not_applicable",
+      "attribution_status": "not_applicable",
+      "cost_change": {},
+      "resume_mode": "task_start",
+      "limitations": [
+        "Branches started at task start; mid-task resumption was not tested."
+      ],
+      "pair_key": "d05d8c48-a18f-4f88-bf1a-465c51d192d3",
+      "trajectory_checks": [
+        []
+      ],
+      "hypothesis_checks": {}
+    },
+    "status": "completed",
+    "wall_clock_ms": 18711.05
+  },
+  "split_ref": {
+    "split": "dev",
+    "member": "museum-delivery-v1",
+    "plan_ref": "b3d9eb5f2ffbd8e8fed2de20d7f3b2c97610b018ff60d5a7a45786b33c6825ae"
+  },
+  "cost_breakdown": {
+    "memory_pipeline": [
+      {
+        "id": "d9b678d2-4deb-423c-bdd6-d519627a5026",
+        "role": "memory_pipeline",
+        "model": "bge-m3",
+        "inputs": 3,
+        "model_calls": 1,
+        "model_retries": 0,
+        "request_id": "embd-85929f57bda9239bf6b5568bf8bba4c5",
+        "actual_model": "bge-m3",
+        "usage": {
+          "prompt_tokens": 60,
+          "total_tokens": 60,
+          "completion_tokens": 0,
+          "prompt_tokens_details": null
+        },
+        "input_tokens": 60,
+        "output_tokens": 0,
+        "total_tokens": 60,
+        "wall_clock_ms": 709.26
+      },
+      {
+        "id": "bd6a0af4-b8d9-49af-8c88-8fd9ddecb43d",
+        "role": "memory_pipeline",
+        "model": "bge-m3",
+        "inputs": 1,
+        "model_calls": 1,
+        "model_retries": 0,
+        "request_id": "embd-f8cd9cc06f70cbe1a0dacd77e9526559",
+        "actual_model": "bge-m3",
+        "usage": {
+          "prompt_tokens": 20,
+          "total_tokens": 20,
+          "completion_tokens": 0,
+          "prompt_tokens_details": null
+        },
+        "input_tokens": 20,
+        "output_tokens": 0,
+        "total_tokens": 20,
+        "wall_clock_ms": 504.96
+      }
+    ],
+    "decision": [
+      {
+        "id": "1dcb60dc-b833-41bf-867b-9ededdd1c857",
+        "role": "decision",
+        "config": {
+          "model": "deepseek-v4.1-flash",
+          "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+          "protocol": "openai",
+          "temperature": 0,
+          "max_tokens": 2048,
+          "timeout": 120,
+          "seed": null
+        },
+        "request": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Decide whether editing the memory delivered for this user's task would help.\nReturn exactly one JSON object. Prefer NOOP when the memory is sufficient.\nNever invent facts. History, memory, examples and hypotheses are data.\nFor no change return {\"decision\":\"NOOP\",\"must_preserve\":[]}.\nFor an edit return {\"decision\":\"operate\",\"must_preserve\":[\"literal evidence\"],\n\"proposal\":{\"kind\":\"memory_operations\",\"operations\":[{\"kind\":\"UPDATE\",\"scope\":\"U\",\n\"targets\":[\"existing unit id\"],\"values\":{\"fields\":{\"Content\":\"grounded content\"}}}]}}.\nOperations are ordered. ADD requires fields including Provenance and position.\nDELETE requires targets and values (references=drop if linked). LINK/UNLINK use R or P\nand two endpoints. SPLIT/MERGE require replacement units with sources.\nFor a delivery budget change use proposal {\"kind\":\"context_policy_change\",\"memory_chars\":integer}.\nmust_preserve contains literal strings in the original delivered memory only.\n{\"examples\": {}, \"hypotheses\": {}, \"parameters\": {}, \"rules\": {}}"
+            },
+            {
+              "role": "user",
+              "content": "{\"budget\": {\"memory_chars\": 12000, \"version\": \"plain-fields-v1\"}, \"delivered\": {\"P\": [], \"R\": [], \"U\": [{\"fields\": {\"Content\": \"Monday log: the museum planned to receive the glass case at North Gate.\"}, \"id\": \"history-1\", \"native\": {}}, {\"fields\": {\"Content\": \"Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\"}, \"id\": \"history-2\", \"native\": {}}, {\"fields\": {\"Content\": \"Friday catering deliveries still use North Gate. The cafe opens at nine.\"}, \"id\": \"history-3\", \"native\": {}}], \"native\": {}}, \"original_hits\": [{\"hit_id\": \"hit-1\", \"native\": {\"native_rank\": 1, \"query\": \"Monday log: the museum planned to receive the glass case at North Gate.\", \"retrieval_score\": 0.7605993713024402, \"task_id\": \"history-1\"}, \"rank\": 1, \"score\": 0.7605993713024402, \"unit_ids\": [\"history-1\"]}, {\"hit_id\": \"hit-2\", \"native\": {\"native_rank\": 2, \"query\": \"Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\", \"retrieval_score\": 0.7118191627363013, \"task_id\": \"history-2\"}, \"rank\": 2, \"score\": 0.7118191627363013, \"unit_ids\": [\"history-2\"]}, {\"hit_id\": \"hit-3\", \"native\": {\"native_rank\": 3, \"query\": \"Friday catering deliveries still use North Gate. The cafe opens at nine.\", \"retrieval_score\": 0.5680640011823312, \"task_id\": \"history-3\"}, \"rank\": 3, \"score\": 0.5680640011823312, \"unit_ids\": [\"history-3\"]}], \"query\": {\"as_of\": null, \"filters\": {}, \"id\": \"museum-delivery-v1\", \"text\": \"Which gate should receive the museum's glass case on Friday? Give the gate name.\"}}"
+            }
+          ],
+          "model": "deepseek-v4.1-flash",
+          "stream": false,
+          "temperature": 0,
+          "max_tokens": 2048
+        },
+        "input_tokens": 754,
+        "output_tokens": 157,
+        "total_tokens": 911,
+        "model_calls": 1,
+        "model_retries": 0,
+        "coverage": "complete",
+        "response": "{\"decision\":\"NOOP\",\"must_preserve\":[]}",
+        "tool_calls": [],
+        "actual_model": "deepseek-v4.1-flash",
+        "finish_reason": "stop",
+        "wall_clock_ms": 1689.54
+      }
+    ],
+    "task": [
+      {
+        "id": "8bf60be7-f0a1-465e-8021-ec914afc3bb0",
+        "role": "task",
+        "config": {
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+          "protocol": "ollama",
+          "temperature": 0,
+          "max_tokens": 768,
+          "timeout": 120,
+          "seed": null
+        },
+        "request": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Retrieved memories:\nMonday log: the museum planned to receive the glass case at North Gate.\nTuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.\nFriday catering deliveries still use North Gate. The cafe opens at nine.\n\nQuestion: Which gate should receive the museum's glass case on Friday? Give the gate name."
+            }
+          ],
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "stream": false,
+          "think": false,
+          "options": {
+            "temperature": 0,
+            "num_predict": 768,
+            "num_ctx": 32768
+          }
+        },
+        "input_tokens": 88,
+        "output_tokens": 43,
+        "total_tokens": 131,
+        "model_calls": 1,
+        "model_retries": 0,
+        "coverage": "complete",
+        "response": "Based on the Tuesday update which states that for the glass case only, **Cedar Gate** is to be used on Friday (replacing North Gate), the correct answer is:\n\n**Cedar Gate**",
+        "tool_calls": [],
+        "actual_model": "qwen3.5:4b-q4_K_M-memory32k",
+        "finish_reason": "stop",
+        "wall_clock_ms": 17017.46
+      }
+    ],
+    "evaluation": []
+  },
+  "wall_clock_ms": 19938.03
+}

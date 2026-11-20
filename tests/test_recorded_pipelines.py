@@ -7,6 +7,7 @@ from unittest import TestCase, mock
 
 from memory_harness.agents import ChatModel
 from memory_harness.cli import DEEPSEEK, QWEN, run_pipeline
+from memory_harness.records import ref
 
 
 class RecordingTests(TestCase):
@@ -15,7 +16,10 @@ class RecordingTests(TestCase):
             with self.subTest(system=name):
                 record = json.loads(
                     (
-                        Path(__file__).resolve().parents[1] / "runs" / f"{name}.json"
+                        Path(__file__).resolve().parents[1]
+                        / "runs"
+                        / "review-001"
+                        / f"{name}.json"
                     ).read_text()
                 )
                 models = [
@@ -53,6 +57,16 @@ class RecordingTests(TestCase):
                 self.assertTrue(all(not q for q in queues.values()))
                 self.assertEqual(current["checkpoint"], record["checkpoint"])
                 self.assertEqual(current["post_retrieval"]["status"], "completed")
+                decision = current["post_retrieval"]["decision_record"]
+                saved = record["post_retrieval"]["decision_record"]
+                self.assertEqual(
+                    decision["prompt_ref"],
+                    ref(saved["decision_calls"][0]["request"]["messages"]),
+                )
+                self.assertEqual(
+                    decision["decision_observation_ref"],
+                    saved["decision_observation_ref"],
+                )
                 self.assertEqual(
                     current["post_retrieval"]["task_feedback"]["scores"], [1]
                 )
