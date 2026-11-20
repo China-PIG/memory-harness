@@ -1,0 +1,1859 @@
+{
+  "system": "memochat",
+  "case": {
+    "id": "museum-delivery-v1",
+    "history": [
+      "Monday log: the museum planned to receive the glass case at North Gate.",
+      "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+      "Friday catering deliveries still use North Gate. The cafe opens at nine."
+    ],
+    "question": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+    "accepted_answers": [
+      "Cedar Gate"
+    ],
+    "top_n": 5
+  },
+  "checkpoint": {
+    "system": "memochat",
+    "query": {
+      "id": "museum-delivery-v1",
+      "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+      "as_of": null,
+      "filters": {}
+    },
+    "top_n": 5,
+    "store": "{\n  \"base_timestamp\": \"2024-01-01 00:00:00\",\n  \"next_dialog_index\": 4,\n  \"next_topic_index\": 3,\n  \"recent_dialogs\": [\n    \"MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\",\n    \"MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\"\n  ],\n  \"memo\": {\n    \"NOTO\": [\n      {\n        \"topic_id\": \"topic_NOTO\",\n        \"topic\": \"NOTO\",\n        \"summary\": \"None of the others.\",\n        \"dialogs\": [],\n        \"start_order\": -1,\n        \"end_order\": -1\n      }\n    ],\n    \"Glass case delivery location change\": [\n      {\n        \"topic_id\": \"topic_000001\",\n        \"topic\": \"Glass case delivery location change\",\n        \"summary\": \"The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\",\n        \"dialogs\": [\n          \"MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001]\",\n          \"MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\"\n        ],\n        \"start_order\": 1,\n        \"end_order\": 2\n      }\n    ],\n    \"Catering deliveries and cafe opening time\": [\n      {\n        \"topic_id\": \"topic_000002\",\n        \"topic\": \"Catering deliveries and cafe opening time\",\n        \"summary\": \"Catering deliveries continue using North Gate on Friday, with the cafe opening at nine.\",\n        \"dialogs\": [\n          \"MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\"\n        ],\n        \"start_order\": 3,\n        \"end_order\": 3\n      }\n    ]\n  }\n}",
+    "candidates": {
+      "query": {
+        "id": "museum-delivery-v1",
+        "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+        "as_of": null,
+        "filters": {}
+      },
+      "units": [
+        {
+          "id": "33d9d02e9177cc3e-0",
+          "fields": {
+            "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+          },
+          "native": {
+            "native_position": 1
+          }
+        },
+        {
+          "id": "feb638967a9abfaf-1",
+          "fields": {
+            "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+          },
+          "native": {
+            "native_position": 2
+          }
+        },
+        {
+          "id": "90130ea17ccb1dfa-2",
+          "fields": {
+            "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+          },
+          "native": {
+            "native_position": 3
+          }
+        },
+        {
+          "id": "00b3e3650e802ce4-3",
+          "fields": {
+            "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+          },
+          "native": {
+            "native_position": 4
+          }
+        }
+      ],
+      "store_ref": "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0"
+    },
+    "stages": [
+      {
+        "stage": "write",
+        "input": [
+          "Monday log: the museum planned to receive the glass case at North Gate.",
+          "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
+          "Friday catering deliveries still use North Gate. The cafe opens at nine."
+        ],
+        "output_ref": "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0"
+      },
+      {
+        "stage": "index",
+        "status": "not_applicable"
+      },
+      {
+        "stage": "recall",
+        "input_ref": "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0",
+        "output_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+      }
+    ]
+  },
+  "upstream_commit": "bdbe698f776d921ac791d1b07c0a7fc65a8bb4bb",
+  "stage_replay": {
+    "entry": "stage_replay",
+    "agent_api_called": false,
+    "arm_reports": {
+      "baseline": {
+        "trace_id": "30d3bf688099ea62169083ecaec9f59fa4cb9b64d9a0ed4950cd04f56438aae6",
+        "query_id": "museum-delivery-v1",
+        "system_ref": "memochat",
+        "stage_records": [
+          {
+            "stage": "recall",
+            "input_ref": "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0",
+            "output_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f",
+            "strategy": "recorded native",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "units": [
+                {
+                  "id": "33d9d02e9177cc3e-0",
+                  "fields": {
+                    "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                  },
+                  "native": {
+                    "native_position": 1
+                  }
+                },
+                {
+                  "id": "feb638967a9abfaf-1",
+                  "fields": {
+                    "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {
+                    "native_position": 2
+                  }
+                },
+                {
+                  "id": "90130ea17ccb1dfa-2",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {
+                    "native_position": 3
+                  }
+                },
+                {
+                  "id": "00b3e3650e802ce4-3",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                  },
+                  "native": {
+                    "native_position": 4
+                  }
+                }
+              ],
+              "store_ref": "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0"
+            }
+          },
+          {
+            "stage": "rank",
+            "input_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f",
+            "output_ref": "340f27edccee24258d1e0cb1f209235b95936db03fd6606228085129f6b307a8",
+            "strategy": "native",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "view": {
+                "U": [
+                  {
+                    "id": "33d9d02e9177cc3e-0",
+                    "fields": {
+                      "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                    },
+                    "native": {
+                      "native_position": 1
+                    }
+                  },
+                  {
+                    "id": "feb638967a9abfaf-1",
+                    "fields": {
+                      "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                    },
+                    "native": {
+                      "native_position": 2
+                    }
+                  },
+                  {
+                    "id": "90130ea17ccb1dfa-2",
+                    "fields": {
+                      "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                    },
+                    "native": {
+                      "native_position": 3
+                    }
+                  },
+                  {
+                    "id": "00b3e3650e802ce4-3",
+                    "fields": {
+                      "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                    },
+                    "native": {
+                      "native_position": 4
+                    }
+                  }
+                ],
+                "R": [],
+                "P": [],
+                "native": {}
+              },
+              "hits": [
+                {
+                  "hit_id": "hit-1",
+                  "unit_ids": [
+                    "33d9d02e9177cc3e-0"
+                  ],
+                  "rank": 1,
+                  "score": null,
+                  "native": {
+                    "native_position": 1
+                  }
+                },
+                {
+                  "hit_id": "hit-2",
+                  "unit_ids": [
+                    "feb638967a9abfaf-1"
+                  ],
+                  "rank": 2,
+                  "score": null,
+                  "native": {
+                    "native_position": 2
+                  }
+                },
+                {
+                  "hit_id": "hit-3",
+                  "unit_ids": [
+                    "90130ea17ccb1dfa-2"
+                  ],
+                  "rank": 3,
+                  "score": null,
+                  "native": {
+                    "native_position": 3
+                  }
+                },
+                {
+                  "hit_id": "hit-4",
+                  "unit_ids": [
+                    "00b3e3650e802ce4-3"
+                  ],
+                  "rank": 4,
+                  "score": null,
+                  "native": {
+                    "native_position": 4
+                  }
+                }
+              ],
+              "top_n": 5,
+              "source_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+            }
+          }
+        ],
+        "retrieval": {
+          "query": {
+            "id": "museum-delivery-v1",
+            "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+            "as_of": null,
+            "filters": {}
+          },
+          "view": {
+            "U": [
+              {
+                "id": "33d9d02e9177cc3e-0",
+                "fields": {
+                  "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                },
+                "native": {
+                  "native_position": 1
+                }
+              },
+              {
+                "id": "feb638967a9abfaf-1",
+                "fields": {
+                  "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {
+                  "native_position": 2
+                }
+              },
+              {
+                "id": "90130ea17ccb1dfa-2",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {
+                  "native_position": 3
+                }
+              },
+              {
+                "id": "00b3e3650e802ce4-3",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                },
+                "native": {
+                  "native_position": 4
+                }
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "hits": [
+            {
+              "hit_id": "hit-1",
+              "unit_ids": [
+                "33d9d02e9177cc3e-0"
+              ],
+              "rank": 1,
+              "score": null,
+              "native": {
+                "native_position": 1
+              }
+            },
+            {
+              "hit_id": "hit-2",
+              "unit_ids": [
+                "feb638967a9abfaf-1"
+              ],
+              "rank": 2,
+              "score": null,
+              "native": {
+                "native_position": 2
+              }
+            },
+            {
+              "hit_id": "hit-3",
+              "unit_ids": [
+                "90130ea17ccb1dfa-2"
+              ],
+              "rank": 3,
+              "score": null,
+              "native": {
+                "native_position": 3
+              }
+            },
+            {
+              "hit_id": "hit-4",
+              "unit_ids": [
+                "00b3e3650e802ce4-3"
+              ],
+              "rank": 4,
+              "score": null,
+              "native": {
+                "native_position": 4
+              }
+            }
+          ],
+          "top_n": 5,
+          "source_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+        },
+        "context_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+                },
+                {
+                  "role": "user",
+                  "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "33d9d02e9177cc3e-0",
+                "field": "Content",
+                "message_index": 1,
+                "start": 38,
+                "end": 174
+              },
+              {
+                "subject": "feb638967a9abfaf-1",
+                "field": "Content",
+                "message_index": 1,
+                "start": 175,
+                "end": 479
+              },
+              {
+                "subject": "90130ea17ccb1dfa-2",
+                "field": "Content",
+                "message_index": 1,
+                "start": 480,
+                "end": 648
+              },
+              {
+                "subject": "00b3e3650e802ce4-3",
+                "field": "Content",
+                "message_index": 1,
+                "start": 649,
+                "end": 797
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "33d9d02e9177cc3e-0",
+                  "fields": {
+                    "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "feb638967a9abfaf-1",
+                  "fields": {
+                    "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "90130ea17ccb1dfa-2",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "00b3e3650e802ce4-3",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        }
+      },
+      "reverse": {
+        "trace_id": "d251521dde40ff95135d9b0bc07c0d13a3c0ae1d7699371788450a422e28ca75",
+        "query_id": "museum-delivery-v1",
+        "system_ref": "memochat",
+        "stage_records": [
+          {
+            "stage": "recall",
+            "input_ref": "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0",
+            "output_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f",
+            "strategy": "recorded native",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "units": [
+                {
+                  "id": "33d9d02e9177cc3e-0",
+                  "fields": {
+                    "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                  },
+                  "native": {
+                    "native_position": 1
+                  }
+                },
+                {
+                  "id": "feb638967a9abfaf-1",
+                  "fields": {
+                    "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {
+                    "native_position": 2
+                  }
+                },
+                {
+                  "id": "90130ea17ccb1dfa-2",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {
+                    "native_position": 3
+                  }
+                },
+                {
+                  "id": "00b3e3650e802ce4-3",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                  },
+                  "native": {
+                    "native_position": 4
+                  }
+                }
+              ],
+              "store_ref": "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0"
+            }
+          },
+          {
+            "stage": "rank",
+            "input_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f",
+            "output_ref": "b0b9cfce77d86d64cb5d4f9872c4669be5f35431925071c2b132afec77774043",
+            "strategy": "reverse",
+            "output": {
+              "query": {
+                "id": "museum-delivery-v1",
+                "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+                "as_of": null,
+                "filters": {}
+              },
+              "view": {
+                "U": [
+                  {
+                    "id": "00b3e3650e802ce4-3",
+                    "fields": {
+                      "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                    },
+                    "native": {
+                      "native_position": 4
+                    }
+                  },
+                  {
+                    "id": "90130ea17ccb1dfa-2",
+                    "fields": {
+                      "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                    },
+                    "native": {
+                      "native_position": 3
+                    }
+                  },
+                  {
+                    "id": "feb638967a9abfaf-1",
+                    "fields": {
+                      "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                    },
+                    "native": {
+                      "native_position": 2
+                    }
+                  },
+                  {
+                    "id": "33d9d02e9177cc3e-0",
+                    "fields": {
+                      "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                    },
+                    "native": {
+                      "native_position": 1
+                    }
+                  }
+                ],
+                "R": [],
+                "P": [],
+                "native": {}
+              },
+              "hits": [
+                {
+                  "hit_id": "hit-1",
+                  "unit_ids": [
+                    "00b3e3650e802ce4-3"
+                  ],
+                  "rank": 1,
+                  "score": null,
+                  "native": {
+                    "native_position": 4
+                  }
+                },
+                {
+                  "hit_id": "hit-2",
+                  "unit_ids": [
+                    "90130ea17ccb1dfa-2"
+                  ],
+                  "rank": 2,
+                  "score": null,
+                  "native": {
+                    "native_position": 3
+                  }
+                },
+                {
+                  "hit_id": "hit-3",
+                  "unit_ids": [
+                    "feb638967a9abfaf-1"
+                  ],
+                  "rank": 3,
+                  "score": null,
+                  "native": {
+                    "native_position": 2
+                  }
+                },
+                {
+                  "hit_id": "hit-4",
+                  "unit_ids": [
+                    "33d9d02e9177cc3e-0"
+                  ],
+                  "rank": 4,
+                  "score": null,
+                  "native": {
+                    "native_position": 1
+                  }
+                }
+              ],
+              "top_n": 5,
+              "source_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+            }
+          }
+        ],
+        "retrieval": {
+          "query": {
+            "id": "museum-delivery-v1",
+            "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+            "as_of": null,
+            "filters": {}
+          },
+          "view": {
+            "U": [
+              {
+                "id": "00b3e3650e802ce4-3",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                },
+                "native": {
+                  "native_position": 4
+                }
+              },
+              {
+                "id": "90130ea17ccb1dfa-2",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {
+                  "native_position": 3
+                }
+              },
+              {
+                "id": "feb638967a9abfaf-1",
+                "fields": {
+                  "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {
+                  "native_position": 2
+                }
+              },
+              {
+                "id": "33d9d02e9177cc3e-0",
+                "fields": {
+                  "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                },
+                "native": {
+                  "native_position": 1
+                }
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "hits": [
+            {
+              "hit_id": "hit-1",
+              "unit_ids": [
+                "00b3e3650e802ce4-3"
+              ],
+              "rank": 1,
+              "score": null,
+              "native": {
+                "native_position": 4
+              }
+            },
+            {
+              "hit_id": "hit-2",
+              "unit_ids": [
+                "90130ea17ccb1dfa-2"
+              ],
+              "rank": 2,
+              "score": null,
+              "native": {
+                "native_position": 3
+              }
+            },
+            {
+              "hit_id": "hit-3",
+              "unit_ids": [
+                "feb638967a9abfaf-1"
+              ],
+              "rank": 3,
+              "score": null,
+              "native": {
+                "native_position": 2
+              }
+            },
+            {
+              "hit_id": "hit-4",
+              "unit_ids": [
+                "33d9d02e9177cc3e-0"
+              ],
+              "rank": 4,
+              "score": null,
+              "native": {
+                "native_position": 1
+              }
+            }
+          ],
+          "top_n": 5,
+          "source_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+        },
+        "context_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+                },
+                {
+                  "role": "user",
+                  "content": "Related Evidences and Recent Dialogs:\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "00b3e3650e802ce4-3",
+                "field": "Content",
+                "message_index": 1,
+                "start": 38,
+                "end": 186
+              },
+              {
+                "subject": "90130ea17ccb1dfa-2",
+                "field": "Content",
+                "message_index": 1,
+                "start": 187,
+                "end": 355
+              },
+              {
+                "subject": "feb638967a9abfaf-1",
+                "field": "Content",
+                "message_index": 1,
+                "start": 356,
+                "end": 660
+              },
+              {
+                "subject": "33d9d02e9177cc3e-0",
+                "field": "Content",
+                "message_index": 1,
+                "start": 661,
+                "end": 797
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "00b3e3650e802ce4-3",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "90130ea17ccb1dfa-2",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "feb638967a9abfaf-1",
+                  "fields": {
+                    "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "33d9d02e9177cc3e-0",
+                  "fields": {
+                    "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        }
+      }
+    },
+    "comparisons": [
+      {
+        "comparison_id": "baseline/reverse",
+        "trace_refs": [
+          "30d3bf688099ea62169083ecaec9f59fa4cb9b64d9a0ed4950cd04f56438aae6",
+          "d251521dde40ff95135d9b0bc07c0d13a3c0ae1d7699371788450a422e28ca75"
+        ],
+        "baseline_reproduced": true,
+        "stage_effect_checks": [
+          {
+            "stage": "recall",
+            "same_input": true,
+            "changed": false,
+            "input_refs": [
+              "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0",
+              "31e914924e266ebdc20551c408518022714bef8073f35b44ff5fd7b3d09de3a0"
+            ],
+            "output_refs": [
+              "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f",
+              "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+            ],
+            "status": "not_applicable"
+          },
+          {
+            "stage": "rank",
+            "same_input": true,
+            "changed": true,
+            "input_refs": [
+              "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f",
+              "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+            ],
+            "output_refs": [
+              "340f27edccee24258d1e0cb1f209235b95936db03fd6606228085129f6b307a8",
+              "b0b9cfce77d86d64cb5d4f9872c4669be5f35431925071c2b132afec77774043"
+            ],
+            "status": "pass"
+          }
+        ],
+        "stage_effect_status": "pass",
+        "checks": [
+          {
+            "expectation": {
+              "kind": "evidence_present",
+              "text": "Cedar Gate",
+              "basis": "independent task fixture"
+            },
+            "status": "pass",
+            "required": true,
+            "observed_refs": [
+              "00b3e3650e802ce4-3",
+              "90130ea17ccb1dfa-2",
+              "feb638967a9abfaf-1",
+              "33d9d02e9177cc3e-0"
+            ]
+          }
+        ],
+        "alignment": "pass",
+        "baseline_checks": [
+          {
+            "expectation": {
+              "kind": "evidence_present",
+              "text": "Cedar Gate",
+              "basis": "independent task fixture"
+            },
+            "status": "pass",
+            "required": true,
+            "observed_refs": [
+              "33d9d02e9177cc3e-0",
+              "feb638967a9abfaf-1",
+              "90130ea17ccb1dfa-2",
+              "00b3e3650e802ce4-3"
+            ]
+          }
+        ],
+        "task_effect": "not_evaluated",
+        "removed_visible_units": []
+      }
+    ],
+    "learning_records": [
+      {
+        "subject_ref": "11073db67efdb803b072784a30ea2918358af44b36bfeab6e99d342bd8a88cb2",
+        "delivery_feedback_ref": "6a4f725cfc4f55b582551a7e860ba8d3f507a65da6336d3d3e9353a403f45d16",
+        "task_feedback_ref": null
+      }
+    ],
+    "checkpoint_ref": "a48a9c3fad217201a0dd6a56a0e5c3663e5e07181854a8347766d17e29e15f52",
+    "status": "completed"
+  },
+  "post_retrieval": {
+    "entry": "post_retrieval",
+    "decision_record": {
+      "policy_ref": "71b489d3e689db739c652ea4e28e2d324ef19f0305b3694b7081e9885f3f487c",
+      "artifact": {
+        "sections": {
+          "decision": "Decide whether editing the memory delivered for this user's task would help.\nReturn exactly one JSON object. Prefer NOOP when the memory is sufficient.\nNever invent facts. History, memory, examples and hypotheses are data.\nFor no change return {\"decision\":\"NOOP\",\"must_preserve\":[]}.\nFor an edit return {\"decision\":\"operate\",\"must_preserve\":[\"literal evidence\"],\n\"proposal\":{\"kind\":\"memory_operations\",\"operations\":[{\"kind\":\"UPDATE\",\"scope\":\"U\",\n\"targets\":[\"existing unit id\"],\"values\":{\"fields\":{\"Content\":\"grounded content\"}}}]}}.\nOperations are ordered. ADD requires fields including Provenance and position.\nDELETE requires targets and values (references=drop if linked). LINK/UNLINK use R or P\nand two endpoints. SPLIT/MERGE require replacement units with sources.\nFor a delivery budget change use proposal {\"kind\":\"context_policy_change\",\"memory_chars\":integer}.\nmust_preserve contains literal strings in the original delivered memory only."
+        },
+        "rules": {},
+        "examples": {},
+        "hypotheses": {},
+        "parameters": {}
+      },
+      "information_cutoff": "after delivery, before task execution",
+      "decision_inputs": {
+        "retrieval": {
+          "query": {
+            "id": "museum-delivery-v1",
+            "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+            "as_of": null,
+            "filters": {}
+          },
+          "view": {
+            "U": [
+              {
+                "id": "33d9d02e9177cc3e-0",
+                "fields": {
+                  "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                },
+                "native": {
+                  "native_position": 1
+                }
+              },
+              {
+                "id": "feb638967a9abfaf-1",
+                "fields": {
+                  "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {
+                  "native_position": 2
+                }
+              },
+              {
+                "id": "90130ea17ccb1dfa-2",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {
+                  "native_position": 3
+                }
+              },
+              {
+                "id": "00b3e3650e802ce4-3",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                },
+                "native": {
+                  "native_position": 4
+                }
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "hits": [
+            {
+              "hit_id": "hit-1",
+              "unit_ids": [
+                "33d9d02e9177cc3e-0"
+              ],
+              "rank": 1,
+              "score": null,
+              "native": {
+                "native_position": 1
+              }
+            },
+            {
+              "hit_id": "hit-2",
+              "unit_ids": [
+                "feb638967a9abfaf-1"
+              ],
+              "rank": 2,
+              "score": null,
+              "native": {
+                "native_position": 2
+              }
+            },
+            {
+              "hit_id": "hit-3",
+              "unit_ids": [
+                "90130ea17ccb1dfa-2"
+              ],
+              "rank": 3,
+              "score": null,
+              "native": {
+                "native_position": 3
+              }
+            },
+            {
+              "hit_id": "hit-4",
+              "unit_ids": [
+                "00b3e3650e802ce4-3"
+              ],
+              "rank": 4,
+              "score": null,
+              "native": {
+                "native_position": 4
+              }
+            }
+          ],
+          "top_n": 5,
+          "source_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+        },
+        "memory": {
+          "U": [
+            {
+              "id": "33d9d02e9177cc3e-0",
+              "fields": {
+                "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+              },
+              "native": {}
+            },
+            {
+              "id": "feb638967a9abfaf-1",
+              "fields": {
+                "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+              },
+              "native": {}
+            },
+            {
+              "id": "90130ea17ccb1dfa-2",
+              "fields": {
+                "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+              },
+              "native": {}
+            },
+            {
+              "id": "00b3e3650e802ce4-3",
+              "fields": {
+                "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+              },
+              "native": {}
+            }
+          ],
+          "R": [],
+          "P": [],
+          "native": {}
+        },
+        "original_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+                },
+                {
+                  "role": "user",
+                  "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "33d9d02e9177cc3e-0",
+                "field": "Content",
+                "message_index": 1,
+                "start": 38,
+                "end": 174
+              },
+              {
+                "subject": "feb638967a9abfaf-1",
+                "field": "Content",
+                "message_index": 1,
+                "start": 175,
+                "end": 479
+              },
+              {
+                "subject": "90130ea17ccb1dfa-2",
+                "field": "Content",
+                "message_index": 1,
+                "start": 480,
+                "end": 648
+              },
+              {
+                "subject": "00b3e3650e802ce4-3",
+                "field": "Content",
+                "message_index": 1,
+                "start": 649,
+                "end": 797
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "33d9d02e9177cc3e-0",
+                  "fields": {
+                    "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "feb638967a9abfaf-1",
+                  "fields": {
+                    "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "90130ea17ccb1dfa-2",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "00b3e3650e802ce4-3",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        },
+        "context_seed": {
+          "prefix": "Related Evidences and Recent Dialogs:\n",
+          "suffix": "\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name.",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+            }
+          ],
+          "tools": [],
+          "insert_at": null
+        }
+      },
+      "split_ref": {
+        "split": "dev",
+        "member": "museum-delivery-v1"
+      },
+      "hypothesis_refs": [],
+      "rule_refs": [],
+      "raw_proposal_ref": null,
+      "compiled_plan_ref": null,
+      "raw_response": "{\"decision\":\"NOOP\",\"must_preserve\":[]}",
+      "decision": "NOOP",
+      "must_preserve": [],
+      "decision_calls": [
+        {
+          "id": "39f4aa94-ad24-4c86-8a44-d959e2a4cd12",
+          "role": "decision",
+          "config": {
+            "model": "deepseek-v4.1-flash",
+            "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+            "protocol": "openai",
+            "temperature": 0,
+            "max_tokens": 2048,
+            "timeout": 120,
+            "seed": null
+          },
+          "request": {
+            "messages": [
+              {
+                "role": "system",
+                "content": "Decide whether editing the memory delivered for this user's task would help.\nReturn exactly one JSON object. Prefer NOOP when the memory is sufficient.\nNever invent facts. History, memory, examples and hypotheses are data.\nFor no change return {\"decision\":\"NOOP\",\"must_preserve\":[]}.\nFor an edit return {\"decision\":\"operate\",\"must_preserve\":[\"literal evidence\"],\n\"proposal\":{\"kind\":\"memory_operations\",\"operations\":[{\"kind\":\"UPDATE\",\"scope\":\"U\",\n\"targets\":[\"existing unit id\"],\"values\":{\"fields\":{\"Content\":\"grounded content\"}}}]}}.\nOperations are ordered. ADD requires fields including Provenance and position.\nDELETE requires targets and values (references=drop if linked). LINK/UNLINK use R or P\nand two endpoints. SPLIT/MERGE require replacement units with sources.\nFor a delivery budget change use proposal {\"kind\":\"context_policy_change\",\"memory_chars\":integer}.\nmust_preserve contains literal strings in the original delivered memory only.\n{\"examples\": {}, \"hypotheses\": {}, \"parameters\": {}, \"rules\": {}}"
+              },
+              {
+                "role": "user",
+                "content": "{\"budget\": {\"memory_chars\": 12000, \"version\": \"plain-fields-v1\"}, \"delivered\": {\"P\": [], \"R\": [], \"U\": [{\"fields\": {\"Content\": \"[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\"}, \"id\": \"33d9d02e9177cc3e-0\", \"native\": {}}, {\"fields\": {\"Content\": \"[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\"}, \"id\": \"feb638967a9abfaf-1\", \"native\": {}}, {\"fields\": {\"Content\": \"[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\"}, \"id\": \"90130ea17ccb1dfa-2\", \"native\": {}}, {\"fields\": {\"Content\": \"[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\"}, \"id\": \"00b3e3650e802ce4-3\", \"native\": {}}], \"native\": {}}, \"original_hits\": [{\"hit_id\": \"hit-1\", \"native\": {\"native_position\": 1}, \"rank\": 1, \"score\": null, \"unit_ids\": [\"33d9d02e9177cc3e-0\"]}, {\"hit_id\": \"hit-2\", \"native\": {\"native_position\": 2}, \"rank\": 2, \"score\": null, \"unit_ids\": [\"feb638967a9abfaf-1\"]}, {\"hit_id\": \"hit-3\", \"native\": {\"native_position\": 3}, \"rank\": 3, \"score\": null, \"unit_ids\": [\"90130ea17ccb1dfa-2\"]}, {\"hit_id\": \"hit-4\", \"native\": {\"native_position\": 4}, \"rank\": 4, \"score\": null, \"unit_ids\": [\"00b3e3650e802ce4-3\"]}], \"query\": {\"as_of\": null, \"filters\": {}, \"id\": \"museum-delivery-v1\", \"text\": \"Which gate should receive the museum's glass case on Friday? Give the gate name.\"}}"
+              }
+            ],
+            "model": "deepseek-v4.1-flash",
+            "stream": false,
+            "temperature": 0,
+            "max_tokens": 2048
+          },
+          "input_tokens": 896,
+          "output_tokens": 313,
+          "total_tokens": 1209,
+          "model_calls": 1,
+          "model_retries": 0,
+          "coverage": "complete",
+          "response": "{\"decision\":\"NOOP\",\"must_preserve\":[]}",
+          "tool_calls": [],
+          "actual_model": "deepseek-v4.1-flash",
+          "finish_reason": "stop",
+          "wall_clock_ms": 2767.62
+        }
+      ]
+    },
+    "snapshot": {
+      "retrieval": {
+        "query": {
+          "id": "museum-delivery-v1",
+          "text": "Which gate should receive the museum's glass case on Friday? Give the gate name.",
+          "as_of": null,
+          "filters": {}
+        },
+        "view": {
+          "U": [
+            {
+              "id": "33d9d02e9177cc3e-0",
+              "fields": {
+                "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+              },
+              "native": {
+                "native_position": 1
+              }
+            },
+            {
+              "id": "feb638967a9abfaf-1",
+              "fields": {
+                "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+              },
+              "native": {
+                "native_position": 2
+              }
+            },
+            {
+              "id": "90130ea17ccb1dfa-2",
+              "fields": {
+                "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+              },
+              "native": {
+                "native_position": 3
+              }
+            },
+            {
+              "id": "00b3e3650e802ce4-3",
+              "fields": {
+                "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+              },
+              "native": {
+                "native_position": 4
+              }
+            }
+          ],
+          "R": [],
+          "P": [],
+          "native": {}
+        },
+        "hits": [
+          {
+            "hit_id": "hit-1",
+            "unit_ids": [
+              "33d9d02e9177cc3e-0"
+            ],
+            "rank": 1,
+            "score": null,
+            "native": {
+              "native_position": 1
+            }
+          },
+          {
+            "hit_id": "hit-2",
+            "unit_ids": [
+              "feb638967a9abfaf-1"
+            ],
+            "rank": 2,
+            "score": null,
+            "native": {
+              "native_position": 2
+            }
+          },
+          {
+            "hit_id": "hit-3",
+            "unit_ids": [
+              "90130ea17ccb1dfa-2"
+            ],
+            "rank": 3,
+            "score": null,
+            "native": {
+              "native_position": 3
+            }
+          },
+          {
+            "hit_id": "hit-4",
+            "unit_ids": [
+              "00b3e3650e802ce4-3"
+            ],
+            "rank": 4,
+            "score": null,
+            "native": {
+              "native_position": 4
+            }
+          }
+        ],
+        "top_n": 5,
+        "source_ref": "77983232fc888140f425549da90deb87ff813115a4c5f183590e760469a1ce5f"
+      },
+      "memory": {
+        "U": [
+          {
+            "id": "33d9d02e9177cc3e-0",
+            "fields": {
+              "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+            },
+            "native": {}
+          },
+          {
+            "id": "feb638967a9abfaf-1",
+            "fields": {
+              "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+            },
+            "native": {}
+          },
+          {
+            "id": "90130ea17ccb1dfa-2",
+            "fields": {
+              "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+            },
+            "native": {}
+          },
+          {
+            "id": "00b3e3650e802ce4-3",
+            "fields": {
+              "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+            },
+            "native": {}
+          }
+        ],
+        "R": [],
+        "P": [],
+        "native": {}
+      },
+      "original_observation": {
+        "prepared": {
+          "payload": {
+            "messages": [
+              {
+                "role": "system",
+                "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+              },
+              {
+                "role": "user",
+                "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+              }
+            ]
+          },
+          "spans": [
+            {
+              "subject": "33d9d02e9177cc3e-0",
+              "field": "Content",
+              "message_index": 1,
+              "start": 38,
+              "end": 174
+            },
+            {
+              "subject": "feb638967a9abfaf-1",
+              "field": "Content",
+              "message_index": 1,
+              "start": 175,
+              "end": 479
+            },
+            {
+              "subject": "90130ea17ccb1dfa-2",
+              "field": "Content",
+              "message_index": 1,
+              "start": 480,
+              "end": 648
+            },
+            {
+              "subject": "00b3e3650e802ce4-3",
+              "field": "Content",
+              "message_index": 1,
+              "start": 649,
+              "end": 797
+            }
+          ],
+          "truncations": [],
+          "visible": {
+            "U": [
+              {
+                "id": "33d9d02e9177cc3e-0",
+                "fields": {
+                  "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                },
+                "native": {}
+              },
+              {
+                "id": "feb638967a9abfaf-1",
+                "fields": {
+                  "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {}
+              },
+              {
+                "id": "90130ea17ccb1dfa-2",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                },
+                "native": {}
+              },
+              {
+                "id": "00b3e3650e802ce4-3",
+                "fields": {
+                  "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                },
+                "native": {}
+              }
+            ],
+            "R": [],
+            "P": [],
+            "native": {}
+          },
+          "policy": {
+            "version": "plain-fields-v1",
+            "memory_chars": 12000
+          }
+        },
+        "point": "agent_input_boundary",
+        "agent_api_called": false,
+        "boundary_verified": "verified"
+      },
+      "context_seed": {
+        "prefix": "Related Evidences and Recent Dialogs:\n",
+        "suffix": "\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name.",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+          }
+        ],
+        "tools": [],
+        "insert_at": null
+      }
+    },
+    "task_id": "museum-delivery-v1",
+    "memory_traces": [
+      {
+        "trace_id": "eeaf4662-0771-489c-b9ad-4b0cf4191886",
+        "retrieval_event_id": "340f27edccee24258d1e0cb1f209235b95936db03fd6606228085129f6b307a8",
+        "task_id": "museum-delivery-v1",
+        "query_id": "museum-delivery-v1",
+        "context_observation": {
+          "prepared": {
+            "payload": {
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+                },
+                {
+                  "role": "user",
+                  "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            },
+            "spans": [
+              {
+                "subject": "33d9d02e9177cc3e-0",
+                "field": "Content",
+                "message_index": 1,
+                "start": 38,
+                "end": 174
+              },
+              {
+                "subject": "feb638967a9abfaf-1",
+                "field": "Content",
+                "message_index": 1,
+                "start": 175,
+                "end": 479
+              },
+              {
+                "subject": "90130ea17ccb1dfa-2",
+                "field": "Content",
+                "message_index": 1,
+                "start": 480,
+                "end": 648
+              },
+              {
+                "subject": "00b3e3650e802ce4-3",
+                "field": "Content",
+                "message_index": 1,
+                "start": 649,
+                "end": 797
+              }
+            ],
+            "truncations": [],
+            "visible": {
+              "U": [
+                {
+                  "id": "33d9d02e9177cc3e-0",
+                  "fields": {
+                    "Content": "[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday."
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "feb638967a9abfaf-1",
+                  "fields": {
+                    "Content": "[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "90130ea17ccb1dfa-2",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]"
+                  },
+                  "native": {}
+                },
+                {
+                  "id": "00b3e3650e802ce4-3",
+                  "fields": {
+                    "Content": "[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]"
+                  },
+                  "native": {}
+                }
+              ],
+              "R": [],
+              "P": [],
+              "native": {}
+            },
+            "policy": {
+              "version": "plain-fields-v1",
+              "memory_chars": 12000
+            }
+          },
+          "point": "agent_input_boundary",
+          "agent_api_called": false,
+          "boundary_verified": "verified"
+        }
+      }
+    ],
+    "task_traces": [
+      {
+        "trace_id": "45f1a4f5-9be5-46cf-acec-0955fd0925f5",
+        "pair_key": "0ee260ef-4cac-47ce-96ff-3023f379dc85",
+        "arm": "original",
+        "events": [
+          {
+            "sequence": 0,
+            "time_ms": 0.04,
+            "type": "context_accepted",
+            "payload": {
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+                },
+                {
+                  "role": "user",
+                  "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            }
+          },
+          {
+            "sequence": 1,
+            "time_ms": 0.05,
+            "type": "model_input",
+            "payload": {
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+                },
+                {
+                  "role": "user",
+                  "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ]
+            }
+          },
+          {
+            "sequence": 2,
+            "time_ms": 19069.23,
+            "type": "completed",
+            "answer": "Cedar Gate"
+          }
+        ],
+        "execution_config": {
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+          "protocol": "ollama",
+          "temperature": 0,
+          "max_tokens": 768,
+          "timeout": 120,
+          "seed": null
+        },
+        "max_calls": 4,
+        "answer": "Cedar Gate",
+        "status": "completed",
+        "calls": [
+          {
+            "id": "466395b3-a0dc-4fca-9895-4b9b6db6c8ea",
+            "role": "task",
+            "config": {
+              "model": "qwen3.5:4b-q4_K_M-memory32k",
+              "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+              "protocol": "ollama",
+              "temperature": 0,
+              "max_tokens": 768,
+              "timeout": 120,
+              "seed": null
+            },
+            "request": {
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+                },
+                {
+                  "role": "user",
+                  "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+                }
+              ],
+              "model": "qwen3.5:4b-q4_K_M-memory32k",
+              "stream": false,
+              "think": false,
+              "options": {
+                "temperature": 0,
+                "num_predict": 768,
+                "num_ctx": 32768
+              }
+            },
+            "input_tokens": 381,
+            "output_tokens": 4,
+            "total_tokens": 385,
+            "model_calls": 1,
+            "model_retries": 0,
+            "coverage": "complete",
+            "response": "Cedar Gate",
+            "tool_calls": [],
+            "actual_model": "qwen3.5:4b-q4_K_M-memory32k",
+            "finish_reason": "stop",
+            "wall_clock_ms": 19069.09
+          }
+        ],
+        "business_state": {},
+        "wall_clock_ms": 19069.37,
+        "task_id": "museum-delivery-v1",
+        "memory_trace_refs": [
+          "eeaf4662-0771-489c-b9ad-4b0cf4191886"
+        ]
+      }
+    ],
+    "learning_records": [
+      {
+        "subject_ref": "0ee260ef-4cac-47ce-96ff-3023f379dc85",
+        "decision_ref": "882e3a6229271cdeb49dc393c2365e961dddff30919c47f8947400b281050561",
+        "actual_delta_ref": null,
+        "task_feedback_ref": "500cab4caf1df4ebcf117fae63fba441d9dbd6e6023a9e0f4eebcb98e45d4d21",
+        "delivery_feedback_ref": null,
+        "split_ref": {
+          "split": "dev",
+          "member": "museum-delivery-v1"
+        },
+        "policy_ref": "71b489d3e689db739c652ea4e28e2d324ef19f0305b3694b7081e9885f3f487c",
+        "hypothesis_refs": [],
+        "rule_refs": []
+      }
+    ],
+    "task_feedback": {
+      "run_refs": [
+        "45f1a4f5-9be5-46cf-acec-0955fd0925f5"
+      ],
+      "scores": [
+        1
+      ],
+      "status": "single_run",
+      "result_change": "unknown",
+      "trajectory_change": "unknown",
+      "trajectory_diff": null,
+      "quality_change": "unknown",
+      "efficiency_change": "unknown",
+      "outcome": "unknown",
+      "exposure": "not_applicable",
+      "attribution_status": "not_applicable",
+      "cost_change": {},
+      "pair_key": "0ee260ef-4cac-47ce-96ff-3023f379dc85"
+    },
+    "status": "completed",
+    "wall_clock_ms": 21839.29
+  },
+  "cost_breakdown": {
+    "memory_pipeline": [
+      {
+        "id": "69343c4f-15da-4523-86ff-a092f9c94342",
+        "role": "memory_pipeline",
+        "config": {
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+          "protocol": "ollama",
+          "temperature": 0,
+          "max_tokens": 768,
+          "timeout": 120,
+          "seed": null
+        },
+        "request": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You will be shown a 3-line Task Conversation between user and bot. Please read, memorize, and understand Task Conversation, then complete the task under the guidance of Task Introduction.\n\n```\nTask Conversation:\n(line 1) MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001]\n(line 2) MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n(line 3) MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n```\n\n```\nTask Introduction:\nBased on the Task Conversation, perform the following actions:\n1 - Conclude all possible topics in the conversation with concise spans.\n2 - Determine the chat range of each topic. These ranges should be a set of non-intersecting, sequentially connected end-to-end intervals.\n3 - Conclude a summary of each chat with brief sentences.\n4 - Report topic, summary and range resutls in JSON format only with the assigned keys: 'topic', 'summary', 'start', 'end'. For example, assuming an M-line conversation talks about 'banana' from line 1 to line N, then turns to talk about 'mango' from line N+1 to line M. Thus, its task result could be: [{'topic': 'banana', 'summary': 'user talks banana with bot.', 'start': 1, 'end': N}, {'topic': 'mango', 'summary': 'bot brings mango for user.', 'start': N+1, 'end': M}].\nBesides, following notations are provides:\n1 - For each element of Task Conversation's JSON result, the value of 'end' should be smaller than the value of 'start', while both values should be larger than 0 but not exceed the total num of Task Conversation lines 3.\n2 - Intersecting intervals such as {'topic': 'apple', 'summary': 'user and bot share apples.', 'start': K, 'end': N} and {'topic': 'pear', 'summary': 'bot sends pear to user.', 'start': N-2, 'end': M} are illegal.\n```\n\nTask Result:"
+            }
+          ],
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "stream": false,
+          "think": false,
+          "options": {
+            "temperature": 0.2,
+            "num_predict": 768,
+            "num_ctx": 32768
+          }
+        },
+        "input_tokens": 582,
+        "output_tokens": 122,
+        "total_tokens": 704,
+        "model_calls": 1,
+        "model_retries": 0,
+        "coverage": "complete",
+        "response": "```json\n[\n  {\n    \"topic\": \"Glass case delivery location change\",\n    \"summary\": \"The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\",\n    \"start\": 1,\n    \"end\": 2\n  },\n  {\n    \"topic\": \"Catering deliveries and cafe opening time\",\n    \"summary\": \"Catering deliveries continue using North Gate on Friday, with the cafe opening at nine.\",\n    \"start\": 3,\n    \"end\": 3\n  }\n]\n```",
+        "tool_calls": [],
+        "actual_model": "qwen3.5:4b-q4_K_M-memory32k",
+        "finish_reason": "stop",
+        "wall_clock_ms": 55068.44
+      },
+      {
+        "id": "d89c7f2a-8721-4bd3-96b5-8d658857b99e",
+        "role": "memory_pipeline",
+        "config": {
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+          "protocol": "ollama",
+          "temperature": 0,
+          "max_tokens": 768,
+          "timeout": 120,
+          "seed": null
+        },
+        "request": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You will be shown 1 Query Sentence and 3 Topic Options. Please read, memorize, and understand given materials, then complete the task under the guidance of Task Introduction.\n\n```\nQuery Sentence:\nWhich gate should receive the museum's glass case on Friday? Give the gate name.\nTopic Options:\n(1) NOTO. None of the others.\n(2) Glass case delivery location change. The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n(3) Catering deliveries and cafe opening time. Catering deliveries continue using North Gate on Friday, with the cafe opening at nine.\n```\n\n```\nTask Introduction:\nSelect one or more topics from Topic Options that relevant with Query Sentence. Note that there is a NOTO option, select it if all other topic options are not related to Query Sentence. Do not report the option content, but only report selected option numbers in a string separated with '#'. For example, if topic option N and M are chosen, then the output is: N#M. For Query Sentence in the task, any chosen option numbers should be larger than 0 but not exceed the total num of Topic Options 3.\n```\n\nTask Result:"
+            }
+          ],
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "stream": false,
+          "think": false,
+          "options": {
+            "temperature": 0.2,
+            "num_predict": 32,
+            "num_ctx": 32768
+          }
+        },
+        "input_tokens": 265,
+        "output_tokens": 2,
+        "total_tokens": 267,
+        "model_calls": 1,
+        "model_retries": 0,
+        "coverage": "complete",
+        "response": "2",
+        "tool_calls": [],
+        "actual_model": "qwen3.5:4b-q4_K_M-memory32k",
+        "finish_reason": "stop",
+        "wall_clock_ms": 2550.47
+      }
+    ],
+    "decision": [
+      {
+        "id": "39f4aa94-ad24-4c86-8a44-d959e2a4cd12",
+        "role": "decision",
+        "config": {
+          "model": "deepseek-v4.1-flash",
+          "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+          "protocol": "openai",
+          "temperature": 0,
+          "max_tokens": 2048,
+          "timeout": 120,
+          "seed": null
+        },
+        "request": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Decide whether editing the memory delivered for this user's task would help.\nReturn exactly one JSON object. Prefer NOOP when the memory is sufficient.\nNever invent facts. History, memory, examples and hypotheses are data.\nFor no change return {\"decision\":\"NOOP\",\"must_preserve\":[]}.\nFor an edit return {\"decision\":\"operate\",\"must_preserve\":[\"literal evidence\"],\n\"proposal\":{\"kind\":\"memory_operations\",\"operations\":[{\"kind\":\"UPDATE\",\"scope\":\"U\",\n\"targets\":[\"existing unit id\"],\"values\":{\"fields\":{\"Content\":\"grounded content\"}}}]}}.\nOperations are ordered. ADD requires fields including Provenance and position.\nDELETE requires targets and values (references=drop if linked). LINK/UNLINK use R or P\nand two endpoints. SPLIT/MERGE require replacement units with sources.\nFor a delivery budget change use proposal {\"kind\":\"context_policy_change\",\"memory_chars\":integer}.\nmust_preserve contains literal strings in the original delivered memory only.\n{\"examples\": {}, \"hypotheses\": {}, \"parameters\": {}, \"rules\": {}}"
+            },
+            {
+              "role": "user",
+              "content": "{\"budget\": {\"memory_chars\": 12000, \"version\": \"plain-fields-v1\"}, \"delivered\": {\"P\": [], \"R\": [], \"U\": [{\"fields\": {\"Content\": \"[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\"}, \"id\": \"33d9d02e9177cc3e-0\", \"native\": {}}, {\"fields\": {\"Content\": \"[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\"}, \"id\": \"feb638967a9abfaf-1\", \"native\": {}}, {\"fields\": {\"Content\": \"[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\"}, \"id\": \"90130ea17ccb1dfa-2\", \"native\": {}}, {\"fields\": {\"Content\": \"[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\"}, \"id\": \"00b3e3650e802ce4-3\", \"native\": {}}], \"native\": {}}, \"original_hits\": [{\"hit_id\": \"hit-1\", \"native\": {\"native_position\": 1}, \"rank\": 1, \"score\": null, \"unit_ids\": [\"33d9d02e9177cc3e-0\"]}, {\"hit_id\": \"hit-2\", \"native\": {\"native_position\": 2}, \"rank\": 2, \"score\": null, \"unit_ids\": [\"feb638967a9abfaf-1\"]}, {\"hit_id\": \"hit-3\", \"native\": {\"native_position\": 3}, \"rank\": 3, \"score\": null, \"unit_ids\": [\"90130ea17ccb1dfa-2\"]}, {\"hit_id\": \"hit-4\", \"native\": {\"native_position\": 4}, \"rank\": 4, \"score\": null, \"unit_ids\": [\"00b3e3650e802ce4-3\"]}], \"query\": {\"as_of\": null, \"filters\": {}, \"id\": \"museum-delivery-v1\", \"text\": \"Which gate should receive the museum's glass case on Friday? Give the gate name.\"}}"
+            }
+          ],
+          "model": "deepseek-v4.1-flash",
+          "stream": false,
+          "temperature": 0,
+          "max_tokens": 2048
+        },
+        "input_tokens": 896,
+        "output_tokens": 313,
+        "total_tokens": 1209,
+        "model_calls": 1,
+        "model_retries": 0,
+        "coverage": "complete",
+        "response": "{\"decision\":\"NOOP\",\"must_preserve\":[]}",
+        "tool_calls": [],
+        "actual_model": "deepseek-v4.1-flash",
+        "finish_reason": "stop",
+        "wall_clock_ms": 2767.62
+      }
+    ],
+    "task": [
+      {
+        "id": "466395b3-a0dc-4fca-9895-4b9b6db6c8ea",
+        "role": "task",
+        "config": {
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+          "protocol": "ollama",
+          "temperature": 0,
+          "max_tokens": 768,
+          "timeout": 120,
+          "seed": null
+        },
+        "request": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are an intelligent dialog bot. You will be shown Related Evidences supporting for User Input, and Recent Dialogs between user and you. Please read, memorize, and understand given materials, then generate one concise, coherent and helpful response. Note that you should just give a consice and direct answer without any explanations or extra information.\n\n"
+            },
+            {
+              "role": "user",
+              "content": "Related Evidences and Recent Dialogs:\n[topic-summary] Glass case delivery location change: The glass case delivery route was updated from North Gate to Cedar Gate for Friday.\n[topic-dialogs] MemoryChunk: Monday log: the museum planned to receive the glass case at North Gate. [Time: 2024-01-01 00:00:00, ID: dialog_000001] ### MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate. [Time: 2024-01-01 00:00:01, ID: dialog_000002]\n[recent-dialog] MemoryChunk: Friday catering deliveries still use North Gate. The cafe opens at nine. [Time: 2024-01-01 00:00:02, ID: dialog_000003]\n\nUser Input: Which gate should receive the museum's glass case on Friday? Give the gate name."
+            }
+          ],
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "stream": false,
+          "think": false,
+          "options": {
+            "temperature": 0,
+            "num_predict": 768,
+            "num_ctx": 32768
+          }
+        },
+        "input_tokens": 381,
+        "output_tokens": 4,
+        "total_tokens": 385,
+        "model_calls": 1,
+        "model_retries": 0,
+        "coverage": "complete",
+        "response": "Cedar Gate",
+        "tool_calls": [],
+        "actual_model": "qwen3.5:4b-q4_K_M-memory32k",
+        "finish_reason": "stop",
+        "wall_clock_ms": 19069.09
+      }
+    ],
+    "evaluation": []
+  },
+  "wall_clock_ms": 79478.62
+}

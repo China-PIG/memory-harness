@@ -1,0 +1,48 @@
+{
+  "system": "memagent",
+  "status": "failed",
+  "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>",
+  "cost_breakdown": {
+    "memory_pipeline": [
+      {
+        "id": "265aa488-cf89-4901-9cf5-4bfb73511f29",
+        "role": "memory_pipeline",
+        "config": {
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+          "protocol": "ollama",
+          "temperature": 0,
+          "max_tokens": 768,
+          "timeout": 120,
+          "seed": null
+        },
+        "request": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "You are presented with a problem, a section of an article that may contain the answer to the problem, and a previous memory. Please read the provided section carefully and update the memory with the new information that helps to answer the problem. Be sure to retain all relevant details from the previous memory while adding any new, useful information.\n\n<problem>\nWhich gate should receive the museum's glass case on Friday? Give the gate name.\n</problem>\n\n<memory>\nNo previous memory\n</memory>\n\n<section>\nMonday log: the museum planned to receive the glass case at North Gate.\n</section>\n\nUpdated memory:\n"
+            }
+          ],
+          "model": "qwen3.5:4b-q4_K_M-memory32k",
+          "stream": false,
+          "think": false,
+          "options": {
+            "temperature": 0,
+            "num_predict": 768,
+            "num_ctx": 32768
+          }
+        },
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "model_calls": 1,
+        "model_retries": 0,
+        "coverage": "partial",
+        "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>",
+        "wall_clock_ms": 1362.55
+      }
+    ],
+    "decision": [],
+    "task": []
+  }
+}
