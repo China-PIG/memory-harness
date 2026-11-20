@@ -1109,7 +1109,7 @@ SplitCheckResult 记录 pass/fail/unknown、检查范围、冲突与缺失证据
 
 ## 14. 对评审建议的取舍
 
-本次修订参考[评审 001](./reviews/code-framework-review-001.md)，采纳缺失契约的发现，同时保留以下边界：
+本次修订参考本地评审 001（`reviews/code-framework-review-001.md`），采纳缺失契约的发现，同时保留以下边界：
 
 | 建议 | 处理与理由 |
 | --- | --- |

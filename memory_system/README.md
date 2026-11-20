@@ -16,8 +16,8 @@
 `ReasoningBankSystem` 接受和另外两个系统相同的任务用例。对于有序文本历史，每个文本块生成一条记录，用原文作为历史查询和记忆内容。如果已有 WebArena 经验库，可以用 `--bank` 读取带有 `task_id`、`query`、`memory_items` 的 JSONL，也可以直接在用例的 `history` 中提供这些记录。这次测试覆盖已有经验的写入、检索和交付，从成功或失败轨迹归纳经验属于上游流程。
 
 ```sh
-python -m memory_harness.cli pipeline --system reasoningbank --output runs/reasoningbank-new.json
-python -m memory_harness.cli stage-replay --system reasoningbank --from-report runs/reasoningbank.json --output runs/reasoningbank-replay.json
+./run.sh pipeline --system reasoningbank
+./run.sh stage-replay --from-report runs/review-001/reasoningbank.json
 ```
 
 使用外部库时，在第一条命令加上 `--bank PATH.jsonl --case TASK.json` 即可，任务文件提供与该库对应的问题和参考答案。BGE-M3 编码历史查询和当前问题，按余弦相似度排序。Harness 保存完整候选，把前 `top_n` 条记录中的 `memory_items` 交付给公共上下文构建器。决策、任务执行、计分和离线重放沿用共享实现。统一入口只需 Python 3.11+、curl 和运行时的 MaaS 凭据。
@@ -28,7 +28,7 @@ python -m memory_harness.cli stage-replay --system reasoningbank --from-report r
 
 ```sh
 python -m memory_system.reasoningbank \
-  --bank tests/fixtures/reasoningbank.jsonl \
+  --bank examples/reasoningbank.jsonl \
   --query '我的包裹还没寄出，能撤销购买吗？' --top-k 2
 ```
 
