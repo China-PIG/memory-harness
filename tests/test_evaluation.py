@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
 
 from memory_harness.agents import ChatModel, ModelConfig
+from memory_harness.records import ref
 from memory_harness.cli import AnswerTask
 from memory_harness.evaluation import (
     RepeatPlan,
@@ -126,12 +127,17 @@ class EvaluationTests(TestCase):
                     basis="human",
                     applicability="weekday entries",
                     expected_effect="preserve exceptions",
+                    operation_pattern="UPDATE",
+                    trajectory_expectations=[{"kind": "lookup_before_write"}],
                 ),
                 source="human",
                 evidence_refs=["review"],
             )
             learner = PolicyLearner(root, lambda version, reports: [edit])
-            record = dict(split_ref=dict(split="dev", member="d"), policy_ref=parent)
+            record = dict(
+                split_ref=dict(split="dev", member="d", plan_ref=ref(split)),
+                policy_ref=parent,
+            )
             child = learner.learn(
                 parent, [dict(learning_records=[record])], split, descriptors
             )

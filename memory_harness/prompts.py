@@ -55,12 +55,45 @@ def load(path, key):
     return value
 
 
-def revise(path, parent, edits, development=()):
+def resolve_policy(repository, key, subset, plan_ref=None):
+    artifact = load(repository, key)
+    if artifact.get("frozen"):
+        validation = load(repository, artifact["validation_ref"])
+        if (
+            validation.get("selected") is not True
+            or validation.get("split") != "validation"
+            or validation.get("version") != artifact["version"]
+        ):
+            raise ValueError("Policy freeze evidence mismatch")
+        if (
+            subset == "test"
+            and plan_ref is not None
+            and validation.get("plan_ref") != plan_ref
+        ):
+            raise ValueError("Frozen policy belongs to a different split plan")
+        artifact = load(repository, artifact["version"])
+    elif subset == "test":
+        raise ValueError("Held-out evaluation requires a frozen policy")
+    if not all(
+        k in artifact
+        for k in ("sections", "rules", "hypotheses", "examples", "parameters")
+    ):
+        raise ValueError("Not a decision policy artifact")
+    return artifact
+
+
+def revise(path, parent, edits, development=(), *, plan_ref=None):
     if (
         not development and any(edit.get("source") != "human" for edit in edits)
     ) or any(d.get("split") != "dev" or not d.get("member") for d in development):
         raise ValueError("Development members required")
     old = load(path, parent)
+    if development and plan_ref is None:
+        plan_ref = development[0].get("plan_ref")
+    if development and (
+        not plan_ref or any(d.get("plan_ref") != plan_ref for d in development)
+    ):
+        raise ValueError("Development feedback must share the registered split plan")
     new = deepcopy(old)
     for edit in edits:
         if edit.get("source") not in ("human", "feedback", "mixed") or not edit.get(
@@ -87,7 +120,17 @@ def revise(path, parent, edits, development=()):
             h = edit["value"]
             if (
                 not isinstance(h, dict)
-                or not {"applicability", "basis", "expected_effect"} <= h.keys()
+                or not all(
+                    h.get(k)
+                    for k in (
+                        "applicability",
+                        "basis",
+                        "expected_effect",
+                        "operation_pattern",
+                    )
+                )
+                or not isinstance(h.get("trajectory_expectations"), list)
+                or not h["trajectory_expectations"]
                 or h.get("status")
                 not in (
                     "unverified",
@@ -103,7 +146,11 @@ def revise(path, parent, edits, development=()):
             del new[section][key]
         else:
             new[section][key] = deepcopy(edit["value"])
+            if action == "bind_hypothesis":
+                new[section][key]["evidence_refs"] = list(edit["evidence_refs"])
     new.update(parent=parent, edits=edits, development=development)
+    if plan_ref:
+        new["plan_ref"] = plan_ref
     return save_new(path, new)
 
 
@@ -128,6 +175,23 @@ class FeedbackSink:
     def record(self, record):
         return save_new(self.directory, record)
 
+    def record_report(self, report):
+        post = report.get("post_retrieval", {})
+        stage = report.get("stage_replay", {})
+        for evidence in (
+            post.get("decision_record"),
+            post.get("edits"),
+            post.get("task_feedback"),
+            *stage.get("comparisons", []),
+        ):
+            if evidence is not None:
+                self.record(evidence)
+        return [
+            self.record(r)
+            for part in (post, stage)
+            for r in part.get("learning_records", [])
+        ]
+
 
 class PolicyLearner:
     """Apply an explicit offline edit strategy to members of a validated development split."""
@@ -147,6 +211,7 @@ class PolicyLearner:
                 if (
                     split.members.get(member) != "dev"
                     or record["split_ref"].get("split") != "dev"
+                    or record["split_ref"].get("plan_ref") != ref(split)
                 ):
                     raise ValueError("Held-out or unbound feedback")
                 if record.get("policy_ref") not in (None, version):
@@ -155,9 +220,10 @@ class PolicyLearner:
                     dict(
                         member=member,
                         split="dev",
+                        plan_ref=ref(split),
                         evidence_ref=ref(report),
                         record=record,
                     )
                 )
         edits = self.edit_strategy(load(self.directory, version), deepcopy(reports))
-        return revise(self.directory, version, edits, examples)
+        return revise(self.directory, version, edits, examples, plan_ref=ref(split))

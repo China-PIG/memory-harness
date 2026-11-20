@@ -6,13 +6,20 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from statistics import mean, stdev
 from tempfile import TemporaryDirectory
+from time import monotonic
 
 from .agents import ChatModel, HttpAgentClient
 from .checks import compare_runs
 from .context import ContextPipeline
 from .prompts import load
-from .records import ContextPolicy, Query, ref
-from .stages import build_checkpoint, native_rank, retrieve_snapshot, reverse_rank
+from .records import ContextPolicy, Query, criteria_binding, ref, usage
+from .stages import (
+    build_checkpoint,
+    lexical_rank,
+    native_rank,
+    retrieve_snapshot,
+    reverse_rank,
+)
 from memory_system import memory_client
 
 
@@ -64,6 +71,20 @@ def validate_split(plan, cases):
     )
 
 
+def member_binding(case, manifest=None):
+    if manifest is None:
+        cases = [case]
+        plan = SplitPlan({case["id"]: "dev"}, (), ref(case))
+    else:
+        plan = SplitPlan(**manifest["plan"])
+        cases = manifest["cases"]
+        if case not in cases:
+            raise ValueError("Case differs from the registered split member")
+    if validate_split(plan, cases)["status"] != "pass":
+        raise ValueError("Invalid dataset split")
+    return dict(split=plan.members[case["id"]], member=case["id"], plan_ref=ref(plan))
+
+
 @dataclass(frozen=True)
 class RepeatPlan:
     seeds: tuple = (None,)
@@ -95,94 +116,83 @@ def aggregate(rows, expected_keys):
         or set(keys) != set(expected_keys)
     ):
         raise ValueError("Duplicate, missing or unexpected pair keys")
-    transitions = Counter()
-    sequence, repetitions, subgroups, metrics = (defaultdict(list) for _ in range(4))
-    attributable = errors = 0
+    sequences, repeats, groups, costs, process, tasks = (
+        defaultdict(list) for _ in range(6)
+    )
+    all_scores, attributable = [], []
+    outcomes = {
+        (0, 1): "wrong_to_right",
+        (1, 0): "right_to_wrong",
+        (1, 1): "both_pass",
+        (0, 0): "both_fail",
+    }
     for row in rows:
         fb = row["feedback"]
-        scores = fb["scores"]
         if fb["status"] == "single_run":
             raise ValueError(
                 "Single observation cannot contribute to intervention net benefit"
             )
-        valid = fb["status"] == "paired" and len(scores) == 2 and None not in scores
-        if valid:
-            a, b = scores
-            transitions[
-                {
-                    (0, 1): "wrong_to_right",
-                    (1, 0): "right_to_wrong",
-                    (1, 1): "both_pass",
-                    (0, 0): "both_fail",
-                }[a, b]
-            ] += 1
-        else:
-            a = b = None
-        sequence[row["sequence"], row["repeat"]].append((a, b))
-        subgroups[row.get("group", "all")].append((a, b))
-        attributable += valid and fb.get("attribution_status") == "eligible"
-        errors += bool(row.get("errors"))
-        for k, c in fb.get("cost_change", {}).items():
-            metrics[k].append(c["delta"])
+        pair = tuple(fb["scores"])
+        if fb["status"] != "paired" or None in pair:
+            pair = (None, None)
+        elif pair not in outcomes:
+            raise ValueError("Expected paired binary scores")
+        all_scores.append(pair)
+        tasks[row.get("task_id", row["pair_key"])].append(pair)
+        sequences[row["sequence"]].append(pair)
+        repeats[row["repeat"]].append(pair)
+        groups[row.get("group", "all")].append(pair)
+        if fb.get("attribution_status") == "eligible" and None not in pair:
+            attributable.append(pair)
+        for metric, change in fb.get("cost_change", {}).items():
+            costs[metric].append(change["delta"])
+        for metric, change in row.get("process_change", {}).items():
+            process[metric].append(change)
 
-    def scores(values):
-        ok = [(a, b) for a, b in values if a is not None and b is not None]
+    def scores(pairs):
+        valid = [pair for pair in pairs if None not in pair]
+        counts = Counter(outcomes[pair] for pair in valid)
         return dict(
-            n_planned=len(values),
-            n_scored=len(ok),
-            accuracy_a=mean(a for a, b in ok) if ok else None,
-            accuracy_b=mean(b for a, b in ok) if ok else None,
-            delta_accuracy=mean(b - a for a, b in ok) if ok else None,
+            n_planned=len(pairs),
+            n_scored=len(valid),
+            transitions={key: counts[key] for key in outcomes.values()},
+            accuracy_a=mean(a for a, b in valid) if valid else None,
+            accuracy_b=mean(b for a, b in valid) if valid else None,
+            delta_accuracy=mean(b - a for a, b in valid) if valid else None,
         )
 
-    units = defaultdict(list)
-    by_repeat = defaultdict(list)
-    for (seq, i), values in sequence.items():
-        d = scores(values)
-        units[seq].append(d)
-        by_repeat[i].append(d)
+    by_repeat = {k: scores(v) for k, v in repeats.items()}
+    by_task = {k: scores(v) for k, v in tasks.items()}
+    total = scores(all_scores)
 
-    def average_complete(groups):
+    def metrics(values):
         return {
-            k: mean(g[k] for g in groups)
-            if groups
-            and all(
-                g[k] is not None and g["n_planned"] == g["n_scored"] for g in groups
-            )
-            else None
-            for k in ("accuracy_a", "accuracy_b", "delta_accuracy")
+            k: dict(summary(v), coverage=sum(x is not None for x in v) / len(rows))
+            for k, v in values.items()
         }
 
-    for i, groups in by_repeat.items():
-        repetitions[i] = average_complete(groups)
-    per_unit = {seq: average_complete(vals) for seq, vals in units.items()}
-
-    def component(k):
-        vals = [u[k] for u in per_unit.values()]
-        return mean(vals) if vals and None not in vals else None
-
     return dict(
-        n_planned=len(rows),
-        n_scored=sum(transitions.values()),
-        n_attributable=attributable,
-        n_independent=len(units),
-        n_error_pairs=errors,
+        **total,
+        weighting="equal scheduled task pairs; scored pairs only",
+        by_task=by_task,
+        complete_plan_delta_accuracy=total["delta_accuracy"]
+        if total["n_scored"] == len(rows)
+        else None,
+        n_independent=len(sequences),
+        n_attributable=len(attributable),
+        delta_accuracy_attributable=scores(attributable)["delta_accuracy"],
+        n_error_pairs=sum(bool(r.get("errors")) for r in rows),
         n_incomparable=sum(r["feedback"]["status"] == "incomparable" for r in rows),
-        transitions={
-            k: transitions[k]
-            for k in ("wrong_to_right", "right_to_wrong", "both_pass", "both_fail")
-        },
-        accuracy_a=component("accuracy_a"),
-        accuracy_b=component("accuracy_b"),
-        delta_accuracy=component("delta_accuracy"),
-        by_sequence=per_unit,
-        by_repeat=dict(repetitions),
-        by_group={k: scores(v) for k, v in subgroups.items()},
-        repeat_variation=summary(d["delta_accuracy"] for d in repetitions.values()),
-        cost_metrics={
-            k: dict(summary(v), coverage=sum(x is not None for x in v) / len(rows))
-            for k, v in metrics.items()
-        },
+        by_sequence={k: scores(v) for k, v in sequences.items()},
+        by_repeat=by_repeat,
+        by_group={k: scores(v) for k, v in groups.items()},
+        repeat_variation=summary(
+            d["delta_accuracy"]
+            for d in by_repeat.values()
+            if d["n_planned"] == d["n_scored"]
+        ),
+        cost_metrics=metrics(costs),
+        process_metrics=metrics(process),
     )
 
 
@@ -197,11 +207,21 @@ class SystemRunner:
             task_factory,
         )
 
-    def version(self, *, rank="native", top_n=5, memory_chars=12000):
+    def version(
+        self,
+        *,
+        rank="native",
+        top_n=5,
+        memory_chars=12000,
+        initial_state=None,
+        extraction="native",
+        context_strategy="plain-fields-v1",
+    ):
         """Bind the adapter, its prompt/runtime sources and the shared delivery implementation."""
         import inspect
         from pathlib import Path
-        from . import agents, context, stages
+        import memory_system
+        from . import agents, context, stages, records, _http
 
         source = Path(inspect.getfile(self.factory))
         files = [
@@ -209,7 +229,27 @@ class SystemRunner:
             Path(agents.__file__),
             Path(context.__file__),
             Path(stages.__file__),
+            Path(memory_system.__file__),
+            Path(_http.__file__),
+            Path(records.__file__),
+            Path(__file__),
         ]
+        package_root = Path(__file__).resolve().parent.parent
+        sources = {}
+        for path in files:
+            path = path.resolve()
+            key = (
+                path.relative_to(package_root).as_posix()
+                if path.is_relative_to(package_root)
+                else self.factory.__module__ + "/" + path.name
+            )
+            sources[key] = ref(path.read_text())
+        if initial_state is not None and not isinstance(initial_state, str):
+            raise ValueError("Expected serialized native checkpoint.store")
+        if extraction not in getattr(
+            self.factory, "extraction_strategies", ("native",)
+        ):
+            raise ValueError("Unsupported native extraction strategy")
         return dict(
             system=self.factory.name,
             memory_model=asdict(self.memory_model),
@@ -217,8 +257,10 @@ class SystemRunner:
             rank=rank,
             top_n=top_n,
             memory_chars=memory_chars,
-            initial_state="empty workspace",
-            sources={f.name: ref(f.read_text()) for f in files},
+            initial_state=initial_state,
+            extraction=extraction,
+            context_strategy=context_strategy,
+            sources=sources,
         )
 
     def run(self, version, sequence, keys, seed):
@@ -226,16 +268,28 @@ class SystemRunner:
         agent = HttpAgentClient(ChatModel(config, "task"))
         memory = memory_client(self.memory_model)
         contexts = ContextPipeline()
-        ranker = {"native": native_rank, "reverse": reverse_rank}[version["rank"]]
+        ranker = {
+            "native": native_rank,
+            "reverse": reverse_rank,
+            "lexical-v1": lexical_rank,
+        }[version["rank"]]
         results = []
         with TemporaryDirectory() as root:
-            system = self.factory(root, memory)
+            options = (
+                {"extraction": version["extraction"]}
+                if version["extraction"] != "native"
+                else {}
+            )
+            system = self.factory(root, memory, **options)
+            if version["initial_state"] is not None:
+                system.path.write_text(version["initial_state"], encoding="utf-8")
             if system.name != version["system"]:
                 raise ValueError("Frozen version belongs to another system")
             for case, key in zip(sequence, keys, strict=True):
                 query = Query(case["id"], case["question"])
                 offset = len(memory.calls)
                 try:
+                    started = monotonic()
                     checkpoint = build_checkpoint(
                         system, case["history"], query, version["top_n"]
                     )
@@ -246,8 +300,11 @@ class SystemRunner:
                     ctx = contexts.capture(
                         retrieval,
                         system.seed(query),
-                        ContextPolicy(memory_chars=version["memory_chars"]),
+                        ContextPolicy(
+                            version["context_strategy"], version["memory_chars"]
+                        ),
                     )
+                    delivery_ms = (monotonic() - started) * 1000
                     task = self.task_factory(case)
                     session = task.restore()
                     initial_state_ref = ref(session.state)
@@ -262,11 +319,35 @@ class SystemRunner:
                         task_id=task.id,
                         initial_state_ref=initial_state_ref,
                         expected_payload=ctx.original_observation.prepared.payload,
+                        **criteria_binding(task),
                     )
+                    call_usage = usage(memory.calls[offset:])
                     results.append(
                         dict(
                             trace=run,
                             snapshot=ctx,
+                            process=dict(
+                                memory_and_delivery_ms=delivery_ms,
+                                memory_calls=call_usage["model_calls"],
+                                memory_tokens=call_usage["total_tokens"],
+                                candidates=len(batch.units),
+                                hits=len(retrieval.hits),
+                                visible_units=len(ctx.memory.U),
+                                truncations=len(
+                                    ctx.original_observation.prepared.truncations
+                                ),
+                                evidence_coverage=(
+                                    mean(
+                                        any(
+                                            t in str(u.fields.get("Content", ""))
+                                            for u in ctx.memory.U
+                                        )
+                                        for t in case["expected_evidence"]
+                                    )
+                                    if case.get("expected_evidence")
+                                    else None
+                                ),
+                            ),
                             checkpoint=checkpoint,
                             version_ref=ref(version),
                             memory_calls=deepcopy(memory.calls[offset:]),
@@ -288,6 +369,31 @@ class SystemRunner:
                     )
                     break
         return results
+
+
+def process_difference(a, b):
+    change = {
+        key: b["process"][key] - value
+        if value is not None and b.get("process", {}).get(key) is not None
+        else None
+        for key, value in a.get("process", {}).items()
+    }
+    change.update(hit_order_changed=None, hit_id_overlap=None)
+    if (
+        "snapshot" in a
+        and "snapshot" in b
+        and a["checkpoint"].system == b["checkpoint"].system
+    ):
+        first, second = (
+            [tuple(h.unit_ids) for h in side["snapshot"].retrieval.hits]
+            for side in (a, b)
+        )
+        both = set(first) | set(second)
+        change.update(
+            hit_order_changed=int(first != second),
+            hit_id_overlap=len(set(first) & set(second)) / len(both) if both else None,
+        )
+    return change
 
 
 class SystemEvaluationHarness:
@@ -316,7 +422,18 @@ class SystemEvaluationHarness:
             ver = load(self.repository, frozen["version"])
             runner = self.runners[ver["system"]]
             if ver != runner.version(
-                rank=ver["rank"], top_n=ver["top_n"], memory_chars=ver["memory_chars"]
+                **{
+                    k: ver[k]
+                    for k in (
+                        "rank",
+                        "top_n",
+                        "memory_chars",
+                        "extraction",
+                        "context_strategy",
+                        "initial_state",
+                    )
+                    if k in ver
+                }
             ):
                 raise ValueError("Frozen system configuration or source mismatch")
             bindings.append((ver, runner))
@@ -383,9 +500,11 @@ class SystemEvaluationHarness:
                             pair_key=key,
                             sequence=seq,
                             repeat=i,
+                            task_id=c["id"],
                             group=c.get("group", "all"),
                             runs=pair,
                             feedback=fb,
+                            process_change=process_difference(*pair),
                             errors=[e for e in errors if e],
                         )
                     )
