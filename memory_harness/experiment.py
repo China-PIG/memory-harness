@@ -1,4 +1,4 @@
-"""Run a controlled dataset case against NOOP with a selected Memory backend."""
+"""Run a controlled dataset case against NOOP with the LangGraph SQLite store."""
 
 import argparse
 from copy import deepcopy
@@ -9,52 +9,19 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, build_opener
 
-from .adapters import LangGraphSQLiteAdapter, ReasoningBankAdapter
+from .adapters import LangGraphSQLiteAdapter
 from .core import Attribute, Control, Kind, Operation, Scope, Status
 
 
 CASE_KINDS = {"ADD": Kind.ADD, "REWRITE": Kind.UPDATE, "DELETE": Kind.DELETE}
-RB_TEXT = "# Memory Item 1\n## Title: Controlled task record\n## Description: Fixture text\n## Content: "
+BACKENDS = ("langgraph-sqlite",)
 
 
 def _identity(value):
     return value
 
 
-def _bind_sqlite(task, root):
-    adapter = LangGraphSQLiteAdapter(root / "memory.sqlite", ("harness", task["task_id"]))
-    return adapter, lambda _kind, text: {Attribute.CONTENT: text}, _identity
-
-
-def _bind_reasoningbank(task, root):
-    def encode(kind, text):
-        values = {Attribute.CONTENT: RB_TEXT + json.dumps(text, ensure_ascii=False)}
-        if kind == Kind.ADD:
-            # Required by the native format for fixture import; no learning takes place.
-            values.update(query=task["user_task"], status="success")
-        return values
-
-    def decode(content):
-        if not isinstance(content, str) or not content.startswith(RB_TEXT):
-            raise ValueError("Expected a ReasoningBank experiment fixture block")
-        return json.loads(content[len(RB_TEXT):])
-
-    return ReasoningBankAdapter(root / "bank"), encode, decode
-
-
-_BACKEND_BINDINGS = {"langgraph-sqlite": _bind_sqlite, "reasoningbank": _bind_reasoningbank}
-BACKENDS = tuple(_BACKEND_BINDINGS)
-
-
-def _bind_backend(backend, task, root):
-    """Select a store and its fixture text encoding and decoding."""
-    bind = _BACKEND_BINDINGS.get(backend)
-    if bind is None:
-        raise ValueError(f"Unsupported Memory backend: {backend}")
-    return bind(task, root)
-
-
-def _records(state, decode):
+def _records(state, decode=_identity):
     if state.R:
         raise ValueError("Experiment backends do not project semantic relations")
     records = {unit.id: decode(unit.fields[Attribute.CONTENT]) for unit in state.U}
@@ -66,14 +33,36 @@ def _records(state, decode):
 class CaptureClient:
     def __init__(self, client):
         self.client = client
-        self.first_input = None
+        self.model_inputs = []
+
+    @property
+    def first_input(self):
+        return self.model_inputs[0]["messages"] if self.model_inputs else None
 
     def complete(self, messages, tools, trial_id):
-        initial = deepcopy(messages) if self.first_input is None else None
-        response = self.client.complete(messages, tools, trial_id)
-        if self.first_input is None:
-            self.first_input = initial
-        return response
+        self.model_inputs.append({"messages":deepcopy(messages),"tools":deepcopy(tools),"trial_id":trial_id})
+        return self.client.complete(messages, tools, trial_id)
+
+
+def _delivered_records(messages):
+    """Locate the runner's terminal structured memory object in the actual request."""
+    decoder = json.JSONDecoder()
+    for message in reversed(messages or ()):
+        if message.get("role") != "user" or not isinstance(message.get("content"), str):
+            continue
+        content = message["content"]
+        for start, char in enumerate(content):
+            if char != "{":
+                continue
+            try:
+                obj, end = decoder.raw_decode(content, start)
+            except ValueError:
+                continue
+            if (not content[end:].strip() and isinstance(obj,dict)
+                    and obj.keys()=={"records","relations"}):
+                return content[start:end]
+        break
+    return None
 
 
 def run_with_memory(task, state, *, condition, client, config, root, decode=_identity):
@@ -91,12 +80,7 @@ def run_with_memory(task, state, *, condition, client, config, root, decode=_ide
 
     # Inspect the first messages actually passed to the model transport, not the
     # database contents or a prompt reconstructed after the run.
-    visible = None
-    prefix = task["user_task"] + "\n\nMemory（全部记录及关系）：\n"
-    if capture.first_input:
-        user = next((msg["content"] for msg in capture.first_input if msg["role"] == "user"), "")
-        if user.startswith(prefix):
-            visible = user[len(prefix):]
+    visible = _delivered_records(capture.first_input)
     exposed = visible is not None and json.loads(visible) == {"records": records, "relations": {}}
     events = [{k: event[k] for k in ("name", "arguments", "response")} for event in row["tool_calls"]]
     # State-only checkers do not put a trace validity field in the trial row.
@@ -104,7 +88,7 @@ def run_with_memory(task, state, *, condition, client, config, root, decode=_ide
                    replay_valid(task, row["tool_calls"], row["final_state"]))
     return {
         "condition": condition, "run_id": row["trial_id"], "status": row["status"],
-        "agent_visible_memory": visible, "memory_exposed": exposed,
+        "agent_visible_memory": visible, "memory_exposed": exposed, "model_inputs": capture.model_inputs,
         "model_calls": row["model_calls"], "tool_events": events, "errors": row["errors"],
         "final_answer": row["final_messages"][-1].get("content") if row["status"] == "completed" else None,
         "task_outcome": row["task_outcome"], "gt_pass": row["parent_definition_gt_pass"],
@@ -131,12 +115,14 @@ def _case_kind(task, variant):
 
 def compare(task, variant, *, backend, client_factory, config, root):
     """Seed a fresh store, then execute both arms using its verified readbacks."""
+    if backend not in BACKENDS:
+        raise ValueError(f"Unsupported Memory backend: {backend}")
     from agent_memory_trajectory.controlled_dataset.runtime import memory_for
 
     kind = _case_kind(task, variant)
     case = variant["case_id"]
     key = variant["target"]
-    adapter, encode, decode = _bind_backend(backend, task, root)
+    adapter = LangGraphSQLiteAdapter(root / "memory.sqlite", ("harness", task["task_id"]))
     capability = {(cap.kind, cap.scope) for cap in adapter.capabilities()}
     if not {(Kind.ADD, Scope.UNIT), (kind, Scope.UNIT)} <= capability:
         raise ValueError(f"{backend} cannot seed or execute {kind} on Memory units")
@@ -145,25 +131,25 @@ def compare(task, variant, *, backend, client_factory, config, root):
     if adapter.read_state().U:
         raise ValueError("Experiments require a fresh Memory store")
     for unit_id, content in expected_base.items():
-        result = adapter.apply_operation(Operation(Kind.ADD, Scope.UNIT, (unit_id,), encode(Kind.ADD, content)))
+        result = adapter.apply_operation(Operation(Kind.ADD, Scope.UNIT, (unit_id,), {Attribute.CONTENT: content}))
         if result.status != Status.APPLIED:
             raise RuntimeError(f"Could not seed Memory unit {unit_id}: {result.detail}")
 
     baseline = adapter.read_state()
-    values = {} if kind == Kind.DELETE else encode(kind, variant["content"])
+    values = {} if kind == Kind.DELETE else {Attribute.CONTENT: variant["content"]}
     operation = Operation(kind, Scope.UNIT, (key,), values)
     change = adapter.apply_operation(operation)
     if change.status != Status.APPLIED or change.before != baseline:
         raise RuntimeError(f"Could not apply {case} to the baseline: {change.detail}")
-    if (_records(change.before, decode) != expected_base or _records(change.after, decode) != expected_modified
+    if (_records(change.before) != expected_base or _records(change.after) != expected_modified
         or expected_base == expected_modified):
         raise RuntimeError(f"{case} did not produce the expected visible Memory change")
 
     (root / "traces").mkdir(exist_ok=True)
     control = run_with_memory(task, change.before, condition=Control.NOOP, client=client_factory(),
-                              config=config, root=root, decode=decode)
+                              config=config, root=root)
     modified = run_with_memory(task, change.after, condition=case, client=client_factory(),
-                               config=config, root=root, decode=decode)
+                               config=config, root=root)
     comparable = all(r["status"] == "completed" and r["model_calls"] > 0 and r["tool_events"]
                      and r["memory_exposed"] and r["trace_valid"] for r in (control, modified))
     return {

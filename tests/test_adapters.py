@@ -3,12 +3,8 @@ from tempfile import TemporaryDirectory
 from time import sleep
 import unittest
 
-from memory_harness.adapters import LangGraphSQLiteAdapter, ReasoningBankAdapter
+from memory_harness.adapters import LangGraphSQLiteAdapter
 from memory_harness.core import Attribute, Kind, Operation, Scope, Status
-
-
-def block(text):
-    return f"# Memory Item 1\n## Title: Rule\n## Description: Test\n## Content: {text}"
 
 
 def check_update(test, adapter, key, content):
@@ -32,32 +28,6 @@ def check_update(test, adapter, key, content):
 
 
 class AdaptersTest(unittest.TestCase):
-    def test_reasoningbank_persisted_round_trip(self):
-        from agent_memory_trajectory.memory.reasoningbank import ReasoningBank
-
-        with TemporaryDirectory() as root:
-            bank = ReasoningBank(Path(root), client=None)
-            snapshot = bank.snapshot()
-            snapshot["records"] = [{"task_id": "rule", "query": "checkout", "status": "success",
-                                    "memory_items": [block("8%")], "unmapped": None}]
-            bank.restore(snapshot)
-            adapter = ReasoningBankAdapter(Path(root))
-            unit = check_update(self, adapter, "rule", block("10%"))
-            self.assertEqual(unit.native, {**snapshot["records"][0], "memory_items": [block("10%")]})
-            self.assertNotIn(Attribute.VALIDITY, unit.fields)
-            self.assertEqual(ReasoningBank(Path(root), client=None).retrieve("checkout")[0].content, block("10%"))
-            incomplete = Operation(Kind.ADD, Scope.UNIT, ("new",), {Attribute.CONTENT: block("2%")})
-            rejected = adapter.apply_operation(incomplete)
-            self.assertEqual(rejected.status, Status.UNSUPPORTED)
-            self.assertEqual(rejected.before, rejected.after)
-            self.assertEqual(adapter.read_state(), rejected.before)
-            added = Operation(Kind.ADD, Scope.UNIT, ("new",),
-                              {Attribute.CONTENT: block("2%"), "query": "return", "status": "success"})
-            self.assertEqual(adapter.apply_operation(added).status, Status.APPLIED)
-            delete = Operation(Kind.DELETE, Scope.UNIT, ("new",))
-            self.assertEqual(adapter.apply_operation(delete).status, Status.APPLIED)
-            self.assertEqual([u.id for u in adapter.read_state().U], ["rule"])
-
     def test_sqlite_store_persisted_round_trip(self):
         from langgraph.store.sqlite import SqliteStore
 
