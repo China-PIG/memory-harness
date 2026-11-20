@@ -72,7 +72,13 @@ class ReasoningBankPipelineTests(TestCase):
                     "sys.argv",
                     args + ["--from-report", str(live), "--output", str(offline)],
                 ),
-                mock.patch("memory_harness.cli.getpass", side_effect=AssertionError),
+                mock.patch(
+                    "memory_harness.credentials.getpass", side_effect=AssertionError
+                ),
+                mock.patch(
+                    "memory_harness.credentials.subprocess.run",
+                    side_effect=AssertionError,
+                ),
                 mock.patch(
                     "memory_harness.cli.memory_client", side_effect=AssertionError
                 ),

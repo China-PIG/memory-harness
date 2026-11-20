@@ -10,7 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
 
-from memory_harness import launcher
+from memory_harness import credentials, launcher
 from memory_harness.agents import ChatModel
 from memory_system.reasoningbank.retrieval import BgeM3
 
@@ -19,6 +19,28 @@ RECORDED = ROOT / "runs" / "review-001" / "reasoningbank.json"
 
 
 class LauncherTests(TestCase):
+    def test_noninteractive_credential_prefers_environment_then_mac_keychain(self):
+        with (
+            mock.patch.dict(os.environ, {"MAAS_API_KEY": "environment-fixture"}),
+            mock.patch.object(sys, "platform", "darwin"),
+            mock.patch.object(subprocess, "run") as lookup,
+            mock.patch.object(credentials, "getpass", side_effect=AssertionError),
+        ):
+            self.assertEqual(
+                credentials.read_key(interactive=False), "environment-fixture"
+            )
+            lookup.assert_not_called()
+            del os.environ["MAAS_API_KEY"]
+            lookup.return_value = subprocess.CompletedProcess(
+                [], 0, stdout="keychain-fixture\n"
+            )
+            self.assertEqual(
+                credentials.read_key(interactive=False), "keychain-fixture"
+            )
+            lookup.return_value = subprocess.CompletedProcess([], 44, stdout="")
+            with self.assertRaisesRegex(ValueError, "MAAS_API_KEY"):
+                credentials.read_key(interactive=False)
+
     def test_shell_replay_outside_checkout_and_concurrent_outputs(self):
         with TemporaryDirectory() as tmp:
             cwd = Path(tmp)

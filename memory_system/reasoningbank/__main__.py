@@ -1,12 +1,11 @@
 """Retrieve from a ReasoningBank WebArena JSONL file using Huawei Cloud BGE-M3."""
 
 import argparse
-from getpass import getpass
 import json
-import os
 import sqlite3
 from pathlib import Path
 
+from memory_harness.credentials import read_key
 from .retrieval import BgeM3, read_bank, retrieve
 
 
@@ -24,7 +23,7 @@ def main():
     cache = args.cache or args.bank.with_name(args.bank.name + ".bge-m3.sqlite")
     try:
         records = read_bank(args.bank)
-        model = BgeM3(os.environ.get("MAAS_API_KEY") or getpass("MaaS key: "))
+        model = BgeM3(read_key())
         hits = retrieve(
             records, args.query, top_k=args.top_k, embedder=model, cache_path=cache
         )

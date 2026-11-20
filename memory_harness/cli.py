@@ -2,15 +2,14 @@
 
 import argparse
 import json
-import os
 from dataclasses import replace
-from getpass import getpass
 from pathlib import Path
 
 from memory_system import SYSTEMS, memory_client
 from memory_system.reasoningbank.retrieval import BgeConfig, read_bank
 
 from .agents import ChatModel
+from .credentials import read_key
 from .evaluation import member_binding
 from .pipeline import (
     AnswerTask as AnswerTask,
@@ -115,10 +114,6 @@ def validate_args(p, args):
         )
     if args.output and (args.output.exists() or args.output.is_symlink()):
         p.error("Choose a new report filename")
-
-
-def read_key():
-    return os.environ.get("MAAS_API_KEY") or getpass("MaaS key: ")
 
 
 def execute(args, *, credential_provider=read_key, original=None):

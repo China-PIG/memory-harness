@@ -4,7 +4,6 @@ import argparse
 from copy import copy
 from datetime import datetime
 import json
-import os
 from pathlib import Path
 import sys
 from tempfile import mkdtemp
@@ -32,7 +31,7 @@ def main(argv=None):
   ./run.sh pipeline --system memagent
   ./run.sh stage-replay --from-report runs/review-001/reasoningbank.json
 
-在线调用读取 MAAS_API_KEY，交互终端可隐藏输入一次。"""
+在线调用优先读取 MAAS_API_KEY，其次读取 macOS 钥匙串，交互终端也可隐藏输入一次。"""
     args = parser.parse_args(argv)
     original = None
     if args.from_report:
@@ -67,13 +66,13 @@ def main(argv=None):
         paths = [batch_dir / f"{system}.json" for system in systems]
         print(f"报告目录  {batch_dir}", flush=True)
 
-    key = os.environ.get("MAAS_API_KEY")
-    prompted = False
+    key = None
+    attempted = False
 
     def credential():
-        nonlocal key, prompted
-        if not key and not prompted and sys.stdin.isatty():
-            prompted = True
+        nonlocal key, attempted
+        if not attempted:
+            attempted = True
             key = read_key()
         if not key:
             raise ValueError("请设置 MAAS_API_KEY，或在交互终端输入密钥")

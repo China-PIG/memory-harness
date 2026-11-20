@@ -3,13 +3,13 @@
 import argparse
 from copy import deepcopy
 from dataclasses import replace
-from getpass import getpass
 import json
-import os
+import sys
 from pathlib import Path
 
 from .agents import ChatModel, HttpAgentClient
 from .checks import compare_runs
+from .credentials import read_key
 from .pipeline import AnswerTask, DEEPSEEK, QWEN
 from .context import ContextPipeline
 from .evaluation import SplitPlan, aggregate, validate_split
@@ -234,7 +234,7 @@ def main():
         return
     if args.output.exists():
         parser.error("Choose a new evaluation output path")
-    credential = os.environ.get("MAAS_API_KEY") or getpass("MaaS key: ")
+    credential = read_key()
 
     def factory(policy, seed):
         decision = ChatModel(replace(DEEPSEEK, seed=seed), "decision", credential)

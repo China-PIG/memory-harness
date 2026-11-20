@@ -1,8 +1,7 @@
 """Memory-system integrations and clients for the shared pipeline."""
 
-import os
-
 from memory_harness.agents import ChatModel
+from memory_harness.credentials import read_key
 
 from .memagent import MemAgent
 from .memochat import MemoChatSystem
@@ -18,5 +17,5 @@ SYSTEMS = {
 
 def memory_client(config, credential=None):
     if isinstance(config, BgeConfig):
-        return BgeM3(credential or os.environ.get("MAAS_API_KEY"), config)
+        return BgeM3(credential or read_key(interactive=False), config)
     return ChatModel(config, "memory_pipeline")
