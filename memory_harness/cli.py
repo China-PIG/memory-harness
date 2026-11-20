@@ -17,15 +17,28 @@ from .pipeline import (
     DEEPSEEK,
     DEMO,
     QWEN,
+    intervention_expectations,
     rank_replay,
     run_pipeline,
 )
 from .prompts import FeedbackSink, resolve_policy
 from .records import plain, publish_json, restore_decision
+from .stage_analysis import regression_check
+from .stage_replay import replay_events
 from .stages import restore_checkpoint
 
 
-SUCCESS_STATES = {"completed", "no_proposal"}
+SUCCESS_STATES = {"completed", "no_proposal", "unchanged"}
+
+
+def positive_counts(value):
+    try:
+        counts = [int(k) for k in value.split(",")]
+        if min(counts) > 0:
+            return counts
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError("Expected comma-separated positive integers")
 
 
 def build_parser(*, batch=False):
@@ -82,24 +95,62 @@ def build_parser(*, batch=False):
     p.add_argument(
         "--split-plan", type=Path, help="JSON with plan and registered cases"
     )
-    p.add_argument(
+    stages = p.add_mutually_exclusive_group()
+    stages.add_argument(
         "--stage-rules", type=Path, help="JSON diagnosis rules for stage proposals"
+    )
+    stages.add_argument(
+        "--search", action="store_true", help="Search model-free stage patches"
+    )
+    p.add_argument(
+        "--top-n",
+        type=positive_counts,
+        help="Sweep recorded candidate limits, e.g. 1,2,3",
+    )
+    p.add_argument(
+        "--check", action="store_true", help="Fail on required replay regressions"
+    )
+    stages.add_argument(
+        "--stage-plan", type=Path, help="JSON replay arms and explicit comparisons"
+    )
+    p.add_argument(
+        "--intervention-evidence",
+        action="store_true",
+        help="Derive candidate checks from the recorded task intervention",
     )
     p.add_argument(
         "--native-recall",
         action="store_true",
         help="Allow a proposed native recall to call the memory model",
     )
+    p.add_argument(
+        "--repeats", type=int, help="Number of decision/task repetitions on one capture"
+    )
+    p.add_argument(
+        "--decision-mode",
+        choices=("fixed", "redraw"),
+        help="Reuse the first verified decision or decide on each repeat",
+    )
     return p
 
 
 def validate_args(p, args):
+    if (args.search or args.top_n or args.check) and args.entry != "stage-replay":
+        p.error("--search, --top-n and --check require stage-replay")
+    if args.repeats is not None and (args.repeats < 1 or args.entry == "stage-replay"):
+        p.error("--repeats requires a positive count and a decision entry point")
+    if args.decision_mode and args.repeats is None:
+        p.error("--decision-mode requires --repeats")
     if args.policy and (not args.repository or args.entry == "stage-replay"):
         p.error("--policy requires --repository and a decision entry point")
-    if args.stage_rules and args.entry == "post-retrieval":
+    if (args.stage_rules or args.stage_plan) and args.entry == "post-retrieval":
         p.error("Stage options require a stage replay")
-    if args.native_recall and not args.stage_rules:
-        p.error("--native-recall requires --stage-rules")
+    if args.search and args.native_recall:
+        p.error("--search is offline and cannot be combined with --native-recall")
+    if args.native_recall and not (args.stage_rules or args.stage_plan):
+        p.error("--native-recall requires --stage-rules or --stage-plan")
+    if args.intervention_evidence and not args.from_report:
+        p.error("--intervention-evidence requires --from-report")
     if args.bank and args.system != "reasoningbank":
         p.error("--bank requires --system reasoningbank")
     if args.from_report and (
@@ -122,17 +173,16 @@ def execute(args, *, credential_provider=read_key, original=None):
     try:
         configs = json.loads(args.config.read_text()) if args.config else {}
         rules = json.loads(args.stage_rules.read_text()) if args.stage_rules else None
+        if isinstance(rules, dict):
+            from .stage_aggregation import revision_rules
+
+            rules = revision_rules(rules)
+        plan = json.loads(args.stage_plan.read_text()) if args.stage_plan else None
         if args.from_report:
             if original is None:
                 original = json.loads(args.from_report.read_text())
             if original["system"] != args.system:
                 raise ValueError("Recorded system does not match requested system")
-            saved = (
-                original["snapshot"]
-                if "snapshot" in original
-                else original["post_retrieval"]["snapshot"]
-            )
-            snapshot = restore_decision(saved)
             if args.native_recall:
                 embedding = args.system == "reasoningbank"
                 credential = credential_provider() if embedding else None
@@ -152,29 +202,88 @@ def execute(args, *, credential_provider=read_key, original=None):
                     credential,
                 )
             binding = original.get("split_ref") or member_binding(original["case"])
-            comparisons = original.get("stage_replay", {}).get("comparisons", [])
-            recorded_diagnosis = original.get("stage_replay", {}).get("diagnosis") or (
-                comparisons[0].get("diagnosis")
-                if comparisons and rules is not None
-                else None
-            )
-            replay = rank_replay(
-                restore_checkpoint(original["checkpoint"]),
-                snapshot,
-                original["case"].get(
-                    "expected_evidence", original["case"]["accepted_answers"][0]
-                ),
-                rules=rules,
-                memory=memory,
-                split_ref=binding,
-                recorded_diagnosis=recorded_diagnosis,
-            )
+
+            recorded_events = {
+                e["event_id"]: e["replay"]
+                for e in original.get("stage_replay", {}).get("events", [])
+            }
+
+            def replay_event(event):
+                cp = restore_checkpoint(event["checkpoint"])
+                post = event.get("post_retrieval", {})
+                snapshot = restore_decision(event.get("snapshot") or post["snapshot"])
+                if cp.system != args.system or cp.query != snapshot.retrieval.query:
+                    raise ValueError(
+                        "Event checkpoint and captured retrieval do not match"
+                    )
+                stage = recorded_events.get(
+                    event.get("event_id"), event.get("stage_replay", {})
+                )
+                comparisons = stage.get("comparisons", [])
+                recorded = stage.get("diagnosis")
+                if "diagnosis" not in stage:
+                    recorded = next(
+                        (
+                            c.get("diagnosis")
+                            for c in comparisons
+                            if c.get("arms", c["comparison_id"].split("/", 1))[0]
+                            == "baseline"
+                        ),
+                        None,
+                    )
+                specs = stage.get("expectations")
+                if args.intervention_evidence:
+                    runs = post.get("reports", [post])
+                    if binding["split"] != "dev" or any(
+                        (r.get("decision_record") or {}).get("split_ref") != binding
+                        for r in runs
+                    ):
+                        raise ValueError(
+                            "Evidence handoff requires a development task pair bound to this capture"
+                        )
+                    if any(r.get("snapshot") != plain(snapshot) for r in runs):
+                        raise ValueError(
+                            "Evidence handoff requires the task pair for this same capture"
+                        )
+                    specs = intervention_expectations(post)
+                case = original["case"]
+                evidence = (
+                    event.get("expected_evidence")
+                    or case.get("expected_evidence")
+                    or case["accepted_answers"][0]
+                )
+                return rank_replay(
+                    cp,
+                    snapshot,
+                    evidence,
+                    rules=rules,
+                    plan=plan,
+                    recorded_version=stage.get("evidence_version", 1),
+                    top_n_sweep=args.top_n,
+                    search=args.search,
+                    memory=memory,
+                    split_ref=binding,
+                    expectations=specs,
+                    recorded_diagnosis=None if args.intervention_evidence else recorded,
+                    event_id=event.get("event_id"),
+                    task_id=case["id"],
+                )
+
+            if "retrieval_events" in original:
+                inputs = {"retrieval_events": original["retrieval_events"]}
+                replay = replay_events(original["retrieval_events"], replay_event)
+            else:
+                inputs = dict(
+                    checkpoint=original["checkpoint"],
+                    snapshot=original.get("snapshot")
+                    or original["post_retrieval"]["snapshot"],
+                )
+                replay = replay_event(original)
             report = plain(
                 dict(
                     system=args.system,
                     case=original["case"],
-                    checkpoint=original["checkpoint"],
-                    snapshot=saved,
+                    **inputs,
                     upstream_commit=original["upstream_commit"],
                     stage_replay=replay,
                     split_ref=binding,
@@ -235,10 +344,17 @@ def execute(args, *, credential_provider=read_key, original=None):
                 entry=args.entry,
                 artifact=artifact,
                 rules=rules,
+                stage_plan=plan,
+                search=args.search,
+                top_n_sweep=args.top_n,
                 native_recall=args.native_recall,
                 split_ref=binding,
                 repository=args.repository,
+                repeats=args.repeats,
+                decision_mode=args.decision_mode or "fixed",
             )
+        if args.check:
+            report["regression_check"] = regression_check(report["stage_replay"])
         if args.from_report and args.repository:
             report["learning_refs"] = FeedbackSink(args.repository).record_report(
                 report
@@ -268,9 +384,9 @@ def report_status(report):
     for state in states:
         if state not in SUCCESS_STATES:
             return state
-    return (
-        "completed" if "completed" in states else "no_proposal" if states else "failed"
-    )
+    if report.get("regression_check", {}).get("passed") is False:
+        return "check_failed"
+    return "completed" if "completed" in states else states[0] if states else "failed"
 
 
 def main():

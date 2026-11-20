@@ -89,6 +89,8 @@ def main(argv=None):
         post = report.get("post_retrieval", {})
         decision = post.get("decision_record", {}).get("decision", "—")
         scores = (post.get("task_feedback") or {}).get("scores")
+        if "reports" in post:
+            decision, scores = post["mode"], post["repeat_variation"]
         report_path = str(path)
         try:
             publish_json(path, report)

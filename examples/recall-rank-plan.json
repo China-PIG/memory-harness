@@ -1,0 +1,16 @@
+{
+  "arms": {
+    "baseline": [],
+    "recall": [{"stage": "recall", "strategy": "query-overlap-v1"}],
+    "rank": [{"stage": "rank", "strategy": "lexical-v1"}],
+    "both": [
+      {"stage": "recall", "strategy": "query-overlap-v1"},
+      {"stage": "rank", "strategy": "lexical-v1"}
+    ]
+  },
+  "comparisons": [
+    {"before": "baseline", "after": "recall", "expected_changes": {"recall": true}},
+    {"before": "baseline", "after": "rank", "expected_changes": {"rank": true}},
+    {"before": "baseline", "after": "both", "expected_changes": {"recall": true, "rank": true}}
+  ]
+}
