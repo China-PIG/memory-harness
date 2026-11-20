@@ -9,6 +9,12 @@ from .records import ContextObservation, DecisionSnapshot, PreparedContext, cano
 
 class ContextPipeline:
     def prepare(self, view, seed, policy):
+        if policy.version not in {
+            "plain-fields-v1",
+            "unit-id-order-v1",
+            "whole-fields-v1",
+        }:
+            raise ValueError(f"Unsupported context strategy {policy.version}")
         if type(policy.memory_chars) is not int or policy.memory_chars < 0:
             raise ValueError("Invalid delivery budget")
         messages = list(deepcopy(seed.messages))
@@ -22,7 +28,12 @@ class ContextPipeline:
             nonlocal used
             sep = "\n" if blocks else ""
             room = max(0, policy.memory_chars - used - len(sep))
-            chunk = text[:room] if partial or len(text) <= room else ""
+            chunk = (
+                text[:room]
+                if (partial and policy.version != "whole-fields-v1")
+                or len(text) <= room
+                else ""
+            )
             if chunk != text:
                 cuts.append(
                     dict(
@@ -50,6 +61,8 @@ class ContextPipeline:
 
         by_id = {u.id: u for u in view.U}
         order = view.native.get("delivery_order", tuple(by_id))
+        if policy.version == "unit-id-order-v1":
+            order = sorted(order)
         if set(order) != set(by_id):
             raise ValueError("Delivery order and unit IDs differ")
         occurrence_ids = []
@@ -118,11 +131,12 @@ class ContextPipeline:
         )
         return self.prepare(view, seed, policy)
 
-    def capture(self, retrieval, seed, policy):
+    def capture(self, retrieval, seed, policy, *, decision_point=None):
         prepared = self.prepare_retrieval(retrieval, seed, policy)
         return DecisionSnapshot(
             deepcopy(retrieval),
             deepcopy(prepared.visible),
             ContextObservation(prepared),
             deepcopy(seed),
+            deepcopy(decision_point),
         )

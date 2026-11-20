@@ -1,7 +1,7 @@
 """Injectable task environments, policies and processing interfaces."""
 
 from typing import Protocol
-from .records import DecisionSnapshot, PreparedContext
+from .records import DecisionSnapshot, PreparedContext, TaskCriteria
 
 
 class ProposalPolicy(Protocol):
@@ -18,6 +18,7 @@ class Environment(Protocol):
 
 class Task(Protocol):
     id: str
+    criteria: TaskCriteria
 
     def restore(self) -> Environment: ...
     def score(self, run: dict) -> float: ...

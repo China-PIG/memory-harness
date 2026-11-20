@@ -37,6 +37,10 @@ def validate(state):
             parent = groups[parent].parent
 
 
+class UnchangedOperation(ValueError):
+    """A valid operation produced no state or policy change."""
+
+
 class ViewEditor:
     def capabilities(self):
         return tuple(
@@ -178,7 +182,7 @@ class ViewEditor:
         after = MemoryState(tuple(units), tuple(edges), tuple(groups), state.native)
         validate(after)
         if after == before:
-            raise ValueError("Operation has no actual delta")
+            raise UnchangedOperation("Operation has no actual delta")
         return after, dict(
             operation=op,
             before=before,

@@ -7,7 +7,7 @@ from memory_harness.context import ContextPipeline
 from memory_harness.core import Attribute as A, MemoryState, Operation, Unit
 from memory_harness.policies import RuleProposalPolicy
 from memory_harness.post_retrieval import PostRetrievalHarness, run_repeats
-from memory_harness.records import ContextPolicy, ContextSeed, Query, ref
+from memory_harness.records import ContextPolicy, ContextSeed, Query, TaskCriteria, ref
 from memory_harness.stage_replay import StagePatch, StageReplayHarness
 from memory_harness.stages import (
     CandidateBatch,
@@ -42,6 +42,7 @@ class Session:
 
 class Task:
     id = "task"
+    criteria = TaskCriteria("gate-state-v1", {"gate": "new"})
     trajectory_expectations = [
         dict(
             kind="first_write_parameter",
@@ -188,6 +189,35 @@ class ContextAndViewTests(TestCase):
 
 
 class PostTests(TestCase):
+    def test_decision_point_resume_and_unchanged_operation(self):
+        class ResumableTask(Task):
+            def restore(self):
+                raise AssertionError("Expected decision point restore")
+
+            def restore_point(self, point):
+                assert point["expected_state_ref"] == ref({})
+                return Session()
+
+        captured = CTX.capture(
+            SNAP.retrieval,
+            SNAP.context_seed,
+            SNAP.original_observation.prepared.policy,
+            decision_point={"expected_state_ref": ref({})},
+        )
+        report = harness(UPDATE).run(captured, ResumableTask())
+        self.assertEqual(report["status"], "completed")
+        self.assertEqual(report["resume_mode"], "decision_point")
+        self.assertEqual(
+            [r["initial_state_ref"] for r in report["task_traces"]], [ref({}), ref({})]
+        )
+        self.assertIsNone(report["decision_record"]["decision_inputs"].decision_point)
+        self.assertEqual(harness(UPDATE).run(captured, Task())["status"], "unsupported")
+        unchanged = deepcopy(UPDATE)
+        unchanged["proposal"]["operations"][0]["values"]["fields"]["Content"] = (
+            "old gate"
+        )
+        self.assertEqual(harness(unchanged).run(SNAP, Task())["status"], "unchanged")
+
     def test_actual_tool_inputs_and_isolated_sessions(self):
         out = harness(UPDATE).run(SNAP, Task())
         self.assertEqual(out["status"], "completed")

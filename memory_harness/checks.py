@@ -1,7 +1,7 @@
 """Evidence checks use final offsets. Semantic claims need an explicit checker."""
 
 from difflib import SequenceMatcher
-from .records import canonical
+from .records import canonical, ref
 
 
 def aggregate_checks(checks):
@@ -74,11 +74,87 @@ def verify(prepared, expectations, baseline=None):
     return results
 
 
+def exposure_assessment(a, b):
+    """Only the recorded delivery boundary can establish exposure before actions diverge."""
+    rows = []
+    for i in range(max(len(a["calls"]), len(b["calls"]))):
+        observations = []
+        for run in (a, b):
+            call = run["calls"][i] if i < len(run["calls"]) else {}
+            request = call.get("request")
+            observed = (
+                request is not None and "response" in call and not call.get("error")
+            )
+            payload = (
+                {k: request[k] for k in ("messages", "tools") if k in request}
+                if observed
+                else None
+            )
+            observations.append(payload)
+        left, right = observations
+        rows.append(
+            dict(
+                index=i,
+                baseline_request_ref=ref(left) if left is not None else None,
+                modified_request_ref=ref(right) if right is not None else None,
+                changed=left != right if None not in observations else None,
+            )
+        )
+    first = rows[0] if rows else {}
+    matches = [
+        None
+        if not rows or run.get("expected_payload") is None or first.get(side) is None
+        else first[side] == ref(run["expected_payload"])
+        for run, side in ((a, "baseline_request_ref"), (b, "modified_request_ref"))
+    ]
+    state = (
+        "absent"
+        if first.get("changed") is False
+        else (
+            "verified"
+            if first.get("changed") and matches == [True, True]
+            else "unknown"
+        )
+    )
+    return dict(
+        state=state,
+        observation_point="first task request after captured delivery",
+        baseline_request_ref=first.get("baseline_request_ref"),
+        modified_request_ref=first.get("modified_request_ref"),
+        expected_payload_matches=matches,
+        requests=rows,
+        limitations=["Later requests may contain divergent actions and tool results."],
+    )
+
+
+def aligned_arguments(a, b):
+    calls = [[e for e in run["events"] if e["type"] == "tool_call"] for run in (a, b)]
+    names = [[e["name"] for e in events] for events in calls]
+    diffs = []
+    for left, right, size in SequenceMatcher(
+        None, *names, autojunk=False
+    ).get_matching_blocks():
+        for i in range(size):
+            x, y = calls[0][left + i], calls[1][right + i]
+            if x["arguments"] != y["arguments"]:
+                diffs.append(
+                    dict(
+                        tool=x["name"],
+                        before_index=left + i,
+                        after_index=right + i,
+                        before=x["arguments"],
+                        after=y["arguments"],
+                    )
+                )
+    return diffs
+
+
 def compare_runs(runs, scores, *, normal=False, primary_costs=None):
     feedback = dict(
         run_refs=[r["trace_id"] for r in runs],
         scores=scores,
         status="single_run",
+        gt_change="unknown",
         result_change="unknown",
         trajectory_change="unknown",
         trajectory_diff=None,
@@ -92,6 +168,19 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
     if len(runs) != 2:
         return feedback
     a, b = runs
+    criteria = [r.get("criteria_ref") for r in runs]
+    feedback["criteria_refs"] = criteria
+    if all(criteria):
+        feedback["gt_change"] = (
+            (
+                "unchanged"
+                if a.get("criteria", {}).get("ground_truth")
+                == b.get("criteria", {}).get("ground_truth")
+                else "changed"
+            )
+            if all(isinstance(r.get("criteria"), dict) for r in runs)
+            else "unknown"
+        )
     if (a["execution_config"], a["pair_key"], a["max_calls"]) != (
         b["execution_config"],
         b["pair_key"],
@@ -99,7 +188,14 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
     ):
         return dict(feedback, status="incomparable")
 
-    for field in ("initial_state_ref", "task_id", "budgets", "criteria_ref"):
+    for field in (
+        "initial_state_ref",
+        "task_id",
+        "budgets",
+        "criteria_ref",
+        "resume_mode",
+        "decision_point_ref",
+    ):
         if a.get(field) != b.get(field):
             return dict(
                 feedback, status="incomparable", limitations=[f"Mismatched {field}"]
@@ -153,6 +249,23 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
         )
         for k, v in ma.items()
     }
+    tool_names = {
+        e["name"] for run in runs for e in run["events"] if e["type"] == "tool_call"
+    }
+    for name in sorted(tool_names):
+        x_count, y_count = (
+            sum(e["type"] == "tool_call" and e["name"] == name for e in r["events"])
+            for r in runs
+        )
+        costs["tool_calls:" + name] = dict(
+            before=x_count,
+            after=y_count,
+            delta=y_count - x_count,
+            relative=(y_count - x_count) / x_count if x_count else None,
+            status="observed",
+            unit="calls",
+            source_refs=feedback["run_refs"],
+        )
     delta = None if None in scores else scores[1] - scores[0]
     quality = (
         "unknown"
@@ -164,7 +277,10 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
         else "flat"
     )
     # The default criterion is correctness, then total task tokens for successful ties.
-    primary_costs = {"total_tokens": 0} if primary_costs is None else primary_costs
+    if primary_costs is None:
+        primary_costs = (a.get("criteria") or {}).get(
+            "primary_costs", {"total_tokens": 0}
+        )
     efficiency = "not_applicable"
     if scores == [1, 1] and primary_costs:
         directions = set()
@@ -184,28 +300,8 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
         else:
             moving = directions - {"flat"}
             efficiency = "tradeoff" if len(moving) > 1 else next(iter(moving), "flat")
-    observed = all(r["calls"] and "response" in r["calls"][0] for r in runs)
-    changed = (
-        observed
-        and a["calls"][0]["request"].get("messages")
-        != b["calls"][0]["request"].get("messages")
-        or (
-            observed
-            and a["calls"][0]["request"].get("tools")
-            != b["calls"][0]["request"].get("tools")
-        )
-    )
-    mismatch = any(
-        r.get("expected_payload") is not None
-        and r["calls"]
-        and any(
-            r["calls"][0]["request"].get(k) != v
-            for k, v in r["expected_payload"].items()
-        )
-        for r in runs
-    )
-    if mismatch and changed:
-        observed = changed = False
+    assessment = exposure_assessment(a, b)
+    changed = assessment["state"] == "verified"
 
     def behavioral(run):
         return [
@@ -230,7 +326,11 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
                 else "argument",
             }[left["type"]]
         first = dict(kind=kind, before=left, after=right)
-    eligible = normal or changed
+    eligible = (normal or changed) and all(criteria)
+    if not all(criteria):
+        feedback.setdefault("limitations", []).append(
+            "Missing versioned task criteria; attribution is unsupported."
+        )
     outcome = quality
     if quality == "flat" and efficiency != "not_applicable":
         outcome = efficiency
@@ -256,31 +356,15 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
         else "unknown",
         trajectory_diff=dict(
             first_divergence=first,
-            argument_diffs=[
-                (left["arguments"], right["arguments"])
-                for left, right in zip(behavioral(a), behavioral(b))
-                if left["type"] == right["type"] == "tool_call"
-                and left["name"] == right["name"]
-                and left["arguments"] != right["arguments"]
-            ]
-            if not edits
-            or len(edits) == 1
-            and edits[0][0] == "replace"
-            and (edits[0][2] - edits[0][1]) == (edits[0][4] - edits[0][3])
-            else None,
+            argument_diffs=aligned_arguments(a, b),
             tool_step_delta=costs["tool_calls"]["delta"],
             recovery_action_delta=None,
             sequence_edits=edits,
             baseline_events=x,
             modified_events=y,
         ),
-        exposure="not_applicable"
-        if normal
-        else "unknown"
-        if not observed
-        else "verified"
-        if changed
-        else "absent",
+        exposure="not_applicable" if normal else assessment["state"],
+        exposure_assessment=assessment,
         attribution_status="eligible" if eligible else "unsupported",
         outcome=outcome if eligible else "unknown",
     )

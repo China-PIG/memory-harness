@@ -7,6 +7,7 @@ import json
 from .core import Operation
 from .prompts import DEFAULT_POLICY
 from .records import canonical, ref
+from .view import UnchangedOperation
 
 
 def render_section(section, variables):
@@ -100,11 +101,14 @@ def compile_plan(decision, snapshot, contexts, editor):
             state, receipt = editor.apply(state, op)
             receipts.append(receipt)
         if state == snapshot.memory:
-            raise ValueError("The operation sequence cancels its own delta")
+            raise UnchangedOperation("The operation sequence cancels its own delta")
     elif p:
-        policy = replace(policy, memory_chars=p["memory_chars"])
+        changes = {k: v for k, v in p.items() if k in ("memory_chars", "version")}
+        if not changes or set(p) - {"kind", *changes}:
+            raise ValueError("Specify a delivery strategy version or memory_chars")
+        policy = replace(policy, **changes)
         if policy == original.policy:
-            raise ValueError("Requested delivery policy already active")
+            raise UnchangedOperation("Requested delivery policy already active")
     prepared = contexts.prepare(state, snapshot.context_seed, policy)
 
     def evidence(prep):
@@ -135,17 +139,33 @@ class StageProposalPolicy:
         proposals = []
         for rule in self.rules:
             stage = rule["stage"]
+            if rule.get("parameters"):
+                raise ValueError(
+                    "These stage strategy versions do not accept parameters"
+                )
+            if "expected_change" in rule and type(rule["expected_change"]) is not bool:
+                raise ValueError("Stage change expectation must be boolean")
             for finding in diagnosis:
                 item = next((s for s in finding["stages"] if s["stage"] == stage), None)
+                observed = {s["stage"]: s["observed"] for s in finding["stages"]}
                 if (
                     item
                     and item["observed"] is rule["observed"]
                     and finding["context"]["status"] == rule["context_status"]
+                    and all(
+                        key in observed and observed[key] is state
+                        for key, state in rule.get("when_stages", {}).items()
+                    )
                 ):
                     proposals.append(
                         dict(
                             patch=StagePatch(stage, rule["strategy"]),
                             rule_ref=ref(rule),
+                            parameters={},
+                            expected_change=rule.get("expected_change", True),
+                            basis=rule.get(
+                                "basis", "Matched stage observation and delivery check"
+                            ),
                             evidence_ref=item["source_ref"],
                             expectation=finding["expectation"],
                         )

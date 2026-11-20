@@ -94,6 +94,7 @@ class DecisionSnapshot:
     memory: MemoryState
     original_observation: ContextObservation
     context_seed: ContextSeed
+    decision_point: dict | None = None
 
 
 def restore_state(raw):
@@ -132,6 +133,22 @@ def restore_decision(raw):
         restore_state(raw["memory"]),
         ContextObservation(**dict(o, prepared=original)),
         ContextSeed(**raw["context_seed"]),
+        raw.get("decision_point"),
+    )
+
+
+@dataclass(frozen=True)
+class TaskCriteria:
+    scoring_rule: str
+    ground_truth: object
+    primary_costs: dict = field(default_factory=lambda: {"total_tokens": 0})
+
+
+def criteria_binding(task):
+    criteria = getattr(task, "criteria", None)
+    return dict(
+        criteria=plain(criteria),
+        criteria_ref=ref(criteria) if criteria is not None else None,
     )
 
 
