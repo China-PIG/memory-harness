@@ -9,3 +9,4 @@ venv/
 *.sqlite
 *.sqlite-journal
 .pytest_cache/
+.vscode/
