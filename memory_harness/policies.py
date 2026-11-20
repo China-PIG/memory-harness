@@ -1,0 +1,153 @@
+"""Render only pre-decision evidence. Parse first, then compile on an isolated copy."""
+
+from copy import deepcopy
+from dataclasses import replace
+import json
+
+from .core import Operation
+from .prompts import DEFAULT_POLICY
+from .records import canonical, ref
+
+
+def render_section(section, variables):
+    from string import Template
+
+    return Template(section).substitute(
+        {key: canonical(value) for key, value in variables.items()}
+    )
+
+
+class AgentProposalPolicy:
+    def __init__(self, model, artifact=None):
+        self.model = model
+        self.artifact = deepcopy(DEFAULT_POLICY if artifact is None else artifact)
+
+    def decide(self, snapshot):
+        p = self.artifact
+        variables = dict(
+            query=snapshot.retrieval.query,
+            delivered=snapshot.memory,
+            original_hits=snapshot.retrieval.hits,
+            budget=snapshot.original_observation.prepared.policy,
+        )
+        messages = [
+            dict(
+                role="system",
+                content="\n".join(
+                    render_section(section, variables)
+                    for section in p["sections"].values()
+                )
+                + "\n"
+                + canonical(
+                    {k: p[k] for k in ("rules", "examples", "hypotheses", "parameters")}
+                ),
+            ),
+            dict(role="user", content=canonical(variables)),
+        ]
+        return self.model.complete(messages)
+
+
+class RuleProposalPolicy:
+    def __init__(self, decide, artifact):
+        self.callback, self.artifact = decide, deepcopy(artifact)
+
+    def decide(self, snapshot):
+        return canonical(self.callback(deepcopy(snapshot)))
+
+
+def parse(raw):
+    if raw.strip().startswith("```json") and raw.strip().endswith("```"):
+        raw = raw.strip()[7:-3]
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("decision") not in ("NOOP", "operate"):
+        raise ValueError("Expected NOOP or operate")
+    preserve = data.get("must_preserve")
+    if not isinstance(preserve, list) or not all(
+        isinstance(s, str) and s for s in preserve
+    ):
+        raise ValueError("Invalid must_preserve")
+    p = data.get("proposal")
+    if data["decision"] == "NOOP":
+        if p is not None:
+            raise ValueError("NOOP contains a proposal")
+    elif not isinstance(p, dict) or p.get("kind") not in (
+        "memory_operations",
+        "context_policy_change",
+    ):
+        raise ValueError("Missing proposal type")
+    elif p["kind"] == "memory_operations" and (
+        not isinstance(p.get("operations"), list)
+        or not p["operations"]
+        or any(
+            not isinstance(o, dict)
+            or not {"kind", "scope", "targets", "values"} <= o.keys()
+            for o in p["operations"]
+        )
+    ):
+        raise ValueError("Invalid operation schema")
+    return data
+
+
+def compile_plan(decision, snapshot, contexts, editor):
+    original = snapshot.original_observation.prepared
+    policy = original.policy
+    state = deepcopy(snapshot.memory)
+    receipts = []
+    p = decision.get("proposal")
+    if p and p["kind"] == "memory_operations":
+        for item in p["operations"]:
+            op = Operation(**item)
+            state, receipt = editor.apply(state, op)
+            receipts.append(receipt)
+        if state == snapshot.memory:
+            raise ValueError("The operation sequence cancels its own delta")
+    elif p:
+        policy = replace(policy, memory_chars=p["memory_chars"])
+        if policy == original.policy:
+            raise ValueError("Requested delivery policy already active")
+    prepared = contexts.prepare(state, snapshot.context_seed, policy)
+
+    def evidence(prep):
+        return [
+            prep.payload["messages"][s["message_index"]]["content"][
+                s["start"] : s["end"]
+            ]
+            for s in prep.spans
+        ]
+
+    for text in decision["must_preserve"]:
+        if not all(
+            any(text in entry for entry in evidence(c)) for c in (original, prepared)
+        ):
+            raise ValueError("Required evidence missing from delivery")
+    return prepared, receipts
+
+
+class StageProposalPolicy:
+    """Select declared patches from diagnosed stages, retaining the basis for replay."""
+
+    def __init__(self, rules):
+        self.rules = deepcopy(rules)
+
+    def propose(self, diagnosis):
+        from .stage_replay import StagePatch
+
+        proposals = []
+        for rule in self.rules:
+            stage = rule["stage"]
+            for finding in diagnosis:
+                item = next((s for s in finding["stages"] if s["stage"] == stage), None)
+                if (
+                    item
+                    and item["observed"] is rule["observed"]
+                    and finding["context"]["status"] == rule["context_status"]
+                ):
+                    proposals.append(
+                        dict(
+                            patch=StagePatch(stage, rule["strategy"]),
+                            rule_ref=ref(rule),
+                            evidence_ref=item["source_ref"],
+                            expectation=finding["expectation"],
+                        )
+                    )
+        return proposals
