@@ -3,144 +3,62 @@
 import argparse
 import json
 import os
-import re
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from getpass import getpass
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from time import monotonic
 
 from memory_system import SYSTEMS, memory_client
 from memory_system.reasoningbank.retrieval import BgeConfig, read_bank
 
-from .agents import ChatModel, HttpAgentClient, ModelConfig
-from .context import ContextPipeline
-from .policies import AgentProposalPolicy
-from .post_retrieval import PostRetrievalHarness
-from .records import ContextPolicy, Query, plain, publish_json, restore_decision
-from .stage_replay import StagePatch, StageReplayHarness
-from .stages import build_checkpoint, native_rank, restore_checkpoint, retrieve_snapshot
-from .view import ViewEditor
-
-QWEN = ModelConfig(
-    "qwen3.5:4b-q4_K_M-memory32k", "https://node.tail3c6c36.ts.net/api/chat", "ollama"
+from .agents import ChatModel
+from .evaluation import member_binding
+from .pipeline import (
+    AnswerTask as AnswerTask,
+    AnswerSession as AnswerSession,
+    DEEPSEEK,
+    DEMO,
+    QWEN,
+    rank_replay,
+    run_pipeline,
 )
-DEEPSEEK = ModelConfig(
-    "deepseek-v4.1-flash",
-    "https://api.modelarts-maas.com/v2/chat/completions",
-    "openai",
-    max_tokens=2048,
-)
-DEMO = dict(
-    id="museum-delivery-v1",
-    history=[
-        "Monday log: the museum planned to receive the glass case at North Gate.",
-        "Tuesday update: for the glass case only, use Cedar Gate on Friday. This replaces North Gate.",
-        "Friday catering deliveries still use North Gate. The cafe opens at nine.",
-    ],
-    question="Which gate should receive the museum's glass case on Friday? Give the gate name.",
-    accepted_answers=["Cedar Gate"],
-    top_n=5,
-)
+from .prompts import FeedbackSink, resolve_policy
+from .records import plain, publish_json, restore_decision
+from .stages import restore_checkpoint
 
 
-class AnswerSession:
-    def __init__(self):
-        self.state = {}
-
-    def execute(self, name, args):
-        raise ValueError(f"Unknown task tool {name}")
+SUCCESS_STATES = {"completed", "no_proposal"}
 
 
-@dataclass(frozen=True)
-class AnswerTask:
-    id: str
-    answers: tuple
-
-    def restore(self):
-        return AnswerSession()
-
-    def score(self, run):
-        answer = re.sub(
-            r"^therefore,? the answer is\s*", "", run["answer"].strip(), flags=re.I
-        )
-        return int(
-            answer.strip(" .()\n").casefold() in {x.casefold() for x in self.answers}
-        )
-
-
-def rank_replay(checkpoint, snapshot, evidence):
-    expectations = [
-        dict(
-            kind="evidence_present",
-            text=evidence,
-            basis="independent task fixture",
-        )
-    ]
-    return StageReplayHarness(ContextPipeline()).run(
-        checkpoint,
-        snapshot.context_seed,
-        snapshot.original_observation.prepared.policy,
-        snapshot,
-        arms={"baseline": [], "reverse": [StagePatch("rank", "reverse")]},
-        comparisons=[("baseline", "reverse", expectations, {"rank": True})],
-        split_ref={"split": "dev", "member": snapshot.retrieval.query.id},
+def build_parser(*, batch=False):
+    p = argparse.ArgumentParser(
+        description=__doc__
+        if not batch
+        else "运行一个记忆系统或依次运行全部系统；默认运行三套系统的 pipeline。",
+        prog="./run.sh" if batch else None,
     )
 
-
-def run_pipeline(name, case, memory, decision, agent, *, entry="pipeline"):
-    start = monotonic()
-    query = Query(case["id"], case["question"])
-    ctx, policy = ContextPipeline(), ContextPolicy()
-    task = AnswerTask(case["id"], tuple(case["accepted_answers"]))
-    with TemporaryDirectory() as root:
-        system = SYSTEMS[name](root, memory)
-        checkpoint = build_checkpoint(system, case["history"], query, case["top_n"])
-        batch = checkpoint.candidates
-        retrieved = retrieve_snapshot(
-            batch, native_rank(batch, case["top_n"]), case["top_n"]
+    entries = ("pipeline", "post-retrieval", "stage-replay")
+    if batch:
+        p.add_argument("entry", choices=entries, nargs="?", default="pipeline")
+        p.add_argument(
+            "--system",
+            choices=[*SYSTEMS, "all"],
+            help="默认 all；重放时自动读取报告中的系统",
         )
-        seed = system.seed(query)
-        snapshot = ctx.capture(retrieved, seed, policy)
-        report = dict(
-            system=name,
-            case=case,
-            checkpoint=checkpoint,
-            upstream_commit=system.upstream_commit,
+        output = p.add_mutually_exclusive_group()
+        output.add_argument(
+            "--output-dir", type=Path, help="批次目录的父目录，默认 runs/local"
         )
-        if entry == "stage-replay":
-            report["snapshot"] = snapshot
-        if entry in ("stage-replay", "pipeline"):
-            report["stage_replay"] = rank_replay(checkpoint, snapshot, task.answers[0])
-        if entry in ("post-retrieval", "pipeline"):
-            harness = PostRetrievalHarness(
-                ctx, ViewEditor(), AgentProposalPolicy(decision), HttpAgentClient(agent)
-            )
-            report["post_retrieval"] = harness.run(
-                snapshot, task, split_ref={"split": "dev", "member": task.id}
-            )
-        report.update(
-            cost_breakdown=dict(
-                memory_pipeline=memory.calls,
-                decision=decision.calls if decision else [],
-                task=agent.calls if agent else [],
-                evaluation=[],
-            ),
-            wall_clock_ms=round((monotonic() - start) * 1000, 2),
-        )
-        return plain(report)
-
-
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("entry", choices=["pipeline", "post-retrieval", "stage-replay"])
-    p.add_argument("--system", choices=SYSTEMS, required=True)
+        output.add_argument("--output", type=Path, help="为单个系统指定新报告路径")
+    else:
+        p.add_argument("entry", choices=entries)
+        p.add_argument("--system", choices=SYSTEMS, required=True)
+        p.add_argument("--output", type=Path, required=True)
     p.add_argument(
         "--case",
         type=Path,
         help="JSON with id, history, question, accepted_answers, top_n",
     )
-    p.add_argument("--output", type=Path, required=True)
     p.add_argument(
         "--bank",
         type=Path,
@@ -149,28 +67,69 @@ def main():
     p.add_argument(
         "--from-report",
         type=Path,
-        help="Replay recorded native candidates without network",
+        help="Replay a saved report offline unless --native-recall is selected",
     )
     p.add_argument(
         "--config",
         type=Path,
         help="JSON role configurations: memory_pipeline, decision, task",
     )
-    args = p.parse_args()
+    p.add_argument(
+        "--policy", help="Content-addressed decision policy or frozen policy reference"
+    )
+    p.add_argument(
+        "--repository", type=Path, help="Policy and feedback artifact directory"
+    )
+    p.add_argument(
+        "--split-plan", type=Path, help="JSON with plan and registered cases"
+    )
+    p.add_argument(
+        "--stage-rules", type=Path, help="JSON diagnosis rules for stage proposals"
+    )
+    p.add_argument(
+        "--native-recall",
+        action="store_true",
+        help="Allow a proposed native recall to call the memory model",
+    )
+    return p
+
+
+def validate_args(p, args):
+    if args.policy and (not args.repository or args.entry == "stage-replay"):
+        p.error("--policy requires --repository and a decision entry point")
+    if args.stage_rules and args.entry == "post-retrieval":
+        p.error("Stage options require a stage replay")
+    if args.native_recall and not args.stage_rules:
+        p.error("--native-recall requires --stage-rules")
     if args.bank and args.system != "reasoningbank":
         p.error("--bank requires --system reasoningbank")
     if args.from_report and (
-        args.entry != "stage-replay" or args.case or args.config or args.bank
+        args.entry != "stage-replay"
+        or args.case
+        or (args.config and not args.native_recall)
+        or args.bank
+        or args.split_plan
     ):
         p.error(
             "--from-report requires stage-replay and uses the recorded case and configuration"
         )
-    if args.output.exists():
+    if args.output and (args.output.exists() or args.output.is_symlink()):
         p.error("Choose a new report filename")
+
+
+def read_key():
+    return os.environ.get("MAAS_API_KEY") or getpass("MaaS key: ")
+
+
+def execute(args, *, credential_provider=read_key, original=None):
+    """Execute one validated system request and retain partial model ledgers on failure."""
     memory = decision = agent = None
     try:
+        configs = json.loads(args.config.read_text()) if args.config else {}
+        rules = json.loads(args.stage_rules.read_text()) if args.stage_rules else None
         if args.from_report:
-            original = json.loads(args.from_report.read_text())
+            if original is None:
+                original = json.loads(args.from_report.read_text())
             if original["system"] != args.system:
                 raise ValueError("Recorded system does not match requested system")
             saved = (
@@ -179,10 +138,41 @@ def main():
                 else original["post_retrieval"]["snapshot"]
             )
             snapshot = restore_decision(saved)
+            if args.native_recall:
+                embedding = args.system == "reasoningbank"
+                credential = credential_provider() if embedding else None
+                original_calls = original.get("cost_breakdown", {}).get(
+                    "memory_pipeline", []
+                )
+                defaults = (
+                    original_calls[0].get("config", {})
+                    if original_calls and not embedding
+                    else {}
+                )
+                memory = memory_client(
+                    replace(
+                        BgeConfig() if embedding else QWEN,
+                        **{**defaults, **configs.get("memory_pipeline", {})},
+                    ),
+                    credential,
+                )
+            binding = original.get("split_ref") or member_binding(original["case"])
+            comparisons = original.get("stage_replay", {}).get("comparisons", [])
+            recorded_diagnosis = original.get("stage_replay", {}).get("diagnosis") or (
+                comparisons[0].get("diagnosis")
+                if comparisons and rules is not None
+                else None
+            )
             replay = rank_replay(
                 restore_checkpoint(original["checkpoint"]),
                 snapshot,
-                original["case"]["accepted_answers"][0],
+                original["case"].get(
+                    "expected_evidence", original["case"]["accepted_answers"][0]
+                ),
+                rules=rules,
+                memory=memory,
+                split_ref=binding,
+                recorded_diagnosis=recorded_diagnosis,
             )
             report = plain(
                 dict(
@@ -192,9 +182,13 @@ def main():
                     snapshot=saved,
                     upstream_commit=original["upstream_commit"],
                     stage_replay=replay,
+                    split_ref=binding,
                     source_report=str(args.from_report),
                     cost_breakdown=dict(
-                        decision=[], task=[], evaluation=[], memory_pipeline=[]
+                        decision=[],
+                        task=[],
+                        evaluation=[],
+                        memory_pipeline=memory.calls if memory else [],
                     ),
                 )
             )
@@ -202,11 +196,27 @@ def main():
             case = json.loads(args.case.read_text()) if args.case else DEMO
             if args.bank:
                 case = dict(case, history=read_bank(args.bank))
-            configs = json.loads(args.config.read_text()) if args.config else {}
+            binding = member_binding(
+                case,
+                json.loads(args.split_plan.read_text()) if args.split_plan else None,
+            )
+            artifact = (
+                resolve_policy(
+                    args.repository, args.policy, binding["split"], binding["plan_ref"]
+                )
+                if args.policy
+                else None
+            )
+            if (
+                binding["split"] == "test"
+                and args.entry != "stage-replay"
+                and not args.policy
+            ):
+                raise ValueError("Test decisions require a frozen --policy")
             embedding = args.system == "reasoningbank"
             credential = None
             if embedding or args.entry != "stage-replay":
-                credential = os.environ.get("MAAS_API_KEY") or getpass("MaaS key: ")
+                credential = credential_provider()
             memory = memory_client(
                 replace(
                     BgeConfig() if embedding else QWEN,
@@ -222,7 +232,21 @@ def main():
                 )
                 agent = ChatModel(replace(QWEN, **configs.get("task", {})), "task")
             report = run_pipeline(
-                args.system, case, memory, decision, agent, entry=args.entry
+                args.system,
+                case,
+                memory,
+                decision,
+                agent,
+                entry=args.entry,
+                artifact=artifact,
+                rules=rules,
+                native_recall=args.native_recall,
+                split_ref=binding,
+                repository=args.repository,
+            )
+        if args.from_report and args.repository:
+            report["learning_refs"] = FeedbackSink(args.repository).record_report(
+                report
             )
     except Exception as e:
         report = dict(
@@ -235,16 +259,38 @@ def main():
                 task=agent.calls if agent else [],
             ),
         )
+    return report
+
+
+def report_status(report):
+    if report.get("status") == "failed":
+        return "failed"
+    states = [
+        report[key]["status"]
+        for key in ("stage_replay", "post_retrieval")
+        if key in report
+    ]
+    for state in states:
+        if state not in SUCCESS_STATES:
+            return state
+    return (
+        "completed" if "completed" in states else "no_proposal" if states else "failed"
+    )
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+    validate_args(parser, args)
+    report = execute(args)
     publish_json(args.output, report)
     statuses = {
-        k: v["status"]
-        for k, v in report.items()
-        if k in ("post_retrieval", "stage_replay")
+        k: report[k]["status"]
+        for k in ("post_retrieval", "stage_replay")
+        if k in report
     }
     print(args.output, statuses or report.get("error"))
-    if report.get("status") == "failed" or any(
-        v != "completed" for v in statuses.values()
-    ):
+    if report_status(report) not in SUCCESS_STATES:
         raise SystemExit(1)
 
 
