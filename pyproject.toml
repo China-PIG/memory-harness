@@ -12,4 +12,4 @@ requires-python = ">=3.11"
 sqlite = ["langgraph-checkpoint-sqlite==3.1.1"]
 
 [tool.setuptools.packages.find]
-include = ["memory_harness"]
+include = ["memory_harness*", "memory_system*"]

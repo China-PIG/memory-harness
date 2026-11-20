@@ -1,0 +1,3 @@
+{"task_id":"orders","query":"如何查找并取消还没有发货的订单？","status":"success","memory_items":["先按订单号定位订单，再检查发货状态和可用操作。"]}
+{"task_id":"calendar","query":"怎样把日历中的会议移到下周？","status":"success","memory_items":["打开对应的日历事件并更新日期。"]}
+{"task_id":"address","query":"我想修改个人资料里的收货地址。","status":"success","memory_items":["编辑个人资料中的地址并保存。"]}
