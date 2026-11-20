@@ -120,12 +120,19 @@ def build_checkpoint(system, history, query, top_n):
 
 
 class NativeRecall:
-    def __init__(self, factory, chat):
-        self.factory, self.chat = factory, chat
+    def __init__(self, factory, chat, *, strategy="native"):
+        self.factory, self.chat, self.strategy = factory, chat, strategy
+
+    @property
+    def calls(self):
+        return self.chat.calls if self.chat is not None else ()
 
     def __call__(self, checkpoint):
         with TemporaryDirectory() as root:
-            system = self.factory(Path(root), self.chat)
+            options = (
+                {"recall_strategy": self.strategy} if self.strategy != "native" else {}
+            )
+            system = self.factory(Path(root), self.chat, **options)
             system.path.write_text(checkpoint.store)
             return CandidateBatch(
                 checkpoint.query,
@@ -180,11 +187,17 @@ class StagePipeline:
     crossing a stage boundary are values; paths into disposable workspaces are invalid.
     """
 
-    def __init__(self, factories, defaults):
+    def __init__(self, factories, defaults, *, fused_stages=()):
         self.factories = dict(factories)  # (stage, version) -> workspace -> callable
         self.defaults = dict(defaults)
+        self.fused_stages = set(fused_stages)
 
     def validate_plan(self, checkpoint, arms):
+        from memory_system import SYSTEMS
+
+        fused = self.fused_stages.union(
+            getattr(SYSTEMS.get(checkpoint.system), "fused_stages", ())
+        )
         if checkpoint.start not in STAGES or checkpoint.top_n < 1:
             raise ValueError("Invalid replay start or top_n")
         suffix = STAGES[STAGES.index(checkpoint.start) :]
@@ -194,6 +207,10 @@ class StagePipeline:
         for patches in arms.values():
             seen = set()
             for p in patches:
+                if p.stage in fused:
+                    raise NotImplementedError(
+                        f"Cannot replace fused stage {p.stage} independently"
+                    )
                 if p.stage in seen:
                     raise ValueError("Repeated stage in arm")
                 if p.stage not in suffix or (p.stage, p.strategy) not in self.factories:

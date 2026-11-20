@@ -1,6 +1,7 @@
 """Run ReasoningBank query-to-query retrieval at the harness memory boundary."""
 
 import json
+import re
 from pathlib import Path
 
 from memory_harness.core import Attribute, Unit
@@ -17,15 +18,24 @@ class ReasoningBankSystem:
     }
     upstream_commit = "ed80611788292ea739f1effd31f16c53823b8a0d"
     history_types = (str, dict)
+    recall_strategies = ("native", "query-overlap-v1")
+    model_free_strategies = ("query-overlap-v1",)
 
-    def __init__(self, workspace, embedder):
+    def __init__(self, workspace, embedder, *, recall_strategy="native"):
+        if recall_strategy not in self.recall_strategies:
+            raise ValueError("Unknown ReasoningBank recall strategy")
+        self.recall_strategy = recall_strategy
         self.path = Path(workspace) / "bank.jsonl"
         self.embedder = embedder
-        self.index_stage = {
-            "stage": "index",
-            "status": "built_during_recall",
-            "model": embedder.model,
-        }
+        self.index_stage = (
+            {"stage": "index", "status": "not_applicable"}
+            if recall_strategy == "query-overlap-v1"
+            else {
+                "stage": "index",
+                "status": "built_during_recall",
+                "model": embedder.model,
+            }
+        )
 
     def write(self, history):
         records = read_bank(self.path) if self.path.exists() else []
@@ -55,6 +65,8 @@ class ReasoningBankSystem:
         records = read_bank(self.path)
         if not records:
             return []
+        if self.recall_strategy == "query-overlap-v1":
+            return self.units(self.lexical_hits(records, query))
         hits = retrieve(
             records,
             query.text,
@@ -62,6 +74,27 @@ class ReasoningBankSystem:
             cache_path=self.path.with_suffix(".sqlite"),
             top_k=len(records),
         )
+        return self.units(hits)
+
+    @staticmethod
+    def lexical_hits(rows, query):
+        """Alternative recall over the same stored queries, with no embedding calls."""
+        validate_bank(rows)
+        words = set(re.findall(r"\w+", query.text.casefold()))
+        scored = [
+            (len(words.intersection(re.findall(r"\w+", row["query"].casefold()))), row)
+            for row in rows
+        ]
+        return [
+            dict(row, rank=i, score=score)
+            for i, (score, row) in enumerate(
+                sorted(scored, key=lambda item: -item[0]), 1
+            )
+            if score
+        ]
+
+    @staticmethod
+    def units(hits):
         return [
             Unit(
                 str(hit["task_id"]),
