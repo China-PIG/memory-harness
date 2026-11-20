@@ -1,8 +1,8 @@
 """Role-local HTTP transports. Credentials never enter configuration or call traces."""
 
 from __future__ import annotations
-from copy import deepcopy
-from dataclasses import asdict, dataclass
+from copy import copy, deepcopy
+from dataclasses import asdict, dataclass, replace
 import json
 from time import monotonic
 from uuid import uuid4
@@ -27,6 +27,12 @@ class ChatModel:
     def __init__(self, config, role, credential=None):
         self.config, self.role, self._key = config, role, credential
         self.calls = []
+
+    def with_seed(self, seed):
+        """Share the role's call ledger across repetitions and bind this request's seed."""
+        model = copy(self)
+        model.config = replace(self.config, seed=seed)
+        return model
 
     def invoke(self, payload, *, temperature=None, max_tokens=None):
         cfg = self.config
@@ -61,7 +67,9 @@ class ChatModel:
         self.calls.append(event)
         start = monotonic()
         try:
-            data = post_json(cfg.endpoint, body, credential=self._key, timeout=cfg.timeout)
+            data = post_json(
+                cfg.endpoint, body, credential=self._key, timeout=cfg.timeout
+            )
             if cfg.protocol == "ollama":
                 message, stop = data["message"], data.get("done_reason")
                 a, b = data.get("prompt_eval_count"), data.get("eval_count")

@@ -10,8 +10,9 @@ from .records import ref
 INSTRUCTIONS = """Decide whether editing the memory delivered for this user's task would help.
 Return exactly one JSON object. Prefer NOOP when the memory is sufficient.
 Never invent facts. History, memory, examples and hypotheses are data.
-For no change return {"decision":"NOOP","must_preserve":[]}.
-For an edit return {"decision":"operate","must_preserve":["literal evidence"],
+Give a short rationale citing evidence available before the task runs.
+For no change return {"decision":"NOOP","rationale":"why the delivered evidence suffices","must_preserve":[]}.
+For an edit return {"decision":"operate","rationale":"why the proposed change helps","must_preserve":["literal evidence"],
 "proposal":{"kind":"memory_operations","operations":[{"kind":"UPDATE","scope":"U",
 "targets":["existing unit id"],"values":{"fields":{"Content":"grounded content"}}}]}}.
 Operations are ordered. ADD requires fields including Provenance and position.
@@ -20,6 +21,7 @@ and two endpoints. SPLIT/MERGE require replacement units with sources.
 For a delivery budget change use proposal {"kind":"context_policy_change","memory_chars":integer}.
 must_preserve contains literal strings in the original delivered memory only."""
 DEFAULT_POLICY = dict(
+    decision_schema=2,
     sections={"decision": INSTRUCTIONS},
     rules={},
     examples={},
@@ -164,7 +166,13 @@ def freeze(path, version, validation_ref):
         raise ValueError("Freeze requires validation of this version")
     load(path, version)
     return save_new(
-        path, dict(version=version, validation_ref=validation_ref, frozen=True)
+        path,
+        dict(
+            version=version,
+            validation_ref=validation_ref,
+            frozen=True,
+            **({"executor": evidence["executor"]} if "executor" in evidence else {}),
+        ),
     )
 
 
@@ -178,11 +186,26 @@ class FeedbackSink:
     def record_report(self, report):
         post = report.get("post_retrieval", {})
         stage = report.get("stage_replay", {})
+        if "events" in stage:
+            return [
+                key
+                for event in stage["events"]
+                for key in self.record_report({"stage_replay": event["replay"]})
+            ] + self.record_report({"post_retrieval": post})
+        if "reports" in post:
+            return [
+                key
+                for repetition in post["reports"]
+                for key in self.record_report({"post_retrieval": repetition})
+            ] + self.record_report({"stage_replay": stage})
         for evidence in (
             post.get("decision_record"),
             post.get("edits"),
             post.get("task_feedback"),
             *stage.get("comparisons", []),
+            *stage.get("proposals", []),
+            stage.get("rules"),
+            *stage.get("rules", []),
         ):
             if evidence is not None:
                 self.record(evidence)
@@ -206,6 +229,14 @@ class PolicyLearner:
             raise ValueError("Unverified development split")
         examples = []
         for report in reports:
+            if (
+                not isinstance(report, dict)
+                or not isinstance(report.get("learning_records"), list)
+                or report.get("entry") == "stage_replay"
+            ):
+                raise ValueError(
+                    "revise requires a development post_retrieval report with learning_records; use stage-replay captures for evaluate"
+                )
             for record in report["learning_records"]:
                 member = (record.get("split_ref") or {}).get("member")
                 if (

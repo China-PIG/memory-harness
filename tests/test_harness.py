@@ -211,6 +211,15 @@ class PostTests(TestCase):
             [r["initial_state_ref"] for r in report["task_traces"]], [ref({}), ref({})]
         )
         self.assertIsNone(report["decision_record"]["decision_inputs"].decision_point)
+        missing_ref = CTX.capture(
+            SNAP.retrieval,
+            SNAP.context_seed,
+            SNAP.original_observation.prepared.policy,
+            decision_point={"state": {}},
+        )
+        self.assertEqual(
+            harness(UPDATE).run(missing_ref, ResumableTask())["status"], "missing_input"
+        )
         self.assertEqual(harness(UPDATE).run(captured, Task())["status"], "unsupported")
         unchanged = deepcopy(UPDATE)
         unchanged["proposal"]["operations"][0]["values"]["fields"]["Content"] = (
@@ -259,6 +268,30 @@ class PostTests(TestCase):
             )
             self.assertEqual(len(report["reports"]), 3)
             self.assertEqual(len(count), n)
+
+    def test_repeat_execution_failure_preserves_scored_runs(self):
+        def factory(decision_seed, task_seed):
+            result = harness(UPDATE)
+            if task_seed == 2:
+                result.agent.model.invoke = mock.Mock(
+                    side_effect=TimeoutError("task timed out")
+                )
+            return result
+
+        report = run_repeats(
+            factory, SNAP, Task(), [(1, 1), (1, 2), (1, 3)], mode="fixed"
+        )
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["remaining_not_run"], 0)
+        self.assertEqual(
+            report["repeat_status_counts"], {"completed": 2, "agent_error": 1}
+        )
+        self.assertEqual(
+            [r["task_feedback"]["scores"] for r in report["reports"]],
+            [[0, 1], [None, None], [0, 1]],
+        )
+        self.assertEqual(report["quality_outcomes"], {"improved": 2, "unknown": 1})
+        self.assertEqual(report["repeat_variation"]["n_effective"], 2)
 
     def test_absent_exposure_keeps_measured_delta(self):
         report = harness(UPDATE).run(SNAP, Task())

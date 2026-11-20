@@ -4,7 +4,19 @@ from copy import deepcopy
 from dataclasses import replace
 
 from .core import Attribute, MemoryState, Unit
-from .records import ContextObservation, DecisionSnapshot, PreparedContext, canonical
+from .records import (
+    ContextObservation,
+    DecisionSnapshot,
+    PreparedContext,
+    canonical,
+    ref,
+)
+
+
+def field_text(field, value):
+    if field == Attribute.CONTENT and isinstance(value, str):
+        return value
+    return f"{field}={canonical(value)}"
 
 
 class ContextPipeline:
@@ -71,7 +83,7 @@ class ContextPipeline:
             fields = {}
             for key, value in unit.fields.items():
                 raw_content = key == Attribute.CONTENT and isinstance(value, str)
-                text = value if raw_content else f"{key}={canonical(value)}"
+                text = field_text(key, value)
                 shown = append(text, unit.id, key, partial=raw_content)
                 if shown is not None:
                     fields[key] = shown if raw_content else deepcopy(value)
@@ -131,7 +143,14 @@ class ContextPipeline:
         )
         return self.prepare(view, seed, policy)
 
-    def capture(self, retrieval, seed, policy, *, decision_point=None):
+    def capture(
+        self, retrieval, seed, policy, *, decision_point=None, decision_session=None
+    ):
+        if decision_session is not None:
+            if decision_point is not None:
+                raise ValueError("Choose a live decision session or a recorded point")
+            state = deepcopy(decision_session.state)
+            decision_point = dict(state=state, expected_state_ref=ref(state))
         prepared = self.prepare_retrieval(retrieval, seed, policy)
         return DecisionSnapshot(
             deepcopy(retrieval),

@@ -234,6 +234,13 @@ class ReviewRegressions(TestCase):
             selected = harness.run(*args, subset="validation", seeds=[1])
             self.assertEqual(load(repo, selected["frozen_ref"])["version"], q)
             self.assertEqual(load(repo, selected["control_frozen_ref"])["version"], p)
+            self.assertEqual(
+                load(repo, selected["frozen_ref"])["executor"],
+                selected["pairs"][0]["executor"],
+            )
+            control_cost = selected["extra_control_cost"]
+            self.assertEqual(control_cost[0]["model_calls"]["observed_total"], 0)
+            self.assertGreater(control_cost[1]["model_calls"]["observed_total"], 0)
 
     def test_validation_to_heldout_through_cli(self):
         cases = [
@@ -249,6 +256,7 @@ class ReviewRegressions(TestCase):
         plan = SplitPlan({"v": "validation", "t": "test"}, (), "two-case-regression-v1")
         trim = dict(
             decision="operate",
+            rationale="Remove obsolete evidence.",
             must_preserve=[],
             proposal=dict(kind="context_policy_change", memory_chars=0),
         )
@@ -261,7 +269,11 @@ class ReviewRegressions(TestCase):
                 answer = json.dumps(
                     trim
                     if "trim-rule" in text
-                    else {"decision": "NOOP", "must_preserve": []}
+                    else {
+                        "decision": "NOOP",
+                        "rationale": "Retain the captured delivery.",
+                        "must_preserve": [],
+                    }
                 )
             else:
                 answer = "A" if "obsolete A" in text else "B"

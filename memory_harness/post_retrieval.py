@@ -1,13 +1,14 @@
 """Decision and isolated task runs on a captured delivery."""
 
 from copy import deepcopy
+from collections import Counter
 from dataclasses import replace
 from time import monotonic
 from uuid import uuid4
 
 from .checks import compare_runs, trajectory_checks
 from .policies import compile_plan, parse
-from .records import ContextObservation, criteria_binding, ref, usage
+from .records import ContextObservation, binary_score, criteria_binding, ref, usage
 from .view import UnchangedOperation
 
 
@@ -40,6 +41,7 @@ class PostRetrievalHarness:
                 learning_records=[],
             )
         original = snapshot.original_observation.prepared
+        criteria = criteria_binding(task)
         decision_inputs = replace(snapshot, decision_point=None)
         record = dict(
             policy_ref=ref(self.policy.artifact),
@@ -73,6 +75,25 @@ class PostRetrievalHarness:
                 status="unsupported",
                 error="Task cannot restore the recorded decision point",
             )
+        if snapshot.decision_point is not None and not snapshot.decision_point.get(
+            "expected_state_ref"
+        ):
+            return dict(
+                report,
+                status="missing_input",
+                error="Decision point requires expected_state_ref",
+            )
+        point = snapshot.decision_point
+        if (
+            point is not None
+            and "state" in point
+            and ref(point["state"]) != point["expected_state_ref"]
+        ):
+            return dict(
+                report,
+                status="baseline_mismatch",
+                error="Captured business state does not match expected_state_ref",
+            )
         if (
             snapshot.memory != original.visible
             or self.contexts.prepare(
@@ -90,9 +111,13 @@ class PostRetrievalHarness:
                 else decision
             )
             record["raw_response"] = raw
-            parsed = parse(raw)
+            parsed = parse(
+                raw, require_rationale=self.policy.artifact.get("decision_schema") == 2
+            )
             record.update(
-                decision=parsed["decision"], must_preserve=parsed["must_preserve"]
+                decision=parsed["decision"],
+                must_preserve=parsed["must_preserve"],
+                rationale=parsed.get("rationale"),
             )
         except Exception as e:
             record["decision_error"] = dict(type=type(e).__name__, message=str(e))
@@ -159,8 +184,7 @@ class PostRetrievalHarness:
             initial_state_ref = ref(env.state)
             if (
                 snapshot.decision_point is not None
-                and snapshot.decision_point.get("expected_state_ref", initial_state_ref)
-                != initial_state_ref
+                and snapshot.decision_point["expected_state_ref"] != initial_state_ref
             ):
                 return dict(
                     report,
@@ -178,9 +202,11 @@ class PostRetrievalHarness:
                 decision_point_ref=ref(snapshot.decision_point)
                 if snapshot.decision_point is not None
                 else None,
-                **criteria_binding(task),
+                **criteria,
             )
-            scores.append(task.score(run) if run["status"] == "completed" else None)
+            scores.append(
+                binary_score(task, run) if run["status"] == "completed" else None
+            )
             report["task_traces"].append(run)
         feedback = compare_runs(
             report["task_traces"],
@@ -228,13 +254,16 @@ class PostRetrievalHarness:
         return report
 
 
-def run_repeats(factory, snapshot, task, seeds, *, mode, split_ref=None):
+def run_repeats(
+    factory, snapshot, task, seeds, *, mode, split_ref=None, system_ref=None
+):
     """factory binds the scheduled task/decision seeds before constructing each harness."""
     if mode not in ("fixed", "redraw") or not seeds:
         raise ValueError("Specify a repeat plan and fixed/redraw decisions")
     fixed = None
     reports = []
     binding = None
+    experiment = ref([task.id, system_ref, split_ref, snapshot, mode, seeds])
     for i, (decision_seed, task_seed) in enumerate(seeds):
         harness = factory(decision_seed, task_seed)
         version = ref(harness.policy.artifact)
@@ -242,22 +271,78 @@ def run_repeats(factory, snapshot, task, seeds, *, mode, split_ref=None):
             binding = version
         elif version != binding:
             raise ValueError("Policy changed within repeats")
-        out = harness.run(
-            snapshot,
-            task,
-            pair_key=ref([task.id, mode, seeds, i]),
-            split_ref=split_ref,
-            decision=fixed,
-        )
+        pair_key = ref([experiment, version, i])
+        try:
+            out = harness.run(
+                snapshot,
+                task,
+                pair_key=pair_key,
+                split_ref=split_ref,
+                system_ref=system_ref,
+                decision=fixed,
+            )
+        except (ValueError, RuntimeError) as error:
+            out = dict(status="failed", error=str(error), pair_key=pair_key)
         reports.append(out)
         if mode == "fixed" and i == 0:
             if out["status"] not in ("completed", "agent_error"):
-                return dict(
-                    status=out["status"],
-                    reports=reports,
-                    remaining_not_run=len(seeds) - 1,
-                )
+                break
             fixed = out["decision_record"]["raw_response"]
         if mode == "fixed" and i:
             out["reused_decision_ref"] = ref(reports[0]["decision_record"])
-    return dict(status="completed", mode=mode, seeds=seeds, reports=reports)
+    from .evaluation import summary
+
+    feedback = [r.get("task_feedback") or {} for r in reports]
+    deltas = [
+        f["scores"][1] - f["scores"][0]
+        for f in feedback
+        if f.get("status") == "paired"
+        and f.get("attribution_status") == "eligible"
+        and None not in f["scores"]
+    ]
+    states = {r["status"] for r in reports}
+    ties = [
+        f
+        for f in feedback
+        if f.get("scores") == [1, 1] and f.get("attribution_status") == "eligible"
+    ]
+    primary_costs = getattr(getattr(task, "criteria", None), "primary_costs", {})
+    status = (
+        "unchanged"
+        if states == {"unchanged"}
+        else "completed"
+        if states <= {"completed", "unchanged"}
+        else "incomplete"
+    )
+    return dict(
+        status=status,
+        mode=mode,
+        seeds=seeds,
+        reports=reports,
+        n_planned=len(seeds),
+        remaining_not_run=len(seeds) - len(reports),
+        n_single=sum(f.get("status") == "single_run" for f in feedback),
+        decision_counts=dict(
+            Counter(
+                r.get("decision_record", {}).get("decision", "unknown") for r in reports
+            )
+        ),
+        repeat_status_counts=dict(Counter(r["status"] for r in reports)),
+        outcomes=dict(Counter(f.get("outcome", "unknown") for f in feedback)),
+        quality_outcomes=dict(
+            Counter(f.get("quality_change", "unknown") for f in feedback)
+        ),
+        efficiency_outcomes=dict(
+            Counter(f.get("efficiency_change", "unknown") for f in feedback)
+        ),
+        observed_task_scores=summary(
+            f["scores"][-1] for f in feedback if f.get("scores")
+        ),
+        repeat_variation=dict(
+            metric="exposed paired binary score delta", **summary(deltas)
+        ),
+        successful_tie_cost_variation={
+            metric: summary(f["cost_change"].get(metric, {}).get("delta") for f in ties)
+            for metric in primary_costs
+        },
+    )

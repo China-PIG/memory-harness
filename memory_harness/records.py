@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
 from hashlib import sha256
 import json
+from math import isfinite
 
 from .core import MemoryState
 
 
 def plain(obj):
     if is_dataclass(obj):
-        return plain(asdict(obj))
+        return {
+            f.name: plain(getattr(obj, f.name))
+            for f in fields(obj)
+            if getattr(obj, f.name) is not None or not f.metadata.get("omit_if_none")
+        }
     if isinstance(obj, Enum):
         return obj.value
     if isinstance(obj, dict):
@@ -108,6 +113,16 @@ def restore_state(raw):
     )
 
 
+def restore_prepared(ctx):
+    return PreparedContext(
+        ctx["payload"],
+        tuple(ctx["spans"]),
+        tuple(ctx["truncations"]),
+        restore_state(ctx["visible"]),
+        ContextPolicy(**ctx["policy"]),
+    )
+
+
 def restore_decision(raw):
     r = raw["retrieval"]
     retrieval = RetrievalSnapshot(
@@ -120,14 +135,7 @@ def restore_decision(raw):
         r["source_ref"],
     )
     o = raw["original_observation"]
-    ctx = o["prepared"]
-    original = PreparedContext(
-        ctx["payload"],
-        tuple(ctx["spans"]),
-        tuple(ctx["truncations"]),
-        restore_state(ctx["visible"]),
-        ContextPolicy(**ctx["policy"]),
-    )
+    original = restore_prepared(o["prepared"])
     return DecisionSnapshot(
         retrieval,
         restore_state(raw["memory"]),
@@ -142,10 +150,51 @@ class TaskCriteria:
     scoring_rule: str
     ground_truth: object
     primary_costs: dict = field(default_factory=lambda: {"total_tokens": 0})
+    score_scale: str = "binary"
+
+    def __post_init__(self):
+        if self.score_scale != "binary":
+            raise ValueError(
+                "TaskCriteria.score_scale must be binary for paired accuracy"
+            )
+        supported = {
+            "total_tokens",
+            "input_tokens",
+            "output_tokens",
+            "model_calls",
+            "model_retries",
+            "tool_calls",
+            "tool_errors",
+            "wall_clock_ms",
+        }
+        if not isinstance(self.primary_costs, dict):
+            raise ValueError(
+                "TaskCriteria.primary_costs must map metric names to tolerances"
+            )
+        for name, tolerance in self.primary_costs.items():
+            if name not in supported and not (
+                isinstance(name, str) and name.startswith("tool_calls:") and name[11:]
+            ):
+                raise ValueError(f"Unknown TaskCriteria.primary_costs metric {name!r}")
+            if (
+                type(tolerance) not in (int, float)
+                or not isfinite(tolerance)
+                or tolerance < 0
+            ):
+                raise ValueError(f"Invalid cost tolerance for {name!r}")
+
+
+def binary_score(task, run):
+    score = task.score(run)
+    if type(score) not in (bool, int, float) or score not in (0, 1):
+        raise ValueError(f"Task {task.id!r} returned a nonbinary score")
+    return int(score)
 
 
 def criteria_binding(task):
     criteria = getattr(task, "criteria", None)
+    if criteria is not None and not isinstance(criteria, TaskCriteria):
+        raise ValueError("Task.criteria must be a TaskCriteria instance")
     return dict(
         criteria=plain(criteria),
         criteria_ref=ref(criteria) if criteria is not None else None,

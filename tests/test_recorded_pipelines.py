@@ -53,7 +53,14 @@ class RecordingTests(TestCase):
                     return dict(role="assistant", content=call["response"])
 
                 with mock.patch.object(ChatModel, "invoke", invoke):
-                    current = run_pipeline(name, record["case"], *models)
+                    current = run_pipeline(
+                        name,
+                        record["case"],
+                        *models,
+                        artifact=record["post_retrieval"]["decision_record"][
+                            "artifact"
+                        ],
+                    )
                 self.assertTrue(all(not q for q in queues.values()))
                 self.assertEqual(current["checkpoint"], record["checkpoint"])
                 self.assertEqual(current["post_retrieval"]["status"], "completed")

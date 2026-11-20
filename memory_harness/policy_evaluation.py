@@ -16,8 +16,28 @@ from .evaluation import SplitPlan, aggregate, validate_split
 from .policies import AgentProposalPolicy
 from .post_retrieval import PostRetrievalHarness
 from .prompts import DEFAULT_POLICY, PolicyLearner, freeze, resolve_policy, save_new
-from .records import publish_json, ref, restore_decision, usage
+from .records import criteria_binding, plain, publish_json, ref, restore_decision, usage
 from .view import ViewEditor
+
+
+def decision_executor(calls, configured):
+    """Separate scheduled seeds from the identity used to group independent repeats."""
+    config = calls[0].get("config") if calls else None
+    if not config and configured is not None:
+        config = plain(configured)
+    if not isinstance(config, dict) or not config.get("model"):
+        return None, None
+    actual = sorted({c["actual_model"] for c in calls if c.get("actual_model")})
+    identity = {
+        k: config.get(k)
+        for k in ("model", "protocol", "temperature", "max_tokens", "timeout")
+    }
+    identity.update(
+        endpoint_ref=ref(config.get("endpoint")),
+        actual_models=actual,
+        observation="provider_reported" if actual else "configured_only",
+    )
+    return identity, config.get("seed")
 
 
 class PolicyEvaluationHarness:
@@ -54,7 +74,10 @@ class PolicyEvaluationHarness:
             for i in range(len(seeds))
         ]
         rows = []
-        for case in members:
+        tasks = [self.task_factory(case) for case in members]
+        for task in tasks:
+            criteria_binding(task)
+        for case, task in zip(members, tasks, strict=True):
             binding = dict(split=subset, member=case["id"], plan_ref=ref(split))
             original = capture(case)
             if original["case"] != case:
@@ -68,7 +91,6 @@ class PolicyEvaluationHarness:
                 or snapshot.retrieval.query.text != case["question"]
             ):
                 raise ValueError("Captured delivery belongs to a different query")
-            task = self.task_factory(case)
             for i, seed in enumerate(seeds):
                 key = ref([versions, ref(split), case["id"], i])
                 outcomes = []
@@ -89,9 +111,19 @@ class PolicyEvaluationHarness:
                             else None
                         )
                         decision_calls = result["decision_record"]["decision_calls"]
+                        executor, decision_seed = decision_executor(
+                            decision_calls,
+                            getattr(
+                                getattr(getattr(h, "policy", None), "model", None),
+                                "config",
+                                None,
+                            ),
+                        )
                         outcomes.append(
                             dict(
                                 report=result,
+                                executor=executor,
+                                decision_seed=decision_seed,
                                 selected_trace=trace,
                                 score=result["task_feedback"]["scores"][-1]
                                 if trace
@@ -102,7 +134,7 @@ class PolicyEvaluationHarness:
                                 else None,
                                 extra_control_usage=traces[0].get("usage")
                                 if len(traces) == 2
-                                else None,
+                                else usage([]),
                             )
                         )
                     except Exception as err:
@@ -114,11 +146,21 @@ class PolicyEvaluationHarness:
                             )
                         )
                 scores = [o["score"] for o in outcomes]
-                if None in scores:
+                executors = [o.get("executor") for o in outcomes]
+                same_executor = (
+                    executors[0] is not None
+                    and executors[0] == executors[1]
+                    and outcomes[0].get("decision_seed")
+                    == outcomes[1].get("decision_seed")
+                )
+                if None in scores or not same_executor:
                     feedback = dict(
                         status="incomparable",
                         scores=scores,
                         attribution_status="unsupported",
+                        limitations=["Missing or different decision executors/seeds"]
+                        if not same_executor
+                        else ["Unscored task arm"],
                     )
                 else:
                     feedback = compare_runs(
@@ -133,9 +175,19 @@ class PolicyEvaluationHarness:
                         after=after,
                         delta=after - before if None not in (before, after) else None,
                     )
+                    left, right = (
+                        (o.get("extra_control_usage") or {}).get(metric)
+                        for o in outcomes
+                    )
+                    feedback["cost_change"]["extra_control_" + metric] = dict(
+                        before=left,
+                        after=right,
+                        delta=right - left if None not in (left, right) else None,
+                    )
                 rows.append(
                     dict(
                         pair_key=key,
+                        executor=executors[0] if same_executor else None,
                         task_id=case["id"],
                         sequence=case.get("sequence", case["id"]),
                         group=case.get("group", "all"),
@@ -150,18 +202,40 @@ class PolicyEvaluationHarness:
                     )
                 )
         summary = aggregate(rows, expected)
+        control_cost = []
+        for arm, version in enumerate(versions):
+            usage_rows = [r["runs"][arm] for r in rows]
+            totals = {}
+            for metric in ("model_calls", "total_tokens"):
+                observed = [
+                    (item.get("extra_control_usage") or {}).get(metric)
+                    for item in usage_rows
+                ]
+                seen = [v for v in observed if v is not None]
+                totals[metric] = dict(
+                    observed_total=sum(seen) if seen else None,
+                    n_observed=len(seen),
+                    n_planned=len(rows),
+                )
+            control_cost.append(dict(version=version, **totals))
         report = dict(
             status="completed",
             split=subset,
             plan_ref=ref(split),
             versions=versions,
+            executor=summary.get("executor"),
             seeds=seeds,
             failure_rule="unscored; retain every planned pair",
             pairs=rows,
             summary=summary,
+            extra_control_cost=control_cost,
             selection_rule="complete paired accuracy; ties retain the first policy",
         )
-        if subset == "validation" and summary["n_scored"] == summary["n_planned"]:
+        if (
+            subset == "validation"
+            and summary.get("executor")
+            and summary["n_scored"] == summary["n_planned"]
+        ):
             selected = int(summary["accuracy_b"] > summary["accuracy_a"])
             report_ref = save_new(self.repository, report)
             version = ref(policies[selected])
@@ -174,6 +248,7 @@ class PolicyEvaluationHarness:
                     members=[c["id"] for c in members],
                     selected=True,
                     evaluation_ref=report_ref,
+                    executor=summary["executor"],
                 ),
             )
             report.update(
@@ -191,6 +266,7 @@ class PolicyEvaluationHarness:
                         selected=True,
                         role="prespecified control",
                         evaluation_ref=report_ref,
+                        executor=summary["executor"],
                     ),
                 )
                 report["control_frozen_ref"] = freeze(
@@ -219,6 +295,20 @@ def main():
     evaluate.add_argument("--seed", action="append", type=int)
     evaluate.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    try:
+        execute(args, parser)
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        print(
+            json.dumps(
+                {"status": "failed", "action": args.action, "error": str(err)},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
+        raise SystemExit(2) from None
+
+
+def execute(args, parser):
     if args.action == "init":
         print(save_new(args.repository, DEFAULT_POLICY))
         return
@@ -228,7 +318,12 @@ def main():
     if args.action == "revise":
         edits = json.loads(args.edits.read_text())
         reports = [json.loads(path.read_text()) for path in args.feedback]
-        reports = [r.get("post_retrieval", r) for r in reports]
+        if any(not isinstance(r, dict) for r in reports):
+            raise ValueError("Expected a development post_retrieval feedback object")
+        posts = [r.get("post_retrieval", r) for r in reports]
+        if any(not isinstance(p, dict) for p in posts):
+            raise ValueError("Expected a development post_retrieval report")
+        reports = [item for post in posts for item in post.get("reports", [post])]
         learner = PolicyLearner(args.repository, lambda *_: edits)
         print(learner.learn(args.parent, reports, split, cases))
         return

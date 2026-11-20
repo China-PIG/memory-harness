@@ -56,12 +56,18 @@ class RuleProposalPolicy:
         return canonical(self.callback(deepcopy(snapshot)))
 
 
-def parse(raw):
-    if raw.strip().startswith("```json") and raw.strip().endswith("```"):
-        raw = raw.strip()[7:-3]
-    data = json.loads(raw)
+def parse(raw, *, require_rationale=False):
+    data = raw
+    if isinstance(raw, str):
+        raw = raw.strip()
+        if raw.startswith("```json") and raw.endswith("```"):
+            raw = raw[7:-3]
+        data = json.loads(raw)
     if not isinstance(data, dict) or data.get("decision") not in ("NOOP", "operate"):
         raise ValueError("Expected NOOP or operate")
+    if require_rationale or "rationale" in data:
+        if not isinstance(data.get("rationale"), str) or not data["rationale"].strip():
+            raise ValueError("Decision requires a nonempty evidence rationale")
     preserve = data.get("must_preserve")
     if not isinstance(preserve, list) or not all(
         isinstance(s, str) and s for s in preserve

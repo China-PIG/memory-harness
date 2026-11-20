@@ -142,6 +142,8 @@ def aligned_arguments(a, b):
                         tool=x["name"],
                         before_index=left + i,
                         after_index=right + i,
+                        before_sequence=x.get("sequence"),
+                        after_sequence=y.get("sequence"),
                         before=x["arguments"],
                         after=y["arguments"],
                     )
@@ -228,7 +230,7 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
             model_retries=0 if calls else None,
             tool_errors=sum(e["type"] == "tool_error" for e in run["events"]),
             tool_calls=sum(e["type"] == "tool_call" for e in run["events"]),
-            wall_clock_ms=run["wall_clock_ms"],
+            wall_clock_ms=run.get("wall_clock_ms"),
         )
         return m
 
@@ -280,6 +282,16 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
     if primary_costs is None:
         primary_costs = (a.get("criteria") or {}).get(
             "primary_costs", {"total_tokens": 0}
+        )
+    for metric in primary_costs.keys() - costs.keys():
+        costs[metric] = dict(
+            before=None,
+            after=None,
+            delta=None,
+            relative=None,
+            status="unknown",
+            source_refs=feedback["run_refs"],
+            unit="calls" if metric.startswith("tool_calls:") else None,
         )
     efficiency = "not_applicable"
     if scores == [1, 1] and primary_costs:
@@ -347,7 +359,7 @@ def compare_runs(runs, scores, *, normal=False, primary_costs=None):
             != (b.get("answer"), b["business_state"])
             else "unchanged"
         )
-        if complete
+        if complete and all("business_state" in r for r in runs)
         else "unknown",
         trajectory_change="changed"
         if edits

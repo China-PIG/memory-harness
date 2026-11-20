@@ -2,7 +2,7 @@
 
 from collections import Counter, defaultdict
 from copy import deepcopy
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from statistics import mean, stdev
 from tempfile import TemporaryDirectory
@@ -11,8 +11,8 @@ from time import monotonic
 from .agents import ChatModel, HttpAgentClient
 from .checks import compare_runs
 from .context import ContextPipeline
-from .prompts import load
-from .records import ContextPolicy, Query, criteria_binding, ref, usage
+from .prompts import load, save_new
+from .records import ContextPolicy, Query, binary_score, criteria_binding, ref, usage
 from .stages import (
     build_checkpoint,
     lexical_rank,
@@ -30,6 +30,9 @@ class SplitPlan:
     source_version: str
     history_cutoffs: dict | None = None
     shared_keys: tuple = ()
+    initial_store_refs: dict | None = field(
+        default=None, metadata={"omit_if_none": True}
+    )
 
 
 def validate_split(plan, cases):
@@ -110,12 +113,43 @@ def summary(values):
 
 def aggregate(rows, expected_keys):
     keys = [row["pair_key"] for row in rows]
-    if (
-        len(set(keys)) != len(keys)
-        or len(set(expected_keys)) != len(expected_keys)
-        or set(keys) != set(expected_keys)
+    if Counter(keys) != Counter(expected_keys):
+        raise ValueError("Missing or unexpected pair keys")
+    buckets = defaultdict(list)
+    for row in rows:
+        if "executor" in row:
+            buckets[ref(row.get("executor"))].append(row)
+    identified = [
+        group for group in buckets.values() if group[0]["executor"] is not None
+    ]
+    if buckets and (
+        sum(map(len, buckets.values())) != len(rows)
+        or any(
+            row["executor"] is None and row["feedback"]["status"] == "paired"
+            for row in rows
+        )
     ):
-        raise ValueError("Duplicate, missing or unexpected pair keys")
+        raise ValueError("Every scored policy pair must identify its decision executor")
+    if len(identified) > 1:
+        # Separate executions of the same plan share its logical pair keys.
+        # Check uniqueness within each executor before publishing its estimates.
+        groups = {
+            key: aggregate(group, [r["pair_key"] for r in group])
+            for key, group in buckets.items()
+        }
+        return dict(
+            status="mixed_executor",
+            executor=None,
+            by_executor=groups,
+            n_planned=len(rows),
+            n_scored=sum(g["n_scored"] for g in groups.values()),
+            delta_accuracy=None,
+            accuracy_a=None,
+            accuracy_b=None,
+            complete_plan_delta_accuracy=None,
+        )
+    if len(set(keys)) != len(keys):
+        raise ValueError("Duplicate pair keys within the same execution")
     sequences, repeats, groups, costs, process, tasks = (
         defaultdict(list) for _ in range(6)
     )
@@ -173,6 +207,11 @@ def aggregate(rows, expected_keys):
 
     return dict(
         **total,
+        **(
+            {"executor": identified[0][0]["executor"] if identified else None}
+            if buckets
+            else {}
+        ),
         weighting="equal scheduled task pairs; scored pairs only",
         by_task=by_task,
         complete_plan_delta_accuracy=total["delta_accuracy"]
@@ -211,6 +250,7 @@ class SystemRunner:
         self,
         *,
         rank="native",
+        recall="native",
         top_n=5,
         memory_chars=12000,
         initial_state=None,
@@ -245,16 +285,26 @@ class SystemRunner:
             )
             sources[key] = ref(path.read_text())
         if initial_state is not None and not isinstance(initial_state, str):
-            raise ValueError("Expected serialized native checkpoint.store")
+            if (
+                not isinstance(initial_state, dict)
+                or not isinstance(initial_state.get("store"), str)
+                or initial_state.get("store_ref") != ref(initial_state["store"])
+            ):
+                raise ValueError(
+                    "Initial memory snapshot requires native store and matching store_ref"
+                )
         if extraction not in getattr(
             self.factory, "extraction_strategies", ("native",)
         ):
             raise ValueError("Unsupported native extraction strategy")
+        if recall not in getattr(self.factory, "recall_strategies", ("native",)):
+            raise ValueError("Unsupported recall strategy")
         return dict(
             system=self.factory.name,
             memory_model=asdict(self.memory_model),
             task_model=asdict(self.task_model),
             rank=rank,
+            **({"recall": recall} if recall != "native" else {}),
             top_n=top_n,
             memory_chars=memory_chars,
             initial_state=initial_state,
@@ -263,10 +313,39 @@ class SystemRunner:
             sources=sources,
         )
 
+    def capture_initial_state(self, repository, case, *, extraction="native"):
+        """Build a seed store from registered pre-query history in an empty workspace."""
+        version = self.version(extraction=extraction)
+        cutoff = case.get("history_end")
+        if not cutoff or not case.get("history"):
+            raise ValueError("Seed memory needs dated source history")
+        datetime.fromisoformat(cutoff)
+        with TemporaryDirectory() as root:
+            options = {"extraction": extraction} if extraction != "native" else {}
+            system = self.factory(root, memory_client(self.memory_model), **options)
+            system.write(deepcopy(case["history"]))
+            store = system.path.read_text(encoding="utf-8")
+        return dict(
+            store=store,
+            store_ref=ref(store),
+            source_case=case["id"],
+            history_ref=ref(case["history"]),
+            history_cutoff=cutoff,
+            derived_from_version=save_new(repository, version),
+        )
+
     def run(self, version, sequence, keys, seed):
+        tasks = [self.task_factory(case) for case in sequence]
+        criteria = [criteria_binding(task) for task in tasks]
         config = replace(self.task_model, seed=seed)
         agent = HttpAgentClient(ChatModel(config, "task"))
-        memory = memory_client(self.memory_model)
+        recall = version.get("recall", "native")
+        memory = (
+            None
+            if recall in getattr(self.factory, "model_free_strategies", ())
+            else memory_client(self.memory_model)
+        )
+        memory_calls = memory.calls if memory is not None else []
         contexts = ContextPipeline()
         ranker = {
             "native": native_rank,
@@ -274,20 +353,35 @@ class SystemRunner:
             "lexical-v1": lexical_rank,
         }[version["rank"]]
         results = []
+        state = version["initial_state"]
+        provenance = (
+            dict(origin="empty workspace")
+            if state is None
+            else dict(origin="unverified legacy store", store_ref=ref(state))
+            if isinstance(state, str)
+            else {k: v for k, v in state.items() if k != "store"}
+        )
         with TemporaryDirectory() as root:
             options = (
                 {"extraction": version["extraction"]}
                 if version["extraction"] != "native"
                 else {}
             )
+            if recall != "native":
+                options["recall_strategy"] = recall
             system = self.factory(root, memory, **options)
-            if version["initial_state"] is not None:
-                system.path.write_text(version["initial_state"], encoding="utf-8")
+            if state is not None:
+                system.path.write_text(
+                    state if isinstance(state, str) else state["store"],
+                    encoding="utf-8",
+                )
             if system.name != version["system"]:
                 raise ValueError("Frozen version belongs to another system")
-            for case, key in zip(sequence, keys, strict=True):
+            for case, key, task, criterion in zip(
+                sequence, keys, tasks, criteria, strict=True
+            ):
                 query = Query(case["id"], case["question"])
-                offset = len(memory.calls)
+                offset = len(memory_calls)
                 try:
                     started = monotonic()
                     checkpoint = build_checkpoint(
@@ -305,7 +399,6 @@ class SystemRunner:
                         ),
                     )
                     delivery_ms = (monotonic() - started) * 1000
-                    task = self.task_factory(case)
                     session = task.restore()
                     initial_state_ref = ref(session.state)
                     run = agent.run(
@@ -319,9 +412,9 @@ class SystemRunner:
                         task_id=task.id,
                         initial_state_ref=initial_state_ref,
                         expected_payload=ctx.original_observation.prepared.payload,
-                        **criteria_binding(task),
+                        **criterion,
                     )
-                    call_usage = usage(memory.calls[offset:])
+                    call_usage = usage(memory_calls[offset:])
                     results.append(
                         dict(
                             trace=run,
@@ -350,8 +443,9 @@ class SystemRunner:
                             ),
                             checkpoint=checkpoint,
                             version_ref=ref(version),
-                            memory_calls=deepcopy(memory.calls[offset:]),
-                            score=task.score(run)
+                            initial_memory_provenance=provenance,
+                            memory_calls=deepcopy(memory_calls[offset:]),
+                            score=binary_score(task, run)
                             if run["status"] == "completed"
                             else None,
                         )
@@ -360,7 +454,7 @@ class SystemRunner:
                     results.append(
                         dict(
                             error=str(error),
-                            memory_calls=deepcopy(memory.calls[offset:]),
+                            memory_calls=deepcopy(memory_calls[offset:]),
                         )
                     )
                     results.extend(
@@ -400,6 +494,44 @@ class SystemEvaluationHarness:
     def __init__(self, repository, runners):
         self.repository, self.runners = repository, runners
 
+    def _check_initial_memory(self, ver, validation, split, members, targets):
+        state = ver.get("initial_state")
+        if state is None:
+            return {"origin": "empty workspace"}
+        if not isinstance(state, dict) or not split.history_cutoffs:
+            raise ValueError(
+                "Frozen initial memory needs a registered source snapshot and split cutoffs"
+            )
+        source = members.get(state.get("source_case"), {})
+        if (
+            split.members.get(source.get("id")) not in {"dev", "validation"}
+            or validation.get("plan_ref") != ref(split)
+            or ref(state)
+            not in (split.initial_store_refs or {}).get(source.get("id"), [])
+            or state.get("history_ref") != ref(source.get("history"))
+            or state.get("history_cutoff") != source.get("history_end")
+        ):
+            raise ValueError("Initial memory is not bound to registered source history")
+        parent = load(self.repository, state["derived_from_version"])
+        if (
+            parent.get("system") != ver["system"]
+            or parent.get("initial_state") is not None
+        ):
+            raise ValueError("Invalid source system version for initial memory")
+        cutoff = datetime.fromisoformat(state["history_cutoff"])
+        try:
+            future = any(
+                cutoff > datetime.fromisoformat(split.history_cutoffs[c["id"]])
+                for c in targets
+            )
+        except TypeError as error:
+            raise ValueError(
+                "Initial and target history cutoffs need comparable time zones"
+            ) from error
+        if future:
+            raise ValueError("Future initial memory exceeds evaluation history cutoff")
+        return {k: v for k, v in state.items() if k != "store"}
+
     def run(self, versions, cases, split, repeat, *, subset="test"):
         check = validate_split(split, cases)
         if check["status"] != "pass":
@@ -408,9 +540,11 @@ class SystemEvaluationHarness:
             raise ValueError(
                 "Expected two frozen versions and a normal evaluation plan"
             )
-        bindings = []
+        bindings, validations = [], []
         for key in versions:
             frozen = load(self.repository, key)
+            if not frozen.get("frozen") or not frozen.get("validation_ref"):
+                raise ValueError("Expected a frozen system version")
             val = load(self.repository, frozen["validation_ref"])
             if (
                 not frozen.get("frozen")
@@ -420,12 +554,17 @@ class SystemEvaluationHarness:
             ):
                 raise ValueError("Missing version-specific freeze evidence")
             ver = load(self.repository, frozen["version"])
+            if ver.get("system") not in self.runners:
+                raise ValueError(
+                    "Frozen artifact does not identify a registered memory system"
+                )
             runner = self.runners[ver["system"]]
             if ver != runner.version(
                 **{
                     k: ver[k]
                     for k in (
                         "rank",
+                        "recall",
                         "top_n",
                         "memory_chars",
                         "extraction",
@@ -437,6 +576,7 @@ class SystemEvaluationHarness:
             ):
                 raise ValueError("Frozen system configuration or source mismatch")
             bindings.append((ver, runner))
+            validations.append(val)
         if bindings[0][1].task_model != bindings[1][1].task_model:
             raise ValueError("Task model configuration differs across arms")
         groups = defaultdict(list)
@@ -445,6 +585,17 @@ class SystemEvaluationHarness:
                 groups[c.get("sequence", c["id"])].append(c)
         if not groups:
             raise ValueError("Empty evaluation subset")
+        members = {c["id"]: c for c in cases}
+        targets = [case for group in groups.values() for case in group]
+        provenance = [
+            self._check_initial_memory(ver, validation, split, members, targets)
+            for validation, (ver, _) in zip(validations, bindings)
+        ]
+        for _, runner in bindings:
+            if hasattr(runner, "task_factory"):
+                for group in groups.values():
+                    for case in group:
+                        criteria_binding(runner.task_factory(case))
         rows, expected = [], []
         for seq, group in groups.items():
             for i, seed in enumerate(repeat.seeds):
@@ -513,6 +664,7 @@ class SystemEvaluationHarness:
             versions=versions,
             split_check=check,
             repeat_plan=repeat,
+            initial_memory_provenance=provenance,
             pairs=rows,
             summary=aggregate(rows, expected),
         )

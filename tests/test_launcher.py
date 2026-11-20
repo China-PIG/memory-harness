@@ -95,7 +95,7 @@ class LauncherTests(TestCase):
         # topic list. Exercise the real three adapters and fail only the middle one.
         def invoke(model, payload, **kwargs):
             answer = (
-                '{"decision":"NOOP","must_preserve":[]}'
+                '{"decision":"NOOP","rationale":"The memory supplies the gate.","must_preserve":[]}'
                 if model.role == "decision"
                 else "Wrong gate"
             )
