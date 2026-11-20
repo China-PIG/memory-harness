@@ -1,0 +1,19 @@
+[
+  {
+    "stage": "rank",
+    "strategy": "lexical-v1",
+    "observed": false,
+    "when_stages": {"recall": true},
+    "context_status": "fail",
+    "expected_change": true,
+    "basis": "The evidence was present in the candidates and disappeared at top_n. Rank candidates by overlap with the original query."
+  },
+  {
+    "stage": "recall",
+    "strategy": "rerun-native-v1",
+    "observed": true,
+    "context_status": "pass",
+    "expected_change": false,
+    "basis": "Check whether the native reader reproduces the recorded candidates from the same store and query."
+  }
+]

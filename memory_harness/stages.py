@@ -4,6 +4,8 @@ from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
+import re
 
 from .core import MemoryState, Unit
 from .records import Query, RetrievalHit, RetrievalSnapshot, ref
@@ -32,6 +34,19 @@ def native_rank(batch, top_n):
 
 def reverse_rank(batch, top_n):
     return tuple(reversed(batch.units))[:top_n]
+
+
+def lexical_rank(batch, top_n):
+    words = set(re.findall(r"\w+", batch.query.text.casefold()))
+
+    def overlap(unit):
+        return len(
+            words.intersection(
+                re.findall(r"\w+", str(unit.fields.get("Content", "")).casefold())
+            )
+        )
+
+    return tuple(sorted(batch.units, key=overlap, reverse=True)[:top_n])
 
 
 def retrieve_snapshot(batch, ranked, n):
@@ -73,7 +88,7 @@ def build_checkpoint(system, history, query, top_n):
     history_types = getattr(system, "history_types", (str,))
     if (
         not isinstance(history, (list, tuple))
-        or not history
+        or (not history and not system.path.exists())
         or any(
             not isinstance(x, history_types) or (isinstance(x, str) and not x.strip())
             for x in history
@@ -84,7 +99,8 @@ def build_checkpoint(system, history, query, top_n):
         )
     if top_n < 1 or query.filters or query.as_of is not None:
         raise ValueError("This integration supports unfiltered, undated queries")
-    system.write(history)
+    if history:
+        system.write(history)
     store = system.path.read_text()
     batch = CandidateBatch(query, tuple(system.recall(query)), ref(store))
     return Checkpoint(
@@ -210,8 +226,13 @@ class StagePipeline:
                     source = value
                 input_ref = ref(source)
                 key = (stage, strategy, input_ref)
+                started = monotonic()
+                reused = key in cache
+                calls = None
                 if key not in cache:
                     invoke = self.factories[stage, strategy](Path(root))
+                    ledger = getattr(invoke, "calls", None)
+                    offset = len(ledger) if ledger is not None else 0
                     arg = deepcopy(source)
                     if stage == "rank":
                         out = retrieve_snapshot(arg[0], invoke(*arg), arg[1])
@@ -231,6 +252,8 @@ class StagePipeline:
                     ):
                         raise ValueError("Candidate store reference mismatch")
                     cache[key] = deepcopy(out)
+                    if ledger is not None:
+                        calls = len(ledger) - offset
                 value = deepcopy(cache[key])
                 records.append(
                     dict(
@@ -239,6 +262,11 @@ class StagePipeline:
                         input_ref=input_ref,
                         output_ref=ref(value),
                         output=value,
+                        cost=dict(
+                            wall_clock_ms=(monotonic() - started) * 1000,
+                            model_calls=0 if reused else calls,
+                            reused=reused,
+                        ),
                     )
                 )
         return value, records

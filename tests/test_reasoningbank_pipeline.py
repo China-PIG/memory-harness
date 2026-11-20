@@ -80,6 +80,10 @@ class ReasoningBankPipelineTests(TestCase):
             ):
                 main()
             replay = json.loads(offline.read_text())
+            for run in (replay, report):
+                for arm in run["stage_replay"]["arm_reports"].values():
+                    for stage in arm["stage_records"]:
+                        self.assertGreaterEqual(stage["cost"].pop("wall_clock_ms"), 0)
             self.assertEqual(replay["stage_replay"], report["stage_replay"])
             self.assertFalse(any(replay["cost_breakdown"].values()))
 

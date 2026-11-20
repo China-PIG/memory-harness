@@ -10,6 +10,10 @@ from memory_harness.records import ContextSeed
 
 class MemAgent:
     name = "memagent"
+    fused_stages = {
+        "extract": "query-conditioned recurrent recall",
+        "index": "not applicable",
+    }
     upstream_commit = "bdbe698f776d921ac791d1b07c0a7fc65a8bb4bb"
 
     def __init__(self, workspace, chat):

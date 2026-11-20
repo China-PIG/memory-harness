@@ -206,6 +206,17 @@ class MemoChat:
             sum_history = normalize_model_outputs(
                 self._gen_model_output(query, self.llm_max_tokens)
             )
+        elif not self.use_llm_topic_segmentation:
+            sum_history = [
+                {
+                    "start": 1,
+                    "end": len(self.recent_dialogs),
+                    "topic": "conversation window",
+                    "summary": build_summary(
+                        " ".join(self.recent_dialogs), self.summary_chars
+                    ),
+                }
+            ]
         else:
             raise RuntimeError("Topic segmentation requires a chat model")
         if not sum_history:

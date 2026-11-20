@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass
+from time import monotonic
 
 from .checks import aggregate_checks, diagnose, verify
 from .records import ContextObservation, RetrievalSnapshot, ref
@@ -9,6 +10,7 @@ from .stages import (
     CandidateBatch,
     StageCheckpoint,
     native_rank,
+    lexical_rank,
     retrieve_snapshot,
     reverse_rank,
 )
@@ -33,7 +35,36 @@ class StageReplayHarness:
         self.contexts = contexts
         self.pipeline = pipeline
         self.recalls = dict(recall or {})
-        self.rankers = {"native": native_rank, "reverse": reverse_rank, **(rank or {})}
+        self.rankers = {
+            "native": native_rank,
+            "reverse": reverse_rank,
+            "lexical-v1": lexical_rank,
+            **(rank or {}),
+        }
+
+    def run_events(self, events, **plan):
+        """Replay each recorded query with its own seed and policy, preserving event order."""
+        events = list(events)
+        if not events or len({e["event_id"] for e in events}) != len(events):
+            raise ValueError("Expected unique recorded retrieval event IDs")
+        reports = []
+        for event in events:
+            result = self.run(
+                event["checkpoint"],
+                event["seed"],
+                event["policy"],
+                event["original"],
+                **plan,
+            )
+            reports.append(dict(event_id=event["event_id"], replay=result))
+        return dict(
+            status="completed"
+            if all(r["replay"]["status"] == "completed" for r in reports)
+            else "incomplete",
+            events=reports,
+            agent_api_called=False,
+            task_effect="not_evaluated",
+        )
 
     def run(
         self,
@@ -126,6 +157,12 @@ class StageReplayHarness:
                 else:
                     strategies = {p.stage: p.strategy for p in patches}
                     recall = strategies.get("recall")
+                    started = monotonic()
+                    reused = recall in cache
+                    ledger = getattr(
+                        getattr(self.recalls.get(recall), "chat", None), "calls", None
+                    )
+                    offset = len(ledger) if ledger is not None else 0
                     if recall not in cache:
                         batch = self.recalls[recall](deepcopy(checkpoint))
                         if (
@@ -135,7 +172,17 @@ class StageReplayHarness:
                             raise ValueError("Recall changed fixed upstream inputs")
                         cache[recall] = deepcopy(batch)
                     batch = deepcopy(cache[recall])
+                    recall_cost = dict(
+                        wall_clock_ms=(monotonic() - started) * 1000,
+                        reused=reused,
+                        model_calls=0
+                        if reused
+                        else len(ledger) - offset
+                        if ledger is not None
+                        else None,
+                    )
                     rank = strategies.get("rank", "native")
+                    started = monotonic()
                     hits = retrieve_snapshot(
                         batch,
                         self.rankers[rank](deepcopy(batch), checkpoint.top_n),
@@ -148,6 +195,7 @@ class StageReplayHarness:
                             output_ref=ref(batch),
                             strategy=recall or "recorded native",
                             output=batch,
+                            cost=recall_cost,
                         ),
                         dict(
                             stage="rank",
@@ -155,13 +203,20 @@ class StageReplayHarness:
                             output_ref=ref(hits),
                             strategy=rank,
                             output=hits,
+                            cost=dict(
+                                wall_clock_ms=(monotonic() - started) * 1000,
+                                reused=False,
+                                model_calls=0
+                                if rank in ("native", "reverse", "lexical-v1")
+                                else None,
+                            ),
                         ),
                     ]
                 ctx = self.contexts.prepare_retrieval(hits, seed, policy)
                 report["arm_reports"][arm] = dict(
                     trace_id=ref([report["checkpoint_ref"], arm]),
                     query_id=checkpoint.query.id,
-                    task_id=checkpoint.query.id,
+                    task_id=None,
                     retrieval_event_id=ref(hits),
                     checkpoint_ref=report["checkpoint_ref"],
                     system_ref=checkpoint.system,
@@ -225,6 +280,8 @@ class StageReplayHarness:
                     )
                 )
             checks = verify(after, expectations, before)
+            before_fields = {u.id: u.fields for u in before.visible.U}
+            after_fields = {u.id: u.fields for u in after.visible.U}
             feedback = dict(
                 comparison_id=f"{a}/{b}",
                 trace_refs=[x["trace_id"], y["trace_id"]],
@@ -236,6 +293,42 @@ class StageReplayHarness:
                 diagnosis=diagnose(x["stage_records"], before, expectations),
                 baseline_checks=verify(before, expectations, before),
                 task_effect="not_evaluated",
+                unexpected_changes=dict(
+                    added_visible_units=sorted(
+                        after_fields.keys() - before_fields.keys()
+                    ),
+                    removed_visible_units=sorted(
+                        before_fields.keys() - after_fields.keys()
+                    ),
+                    lost_fields={
+                        key: sorted(set(fields) - set(after_fields.get(key, {})))
+                        for key, fields in before_fields.items()
+                        if set(fields) - set(after_fields.get(key, {}))
+                    },
+                    changed_fields=[
+                        dict(
+                            unit=key,
+                            field=field,
+                            before_ref=ref(value),
+                            after_ref=ref(after_fields[key][field]),
+                        )
+                        for key, fields in before_fields.items()
+                        for field, value in fields.items()
+                        if field in after_fields.get(key, {})
+                        and after_fields[key][field] != value
+                    ],
+                ),
+                limitations=[
+                    "Visibility changes require interpretation against the declared expectations.",
+                    "Replay costs measure this execution including cache reuse.",
+                ]
+                + (
+                    [
+                        "A combined patch does not identify individual stage contributions."
+                    ]
+                    if max(len(arms[a]), len(arms[b])) > 1
+                    else []
+                ),
                 removed_visible_units=sorted(
                     {u.id for u in before.visible.U} - {u.id for u in after.visible.U}
                 ),

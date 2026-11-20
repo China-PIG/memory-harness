@@ -10,9 +10,17 @@ from .runtime import MemoChat, PROMPTS
 
 class MemoChatSystem:
     name = "memochat"
+    fused_stages = {
+        "extract": "topic extraction during write",
+        "organize": "topic storage during write",
+        "index": "not applicable",
+    }
+    extraction_strategies = ("native", "window-v1")
     upstream_commit = "bdbe698f776d921ac791d1b07c0a7fc65a8bb4bb"
 
-    def __init__(self, workspace, chat):
+    def __init__(self, workspace, chat, *, extraction="native"):
+        if extraction not in self.extraction_strategies:
+            raise ValueError("Unknown MemoChat extraction strategy")
         self.path = Path(workspace) / "memo.json"
         self.runtime = MemoChat(
             state_path=str(self.path),
@@ -27,10 +35,12 @@ class MemoChatSystem:
             recent_top_k=2,
             dialogs_per_topic=4,
             llm_max_tokens=768,
-            use_llm_topic_segmentation=True,
+            use_llm_topic_segmentation=extraction == "native",
         )
 
     def write(self, chunks):
+        if self.path.exists():
+            self.runtime.load()
         for chunk in chunks:
             self.runtime.add_chunk(chunk)
         self.runtime.save()

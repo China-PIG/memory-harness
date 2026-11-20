@@ -11,6 +11,10 @@ from .retrieval import read_bank, retrieve, validate_bank
 
 class ReasoningBankSystem:
     name = "reasoningbank"
+    fused_stages = {
+        "extract": "import pre-existing items",
+        "index": "vector cache built during recall",
+    }
     upstream_commit = "ed80611788292ea739f1effd31f16c53823b8a0d"
     history_types = (str, dict)
 
