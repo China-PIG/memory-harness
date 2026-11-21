@@ -15,7 +15,7 @@ from .context import ContextPipeline
 from .evaluation import SplitPlan, aggregate, validate_split
 from .policies import AgentProposalPolicy
 from .post_retrieval import PostRetrievalHarness
-from .prompts import DEFAULT_POLICY, PolicyLearner, freeze, resolve_policy, save_new
+from .prompts import POLICY_PRESETS, PolicyLearner, freeze, resolve_policy, save_new
 from .records import criteria_binding, plain, publish_json, ref, restore_decision, usage
 from .view import ViewEditor
 
@@ -279,6 +279,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     init = sub.add_parser("init")
+    init.add_argument(
+        "--preset", choices=POLICY_PRESETS, default="P1",
+        help="Initial decision policy (default: P1)",
+    )
     revise = sub.add_parser("revise")
     evaluate = sub.add_parser("evaluate")
     for command in (init, revise, evaluate):
@@ -310,7 +314,7 @@ def main():
 
 def execute(args, parser):
     if args.action == "init":
-        print(save_new(args.repository, DEFAULT_POLICY))
+        print(save_new(args.repository, POLICY_PRESETS[args.preset]))
         return
     manifest = json.loads(args.manifest.read_text())
     split = SplitPlan(**manifest["plan"])

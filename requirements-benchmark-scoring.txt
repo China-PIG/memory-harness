@@ -1,0 +1,12 @@
+# The pinned LoCoMo QA module imports bert-score even for its default F1.
+bert-score==0.3.13
+nltk==3.9.1
+numpy==1.26.4
+regex==2024.11.6
+transformers==4.48.3
+tokenizers==0.21.4
+torch==2.8.0
+# LongMemEval's original script runs with the OpenAI v1 client and httpx 0.28.
+openai==1.109.1
+backoff==2.2.1
+tqdm==4.66.4

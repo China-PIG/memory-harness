@@ -1,0 +1,74 @@
+{
+  "reasoningbank": {
+    "settings": {
+      "rank": "prefix-and-passages-v1"
+    },
+    "basis": "Original top session prefix retained, with query-relevant passages in the other four slots. Both development seeds restored 20/100 and preserved abstention on the prior regression.",
+    "development": {
+      "id": "099778bb",
+      "split": "dev",
+      "benchmark": "longmemeval",
+      "system": "reasoningbank",
+      "observation": "On 099778bb, both development seeds retained the numerator 20 and denominator 100. On 6aeb4375_abs both retained the correct abstention. These questions were used to design the revision.",
+      "original_evidence_ref": "15fb5526beb05511a1a94dc689fa3d5f31d2c307a0f4b45357f6e02bf601733e",
+      "qwen_scored_pairs": [
+        {
+          "id": "099778bb",
+          "seed": 42,
+          "baseline": 0.0,
+          "previous": 0.0,
+          "score": 1.0
+        },
+        {
+          "id": "099778bb",
+          "seed": 43,
+          "baseline": 0.0,
+          "previous": 0.0,
+          "score": 1.0
+        },
+        {
+          "id": "6aeb4375_abs",
+          "seed": 42,
+          "baseline": 1.0,
+          "previous": 0.0,
+          "score": 1.0
+        },
+        {
+          "id": "6aeb4375_abs",
+          "seed": 43,
+          "baseline": 1.0,
+          "previous": 0.0,
+          "score": 1.0
+        }
+      ]
+    }
+  },
+  "memagent": {
+    "settings": {
+      "recall": "selective-recurrent-v1"
+    },
+    "basis": "Same full 46-session development store and native recurrent prompt; query-conditioned BM25 selects 12 complete sessions in chronological order. The real native-prompt candidate abstained. Unrelated detail accumulation and max-token clipping persisted. Validate whether fewer destructive rewrites improve held-out QA; development retention and runtime do not establish accuracy uplift.",
+    "development": {
+      "id": "6aeb4375_abs",
+      "split": "dev",
+      "benchmark": "longmemeval",
+      "system": "memagent",
+      "observation": "On 6aeb4375_abs the development candidate retained 12 of 46 sessions and answered that the count was unknown. Native execution produced no paired answer. Eight of its 12 candidate updates hit the output limit.",
+      "original_evidence_ref": "6ce13823a306b69ebcee81178a774b7d08afb46c7f9a5e99198ece60e378e187"
+    }
+  },
+  "memochat": {
+    "settings": {
+      "extraction": "window-v1"
+    },
+    "basis": "In the development capture the native LLM counted inner dialogue lines as topic ranges and returned JSON preceded by prose. Native parsing failed twice before any task input was available. Window-based extraction deterministically retains the original ordered dialogue blocks; test whether the resulting summaries and retrieval actually improve final answers.",
+    "development": {
+      "id": "6aeb4375_abs",
+      "split": "dev",
+      "benchmark": "longmemeval",
+      "system": "memochat",
+      "observation": "On 6aeb4375_abs the native topic segment parser failed on both attempts. Window extraction preserves the dialogue blocks so retrieval and answering can finish.",
+      "original_evidence_ref": "c48e09f76653ff4fa39b20febec504a958b6be96b7a396992198292dada89a3e"
+    }
+  }
+}

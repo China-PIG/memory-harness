@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "benchmarks": {
+    "development": "longmemeval",
+    "validation": "longmemeval",
+    "held_out": [
+      "longmemeval",
+      "locomo"
+    ]
+  },
+  "systems": [
+    "reasoningbank",
+    "memagent",
+    "memochat"
+  ],
+  "seeds": [
+    42,
+    43
+  ],
+  "decision": {
+    "model": "deepseek-v4.1-flash",
+    "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 2048,
+    "timeout": 120
+  },
+  "task": {
+    "model": "qwen3.5:4b-q4_K_M-memory32k",
+    "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+    "protocol": "ollama",
+    "temperature": 0,
+    "max_tokens": 768,
+    "timeout": 180
+  },
+  "memory_chat": {
+    "model": "qwen3.5:4b-q4_K_M-memory32k",
+    "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+    "protocol": "ollama",
+    "temperature": 0,
+    "max_tokens": 768,
+    "timeout": 180
+  },
+  "memory_embedding": {
+    "model": "bge-m3",
+    "endpoint": "https://api.modelarts-maas.com/v1/embeddings",
+    "dimensions": 1024,
+    "timeout": 120
+  },
+  "baseline": {
+    "rank": "native",
+    "recall": "native",
+    "extraction": "native",
+    "top_n": 5,
+    "memory_chars": 12000,
+    "context_strategy": "plain-fields-v1"
+  },
+  "development": {
+    "policies": [
+      "P0",
+      "P1"
+    ],
+    "discovery_per_category": 2,
+    "order": "sort by SHA256 of case ID within category, round robin across sorted categories",
+    "additional_development": "Any remaining dev groups may be examined and logged before registering candidates. Validation and test are excluded."
+  },
+  "task_calls": 1,
+  "max_attempts": 2,
+  "retry": "One additional attempt after a transport or service failure with the same input, model and seed. Preserve both traces. Invalid proposals are recorded as such. Do not rerun to improve an answer.",
+  "scoring": {
+    "longmemeval": "official QA gpt-4o-2024-08-06, one decision per distinct identical official judge input; per-item binary correctness",
+    "locomo": "official category-specific eval_question_answering with its published rounding; report micro by question, macro by conversation, category and paired deltas"
+  },
+  "selection": "Finish the scheduled validation tasks/seeds for each candidate. Compare mean paired official score delta versus native; a candidate needs nonnegative delta on each seed, a strictly positive average delta and complete comparable coverage to qualify. Prefer smaller change count then version fingerprint on ties. If none qualify, retain native and explicitly identify the identity control.",
+  "coverage": "Report full denominator, attempted, completed, errors, pending official scores and paired coverage. Primary paired changes use comparable pairs. Incomplete evidence cannot establish improvement. Also report an all-task zero-for-failure sensitivity when interpretation is possible.",
+  "freeze": "Freeze once after validation, before the first held-out call. Both arms independently run the normal system with no proposal agent, on the same question and seed. Repeats restore each independent initial store.",
+  "cost": "Report provider token counts, calls, retries and elapsed time. Record billing as unavailable if the provider supplies no price or invoice.",
+  "qwen_digest": "4852032ff134f5feb6c079a554f18b0aa3808f498d88b70c8236579fc0ca6516",
+  "development_judge": {
+    "model": "qwen3.5:4b-q4_K_M-memory32k",
+    "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+    "protocol": "ollama",
+    "temperature": 0,
+    "max_tokens": 10,
+    "timeout": 120,
+    "seed": 0
+  },
+  "validation_judge": "fixed Qwen on the original LongMemEval per-type judge prompt. Record as Qwen judge. Preserve separate gpt-4o official results and do not pool."
+}

@@ -98,6 +98,28 @@ flowchart TD
 
 例如，同一博物馆用例的历史报告中，MemAgent 和 MemoChat 都选择了 `NOOP` 并得到 `[1]`。ReasoningBank 的回答包含正确门名和额外解释，精确匹配得到 `[0]`。另一次删除餐饮记忆的配对实验中，两个分支都得到 0 分。运行状态、证据是否可见、任务是否得分，可以在这几份报告中分别核对。[真实运行与报告索引](runs/README.md)
 
+## LongMemEval 与 LoCoMo
+
+真实 benchmark 实验在开发集上用同一快照比较 P0/P1，然后将候选改动固化进原生系统。验证集选定版本后，A/B 各自正常检索与作答，正式测试关闭记忆操作提议。LongMemEval 分开记录官方 GPT-4o 和使用原版题型提示的本地 Qwen 两种评审结果，LoCoMo 保留原作者的题型评分和部分得分。[运行命令与结果目录](assets/benchmark-experiment-runbook.md) · [实验配置](assets/benchmark-experiment.json)
+
+### 复现实验
+
+两个入口都从已发布的开发候选开始，重新执行验证、冻结和正式评测。默认参加验证的系统为 ReasoningBank、MemoChat 和 MemAgent。模型端点、任务与评审模型见配置文件。首次运行需要 Python 3.11 或 3.12、Git、模型服务和联网下载数据的权限。使用自己的 Ollama 时，在实验配置的副本中填写可访问的端点，通过 `--config` 传入；保留登记的模型和摘要可复用原来的模型设置。华为云 BGE 使用 `MAAS_API_KEY`，LongMemEval 的官方 GPT 评分另需 `OPENAI_API_KEY`。[开发候选与证据摘要](assets/benchmark-candidates.json) · [Memory Operation Agent 的 P1 提示词](memory_harness/memory_operation_agent_p1.md)
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e . -r requirements-benchmark-scoring.txt
+```
+
+| 入口 | 正式测试范围 | 默认结果目录 |
+| --- | --- | --- |
+| `./run-benchmark-small.sh` | 首个通过验证且实际发生改动的系统。LongMemEval 40 题、LoCoMo 60 题，每题两个种子，共 200 个 A/B 配对。 | `runs/local/reproduce-small/sampled-40-60/reports/` |
+| `./run-benchmark-full.sh` | 逐系统运行 LongMemEval 全部 139 道留出题、LoCoMo 全部 1,986 题。保留冻结为原生版本的系统，并标为原生重复对照。 | `runs/local/reproduce-full/reports/` |
+
+两个脚本均支持 `--prepare-only`，用于只准备数据、核对题单和登记候选；支持 `--system reasoningbank` 等参数单独运行一个系统。重复执行同一命令可在原目录续跑。小样本使用固定题号，所有候选均未通过验证时，报告记录正式题尚未调度。[100 道题的固定清单](assets/benchmark-formal-panel-40-60.json)
+
+**已观察到的开发结果。** 在 LongMemEval 占比题 `099778bb` 上，Qwen 在种子 42 和 43 的评分均为原生 0、首版候选 0、修订候选 1。在餐厅数量题 `6aeb4375_abs` 上，两次评分均为原生 1、首版 0、修订版 1。这两道题参与了修订版设计。100 道正式题的总体收益仍待验证。[逐题开发分数](assets/benchmark-candidates.json)
+
 ## 代码与验证
 
 | 位置 | 用途 |

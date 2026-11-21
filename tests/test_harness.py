@@ -1,12 +1,16 @@
 from copy import deepcopy
+from importlib.resources import files
+import json
+import re
 from unittest import TestCase, mock
 
 from memory_harness.agents import HttpAgentClient, ModelConfig
 from memory_harness.checks import compare_runs, verify
 from memory_harness.context import ContextPipeline
 from memory_harness.core import Attribute as A, MemoryState, Operation, Unit
-from memory_harness.policies import RuleProposalPolicy
+from memory_harness.policies import AgentProposalPolicy, RuleProposalPolicy
 from memory_harness.post_retrieval import PostRetrievalHarness, run_repeats
+from memory_harness.prompts import POLICY_PRESETS
 from memory_harness.records import ContextPolicy, ContextSeed, Query, TaskCriteria, ref
 from memory_harness.stage_replay import StagePatch, StageReplayHarness
 from memory_harness.stages import (
@@ -118,6 +122,36 @@ UPDATE = dict(
 
 
 class ContextAndViewTests(TestCase):
+    def test_default_decision_request_carries_complete_p1_and_can_replay_p0(self):
+        model = mock.Mock()
+        AgentProposalPolicy(model).decide(SNAP)
+        default_request = model.complete.call_args.args[0]
+        prompt = (
+            files("memory_harness")
+            .joinpath("memory_operation_agent_p1.md")
+            .read_text(encoding="utf-8")
+        )
+        self.assertEqual(default_request[0]["role"], "system")
+        self.assertTrue(default_request[0]["content"].startswith(prompt + "\n"))
+        self.assertEqual(re.findall(r"^(\d+)\. \*\*", prompt, re.M), list("1234567"))
+        self.assertIn("7. **项目假设", prompt)
+        self.assertEqual(
+            set(json.loads(default_request[1]["content"])),
+            {"query", "delivered", "original_hits", "budget"},
+        )
+
+        original = POLICY_PRESETS["P0"]
+        self.assertEqual(
+            ref(original),
+            "6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87",
+        )
+        AgentProposalPolicy(model, original).decide(SNAP)
+        old_request = model.complete.call_args.args[0]
+        self.assertTrue(
+            old_request[0]["content"].startswith(original["sections"]["decision"] + "\n")
+        )
+        self.assertEqual(old_request[1], default_request[1])
+
     def test_budget_visible_and_duplicate_hits(self):
         state = retrieve_snapshot(BATCH, (UNIT, UNIT), 2)
         snap = CTX.capture(state, SEED, ContextPolicy(memory_chars=4))

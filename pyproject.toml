@@ -13,3 +13,6 @@ sqlite = ["langgraph-checkpoint-sqlite==3.1.1"]
 
 [tool.setuptools.packages.find]
 include = ["memory_harness*", "memory_system*"]
+
+[tool.setuptools.package-data]
+memory_harness = ["memory_operation_agent_p1.md"]
