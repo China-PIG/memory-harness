@@ -2,6 +2,16 @@
 
 Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 
+## Harness 怎样帮模型答对一道题
+
+**从「正在写一篇」找到「已经写完七篇」。** 用户问自己写过几篇短篇小说。ReasoningBank 已经检索到第 31 段会话，交给 Qwen 的文字却只提到一篇正在写的作品，于是它回答「1 篇」。Memory Operation Agent 从这次检索命中里找出用户说过的「已经写完 7 篇」，把这句话和来源放回输入。换用两个随机种子，Qwen 都从 **1 篇**改答 **7 篇**，还能指出依据来自哪次对话。（LongMemEval 开发题 `a1eacc2a`）
+
+**在同样的 12,000 字符里，看清四家店的消费。** 用户问上个月在哪家杂货店花钱最多。检索前五名已经包含四段相关会话，第一段长对话却占满了交给模型的篇幅。Qwen 看见 Trader Joe’s 的 80 美元，就选了它。根据 Harness 轨迹，开发者保留原检索顺序和字符预算，给各段会话都留出呈现相关原文的空间。关闭 Harness 后，系统独立作答，两次都列出了四家店的金额，正确选出 **Thrive Market 的 150 美元**。这次诊断带来的改进，可以直接用在记忆系统自己的回答流程里。（`gpt4_2ba83207`）
+
+**既算对 20%，也知道什么时候该说「不知道」。** 在领导岗位占比题上，原生系统交付了总数 100，第一版改动找回了女性岗位数 20，却丢了分母。Harness 的逐段对照指出了丢失的位置。修订版保留首条命中的开头，再从其余会话选取相关原文。关闭 Harness 独立作答后，两个种子都算出 **20 ÷ 100 = 20%**。在另一道餐厅计数题中，第一版把记录里查不到的数量推断成「零家」。同一次修订在两个种子上都恢复了原生系统给出的正确回答「信息不足」。（`099778bb`、`6aeb4375_abs`）[两道题的逐种子评分](assets/benchmark-candidates.json)
+
+这些例子来自 LongMemEval 开发集，使用同一任务模型 Qwen 和预先登记的种子 42、43。它们展示了同一道题上可以复现的改善。新题上的平均收益仍待 LongMemEval 40 题与 LoCoMo 60 题的正式对照检验。[固定题单](assets/benchmark-formal-panel-40-60.json) · [复现实验](#复现实验)
+
 ## 启动实验
 
 在仓库根目录运行以下命令。需要 Bash 和 Python 3.11 或更高版本。启动脚本优先使用 `.venv/bin/python`，其次使用 `PATH` 中的 `python3`。
@@ -100,7 +110,7 @@ flowchart TD
 
 ## LongMemEval 与 LoCoMo
 
-真实 benchmark 实验在开发集上用同一快照比较 P0/P1，然后将候选改动固化进原生系统。验证集选定版本后，A/B 各自正常检索与作答，正式测试关闭记忆操作提议。LongMemEval 分开记录官方 GPT-4o 和使用原版题型提示的本地 Qwen 两种评审结果，LoCoMo 保留原作者的题型评分和部分得分。[运行命令与结果目录](assets/benchmark-experiment-runbook.md) · [实验配置](assets/benchmark-experiment.json)
+真实 benchmark 实验在开发集上用同一快照比较 P0/P1，然后将候选改动固化进原生系统。验证集选定版本后，A/B 各自正常检索与作答，正式测试关闭记忆操作提议。LongMemEval 分开记录官方 GPT-4o 和使用原版题型提示的本地 Qwen 两种评审结果，LoCoMo 保留原作者的题型评分和部分得分。[运行命令与结果目录](assets/benchmark-experiment-runbook.md) · [完整实验提示词](assets/benchmark-experiment-runbook.md#完整实验提示词) · [实验配置](assets/benchmark-experiment.json)
 
 ### 复现实验
 
@@ -118,8 +128,6 @@ python3.12 -m venv .venv
 
 两个脚本均支持 `--prepare-only`，用于只准备数据、核对题单和登记候选；支持 `--system reasoningbank` 等参数单独运行一个系统。重复执行同一命令可在原目录续跑。小样本使用固定题号，所有候选均未通过验证时，报告记录正式题尚未调度。[100 道题的固定清单](assets/benchmark-formal-panel-40-60.json)
 
-**已观察到的开发结果。** 在 LongMemEval 占比题 `099778bb` 上，Qwen 在种子 42 和 43 的评分均为原生 0、首版候选 0、修订候选 1。在餐厅数量题 `6aeb4375_abs` 上，两次评分均为原生 1、首版 0、修订版 1。这两道题参与了修订版设计。100 道正式题的总体收益仍待验证。[逐题开发分数](assets/benchmark-candidates.json)
-
 ## 代码与验证
 
 | 位置 | 用途 |
@@ -128,7 +136,7 @@ python3.12 -m venv .venv
 | [pipeline.py](memory_harness/pipeline.py) · [memory_system/](memory_system/) | 共享实验编排、内置 QA 和三套记忆系统实现。 |
 | [stage_replay.py](memory_harness/stage_replay.py) · [post_retrieval.py](memory_harness/post_retrieval.py) | 记忆阶段重放、交付核验、操作干预和配对任务执行。 |
 | [evaluation.py](memory_harness/evaluation.py) · [policy_evaluation.py](memory_harness/policy_evaluation.py) | 冻结系统评估、操作策略比较和重复统计。 |
-| [框架设计](assets/memory-harness-framework.md) · [代码设计](assets/memory-harness-code-framework.md) · [SQLite 实验](assets/sqlite-experiment.md) | 设计依据、接口约定及 SQLite 实验说明。 |
+| [框架设计](assets/memory-harness-framework.md) · [代码设计](assets/memory-harness-code-framework.md) · [SQLite 实验](assets/experiment-guide.md#sqlite-存储适配器与数据集实验) | 设计依据、接口约定及 SQLite 实验说明。 |
 
 查看完整启动参数可运行 `./run.sh --help`。运行含 SQLite 用例的完整测试可使用以下命令。
 
