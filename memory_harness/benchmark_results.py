@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 from .benchmark_analysis import summarize_paired, write_paired_report
 from .benchmark_costs import judge_costs, native_usage
 from .benchmark_data import iter_gold
-from .benchmark_judging import judge_answer
+from .benchmark_judging import TRACKS, judge_answer, rubric_config
 from . import benchmark_formal_panel as panel
 from .benchmark_native import bind, read_json
 from .records import ref
@@ -60,7 +60,8 @@ def score_phase(root, split, names, track, *, cached_only=False, prime=False):
             raise ValueError("LoCoMo uses its official local evaluator")
         actual_track = "official_locomo"
     else:
-        actual_track = "qwen_ollama" if track == "qwen" else "official_openai"
+        actual_track = TRACKS[track]
+    judge_config = rubric_config(cfg, track) if benchmark == "longmemeval" else None
     systems = names or cfg["systems"]
     if set(systems) - set(cfg["systems"]):
         raise ValueError("Unknown system")
@@ -194,12 +195,7 @@ def score_phase(root, split, names, track, *, cached_only=False, prime=False):
                             refs[qid],
                             benchmark,
                             answer,
-                            judge_config={
-                                **cfg["development_judge"],
-                                "model_digest": cfg["qwen_digest"],
-                            }
-                            if track == "qwen"
-                            else None,
+                            judge_config=judge_config,
                             upstream=root / "upstream",
                             **({"cached_only": True} if cached_only or missing_key else {}),
                         )
@@ -272,11 +268,12 @@ def validation_report(root, system, destination):
     if frozen["plan_ref"] != ref(plan):
         raise ValueError("Unrelated validation freeze")
     export_runtime(root / "frozen/runtime" / (system + ".json"), frozen, plan["config"])
+    track = TRACKS[plan["config"].get("validation_track", "qwen")]
     panels = {}
     for name, check in frozen["checks"].items():
         digest = check["scores_ref"]
         snapshot = root / "validation" / system / "score-snapshots" / (digest + ".json")
-        file = root / "scores/qwen_ollama/validation/longmemeval" / system / (name + ".json")
+        file = root / "scores" / track / "validation/longmemeval" / system / (name + ".json")
         rows = read_json(snapshot if snapshot.exists() else file)
         if ref(rows) != digest:
             raise ValueError("Cannot reconstruct the actual scores used for selection")
@@ -285,7 +282,7 @@ def validation_report(root, system, destination):
                              category=manifest["members"]["longmemeval"][row["id"]]["category"],
                              arm="A" if name == "A" else "B") for row in rows]
     result = {"system": system, "frozen": frozen, "candidates": {}}
-    lines = [f"# {system} 验证集候选对照", "", f"冻结选择为 `{frozen['selected']}`。评分采用登记的 Qwen 盲评。",
+    lines = [f"# {system} 验证集候选对照", "", f"冻结选择为 `{frozen['selected']}`。评分轨道为 `{track}`。",
              "", "|候选|完整配对 / 计划|原生正确|候选正确|错变对|对变错|都对|都错|完整配对净变化|执行失败按零分的净变化|",
              "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     seed_rows = []
@@ -356,7 +353,7 @@ def formal_report(root, track):
             name = (
                 "official_locomo"
                 if bench == "locomo"
-                else ("qwen_ollama" if track == "qwen" else "official_openai")
+                else TRACKS[track]
             )
             for arm in ("A", "B"):
                 for qid in member_ids(plan, manifest, bench, split, scope=scope):

@@ -1,0 +1,180 @@
+{
+  "config": {
+    "version": 1,
+    "benchmarks": {
+      "development": "longmemeval",
+      "validation": "longmemeval",
+      "held_out": [
+        "longmemeval",
+        "locomo"
+      ]
+    },
+    "systems": [
+      "reasoningbank"
+    ],
+    "seeds": [
+      42,
+      43
+    ],
+    "decision": {
+      "model": "deepseek-v4.1-flash",
+      "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+      "protocol": "openai",
+      "temperature": 0,
+      "max_tokens": 2048,
+      "timeout": 120
+    },
+    "task": {
+      "model": "glm-5.3",
+      "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+      "protocol": "openai",
+      "temperature": 0,
+      "max_tokens": 768,
+      "timeout": 90
+    },
+    "memory_chat": {
+      "model": "qwen3.5:4b-q4_K_M-memory32k",
+      "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+      "protocol": "ollama",
+      "temperature": 0,
+      "max_tokens": 768,
+      "timeout": 180
+    },
+    "memory_embedding": {
+      "model": "bge-m3",
+      "endpoint": "https://api.modelarts-maas.com/v1/embeddings",
+      "dimensions": 1024,
+      "timeout": 120
+    },
+    "baseline": {
+      "rank": "native",
+      "recall": "native",
+      "extraction": "native",
+      "top_n": 5,
+      "memory_chars": 12000,
+      "context_strategy": "plain-fields-v1"
+    },
+    "development": {
+      "policies": [
+        "P0",
+        "P1"
+      ],
+      "discovery_per_category": 2,
+      "order": "sort by SHA256 of case ID within category, round robin across sorted categories",
+      "additional_development": "Any remaining dev groups may be examined and logged before registering candidates. Validation and test are excluded."
+    },
+    "task_calls": 1,
+    "max_attempts": 2,
+    "retry": "One additional attempt after a transport or service failure with the same input, model and seed. Preserve both traces. Invalid proposals are recorded as such. Do not rerun to improve an answer.",
+    "scoring": {
+      "longmemeval": "official QA gpt-4o-2024-08-06, one decision per distinct identical official judge input; per-item binary correctness",
+      "locomo": "official category-specific eval_question_answering with its published rounding; report micro by question, macro by conversation, category and paired deltas"
+    },
+    "selection": "Finish the scheduled validation tasks/seeds for each candidate. Compare mean paired official score delta versus native; a candidate needs nonnegative delta on each seed, a strictly positive average delta and complete comparable coverage to qualify. Prefer smaller change count then version fingerprint on ties. If none qualify, retain native and explicitly identify the identity control.",
+    "coverage": "Report full denominator, attempted, completed, errors, pending official scores and paired coverage. Primary paired changes use comparable pairs. Incomplete evidence cannot establish improvement. Also report an all-task zero-for-failure sensitivity when interpretation is possible.",
+    "freeze": "Freeze once after validation, before the first held-out call. Both arms independently run the normal system with no proposal agent, on the same question and seed. Repeats restore each independent initial store.",
+    "cost": "Report provider token counts, calls, retries and elapsed time. Record billing as unavailable if the provider supplies no price or invoice.",
+    "qwen_digest": "4852032ff134f5feb6c079a554f18b0aa3808f498d88b70c8236579fc0ca6516",
+    "development_judge": {
+      "model": "qwen3.5:4b-q4_K_M-memory32k",
+      "endpoint": "https://node.tail3c6c36.ts.net/api/chat",
+      "protocol": "ollama",
+      "temperature": 0,
+      "max_tokens": 10,
+      "timeout": 120,
+      "seed": 0
+    },
+    "validation_judge": "Fixed, blind Huawei MaaS DeepSeek judge, using the original LongMemEval per-type rubric. Separate experimental track.",
+    "maas_judge": {
+      "model": "deepseek-v4.1-flash",
+      "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+      "protocol": "openai",
+      "temperature": 0,
+      "max_tokens": 768,
+      "timeout": 60,
+      "seed": 0
+    },
+    "validation_track": "maas"
+  },
+  "data_manifest_ref": "d80b5093df464271015953dd1977d4b15179e36d57eacffcdfcaa46df38616ed",
+  "development_ids": [
+    "6aeb4375_abs",
+    "gpt4_2ba83207",
+    "7161e7e2",
+    "195a1a1b",
+    "001be529",
+    "gpt4_68e94288",
+    "a1eacc2a",
+    "099778bb",
+    "1568498a",
+    "38146c39",
+    "4100d0a0",
+    "08f4fc43"
+  ],
+  "sources": {
+    "locomo": {
+      "dataset": "LoCoMo10",
+      "filename": "locomo10.json",
+      "revision": "3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376",
+      "sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+      "size": 2805274,
+      "upstream": "https://github.com/snap-research/locomo",
+      "url": "https://raw.githubusercontent.com/snap-research/locomo/3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376/data/locomo10.json"
+    },
+    "longmemeval": {
+      "dataset": "LongMemEval-S cleaned",
+      "filename": "longmemeval_s_cleaned.json",
+      "revision": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
+      "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+      "size": 277383467,
+      "upstream": "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned",
+      "url": "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/98d7416c24c778c2fee6e6f3006e7a073259d48f/longmemeval_s_cleaned.json"
+    }
+  },
+  "members_ref": "cb7ac39801143231810087386556514058084bc43cba4d8d69afb5f767bd6290",
+  "initial_policy_refs": {
+    "P0": "6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87",
+    "P1": "5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d"
+  },
+  "baseline_versions": {
+    "reasoningbank": {
+      "system": "reasoningbank",
+      "memory_model": {
+        "model": "bge-m3",
+        "endpoint": "https://api.modelarts-maas.com/v1/embeddings",
+        "dimensions": 1024,
+        "timeout": 120
+      },
+      "task_model": {
+        "model": "glm-5.3",
+        "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+        "protocol": "openai",
+        "temperature": 0,
+        "max_tokens": 768,
+        "timeout": 90,
+        "seed": null
+      },
+      "rank": "native",
+      "top_n": 5,
+      "memory_chars": 12000,
+      "initial_state": null,
+      "extraction": "native",
+      "context_strategy": "plain-fields-v1",
+      "sources": {
+        "memory_system/reasoningbank/system.py": "fb3ceebe1294de50b7e9b96b1eae906acbf73aed462fe88436d062442bc89516",
+        "memory_system/reasoningbank/__init__.py": "dce1adf08d1d4cb49e8b9eec12ecc541f730a55939242f847f0c4d8f1bc9fc85",
+        "memory_system/reasoningbank/retrieval.py": "790104fc23a0fb1bb37ff834edbe159be15b2bb7e88c8a07679d92d49a701b72",
+        "memory_system/reasoningbank/__main__.py": "32d0fa3785b9ed9b1af8c6d47328cb5827c491477357ee4c52f3472efda7f2a8",
+        "memory_harness/agents.py": "737b9a142057ac25a931891df4ef547cf5a9f2effa591f8fd7dc038b714e08c8",
+        "memory_harness/context.py": "f240bf6a1e168c2b9e3a488989b1447102d868924d1603f24ef7683c019f1c03",
+        "memory_harness/stages.py": "d2426e57c6504097ca5c8768d03ec9c04d25b1a61425d2a2d1401a7c41e7cdd6",
+        "memory_system/__init__.py": "de37ad5dc7f64dd9d3ae20204ea9678af9fce812863c1018f7b2c33ae7fd2018",
+        "memory_harness/_http.py": "63e944939a461f96d810a65e84ec0085288a47d7831625fa88a6300144937273",
+        "memory_harness/records.py": "4160fd4834a30b04f408a412781c3f814cb05a03cfa0ae3cc7220c0a4bcb5921",
+        "memory_harness/evaluation.py": "e46dd1deb7a55846c8ad5556d3a50dec4058b4a4a1d7f462a4b2f3cbc94c1516"
+      },
+      "upstream_commit": "ed80611788292ea739f1effd31f16c53823b8a0d",
+      "benchmark_native_source": "f0b1d74439c68ffa869482d8dd87aba8abcb5039fd14d065585036abb0be3a4f"
+    }
+  }
+}

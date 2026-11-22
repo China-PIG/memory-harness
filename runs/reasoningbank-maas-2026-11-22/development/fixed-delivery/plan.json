@@ -1,0 +1,38 @@
+{
+  "split": "dev",
+  "development_ref": "7ab4d592be5650a5f5dcb19b8f61ca9f2eac6dcb50b43ce323232834b730825c",
+  "config_ref": "1a48fc739c42bb0c13c547919ce4fae83a11960a055a9ac52c66e295976b9d08",
+  "members": [
+    "001be529",
+    "a1eacc2a",
+    "099778bb",
+    "gpt4_2ba83207"
+  ],
+  "seeds": [
+    42,
+    43
+  ],
+  "arms": [
+    "A",
+    "multi-passages-v1"
+  ],
+  "task": {
+    "model": "glm-5.3",
+    "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 3072,
+    "timeout": 90
+  },
+  "judge": {
+    "model": "deepseek-v4.1-flash",
+    "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 768,
+    "timeout": 60,
+    "seed": 0
+  },
+  "memory_chars": 12000,
+  "procedure": "Same archived native recall and GLM settings, both arms independently answer with no proposer."
+}

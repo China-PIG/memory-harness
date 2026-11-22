@@ -51,6 +51,7 @@ def finish_qwen_scoring(root, split, system, cfg):
 
 def campaign(root, system, workers):
     plan, manifest = registration(root)
+    track = plan["config"].get("validation_track", "qwen")
     if system not in plan["config"]["systems"] or workers < 1:
         raise ValueError("Unknown system or invalid worker count")
     logs = root / "campaign" / system
@@ -81,26 +82,37 @@ def campaign(root, system, workers):
             )
             score_phase(root, split, [system], track)
 
+        def finish_rubric(split):
+            if track == "qwen":
+                finish_qwen_scoring(root, split, system, plan["config"])
+            else:
+                # The journal limits a failed generation to two attempts.
+                score_phase(root, split, [system], track)
+
         if not (root / "frozen" / (system + ".json")).exists():
             statefile = logs / "state.json"
             prior = read_json(statefile) if statefile.exists() else {}
             if (prior.get("split"), prior.get("stage")) == ("validation", "scoring"):
-                score_phase(root, "validation", [system], "qwen")
+                score_phase(root, "validation", [system], track)
             else:
-                phase("validation", "qwen")
-            finish_qwen_scoring(root, "validation", system, plan["config"])
+                phase("validation", track)
+            finish_rubric("validation")
             frozen = freeze_system(root, system)
             print(system, "frozen", frozen["selected"], flush=True)
         scope = panel.read_scope(root, manifest)
+        if (root / "frozen" / (system + ".json")).is_file():
+            from .benchmark_results import validation_report
+            validation_report(root, system, root / "reports/validation" / system)
         if scope:
             from .benchmark_experiment import arms_for
             arms_for(root, plan, "test", system)
             frozen = read_json(root / "frozen" / (system + ".json"))
             if not panel.admit(root, plan, system, frozen, scope):
                 atomic_json(logs / "state.json", dict(system=system, stage="validation complete; outside small formal panel"))
+                formal_report(root, track)
                 return []
-        phase("test", "qwen")
-        finish_qwen_scoring(root, "test", system, plan["config"])
+        phase("test", track)
+        finish_rubric("test")
         score_phase(root, "test", [system], "official")
         phase("external", "official")
         from .benchmark_locomo_replay import verify
@@ -109,8 +121,8 @@ def campaign(root, system, workers):
         if any(row["status"] == "scored" for arm in ("A", "B") for row in read_json(scores / (arm + ".json"))):
             verify(root, system)
         with locked(root / "reports"):
-            for track in ("qwen", "official"):
-                formal_report(root, track)
+            for report_track in (track, "official"):
+                formal_report(root, report_track)
         # A pending GPT score or missing execution is still visible in the report.
         atomic_json(
             logs / "state.json",
@@ -120,7 +132,9 @@ def campaign(root, system, workers):
 
 
 def read_summary(root, system):
-    destination = panel.output_root(root, "test") / "reports/qwen/paired.json"
+    plan, _ = registration(root)
+    track = plan["config"].get("validation_track", "qwen")
+    destination = panel.output_root(root, "test") / "reports" / track / "paired.json"
     report = json.loads(destination.read_text(encoding="utf-8"))
     return [
         (s["benchmark"], s["coverage"])

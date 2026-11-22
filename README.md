@@ -110,6 +110,16 @@ flowchart TD
 
 ## LongMemEval 与 LoCoMo
 
+**离线核对模型实际看到了哪些证据。** 已有 LongMemEval 开发快照时，可回放同一组 ReasoningBank 命中，对比原生交付、首条前缀加摘录和多片段交付。报告按题指出哪些标注会话和轮次进入了最终输入。
+
+```sh
+.venv/bin/python -m memory_harness.benchmark_evidence \
+  --root runs/local/official-bench/replications/bge-paced-development \
+  --out runs/local/evidence-reasoningbank-dev --compare-delivery
+```
+
+多片段交付可在独立实验目录中按 `{"rank": "multi-passages-v1"}` 登记为 ReasoningBank 候选。正式对照与独立运行使用同一版嵌入适配器。
+
 真实 benchmark 实验在开发集上用同一快照比较 P0/P1，然后将候选改动固化进原生系统。验证集选定版本后，A/B 各自正常检索与作答，正式测试关闭记忆操作提议。LongMemEval 分开记录官方 GPT-4o 和使用原版题型提示的本地 Qwen 两种评审结果，LoCoMo 保留原作者的题型评分和部分得分。[运行命令与结果目录](assets/benchmark-experiment-runbook.md) · [完整实验提示词](assets/benchmark-experiment-runbook.md#完整实验提示词) · [实验配置](assets/benchmark-experiment.json)
 
 ### 复现实验
@@ -127,6 +137,13 @@ python3.12 -m venv .venv
 | `./run-benchmark-full.sh` | 逐系统运行 LongMemEval 全部 139 道留出题、LoCoMo 全部 1,986 题。保留冻结为原生版本的系统，并标为原生重复对照。 | `runs/local/reproduce-full/reports/` |
 
 两个脚本均支持 `--prepare-only`，用于只准备数据、核对题单和登记候选；支持 `--system reasoningbank` 等参数单独运行一个系统。重复执行同一命令可在原目录续跑。小样本使用固定题号，所有候选均未通过验证时，报告记录正式题尚未调度。[100 道题的固定清单](assets/benchmark-formal-panel-40-60.json)
+
+使用华为云 GLM-5.3 执行 ReasoningBank 小样本时，可运行下方命令。评审用固定 DeepSeek 模型读取原版题型评分提示，结果记录在独立的 `maas` 轨道。默认配置继续使用 Qwen。
+
+```sh
+./run-benchmark-small.sh --config assets/benchmark-experiment-maas.json \
+  --root runs/local/reproduce-small-maas
+```
 
 ## 代码与验证
 

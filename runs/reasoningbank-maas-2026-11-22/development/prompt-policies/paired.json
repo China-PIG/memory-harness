@@ -1,0 +1,1213 @@
+{
+  "track": "maas_rubric",
+  "decision_input": "decision-v2",
+  "systems": {
+    "reasoningbank": {
+      "arms": {
+        "P0": {
+          "counts": {
+            "planned": 24,
+            "noop": 14,
+            "compiled": 2,
+            "delivered": 0,
+            "paired": 14,
+            "flat": 14
+          },
+          "status": {
+            "noop": 12,
+            "completed": 2,
+            "parse_error": 8,
+            "agent_error": 2
+          },
+          "proposed_operations": {
+            "context_policy_change": 2
+          },
+          "examples": {},
+          "decision_budget": {
+            "requested_limits": {
+              "2048": 24
+            },
+            "physical_calls": 24,
+            "counted": 24,
+            "missing_output": 0,
+            "known_input_tokens": 378668,
+            "known_output_tokens": 59165,
+            "maximum_reported_output": 6583,
+            "above_requested": [
+              {
+                "id": "gpt4_2ba83207",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 2261,
+                "trace": "predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/42/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "gpt4_2ba83207",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 5066,
+                "trace": "predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/43/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "195a1a1b",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 6022,
+                "trace": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "195a1a1b",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 6583,
+                "trace": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/43/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "001be529",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 3121,
+                "trace": "predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/42/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "001be529",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 5608,
+                "trace": "predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "gpt4_68e94288",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 6173,
+                "trace": "predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/42/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "a1eacc2a",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 4763,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/43/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "099778bb",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 2153,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/43/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              },
+              {
+                "id": "38146c39",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 2763,
+                "trace": "predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/42/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json"
+              }
+            ]
+          }
+        },
+        "P1": {
+          "counts": {
+            "planned": 24,
+            "noop": 13,
+            "compiled": 6,
+            "delivered": 4,
+            "paired": 16,
+            "flat": 13,
+            "improve": 3
+          },
+          "status": {
+            "noop": 11,
+            "proposal_rejected": 5,
+            "agent_error": 3,
+            "completed": 5
+          },
+          "proposed_operations": {
+            "ADD": 9,
+            "context_policy_change": 2
+          },
+          "examples": {
+            "improve": [
+              {
+                "id": "001be529",
+                "seed": 43,
+                "actually_delivered": true,
+                "record": "predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/discovery-bc5efe3eabb5fda5045a2463c6e628f9aa59d64313a007b07a1dda59f01cc040.json"
+              },
+              {
+                "id": "a1eacc2a",
+                "seed": 42,
+                "actually_delivered": true,
+                "record": "predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/discovery-9b1f4d06a65b3401ae6217e5c261058dc1a84bb3b516f8e174cc387fba656ac5.json"
+              },
+              {
+                "id": "099778bb",
+                "seed": 42,
+                "actually_delivered": true,
+                "record": "predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/discovery-668767642a9c42528c19b2e3f6f0c69eb970ede57265d2c142d61e4c7ddb5785.json"
+              }
+            ]
+          },
+          "decision_budget": {
+            "requested_limits": {
+              "2048": 24
+            },
+            "physical_calls": 24,
+            "counted": 24,
+            "missing_output": 0,
+            "known_input_tokens": 429860,
+            "known_output_tokens": 131730,
+            "maximum_reported_output": 16771,
+            "above_requested": [
+              {
+                "id": "6aeb4375_abs",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 2388,
+                "trace": "predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "6aeb4375_abs",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 7883,
+                "trace": "predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "gpt4_2ba83207",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 12468,
+                "trace": "predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "gpt4_2ba83207",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 16771,
+                "trace": "predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "7161e7e2",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 2096,
+                "trace": "predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "195a1a1b",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 9849,
+                "trace": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "195a1a1b",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 7150,
+                "trace": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "001be529",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 2343,
+                "trace": "predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "001be529",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 2573,
+                "trace": "predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "gpt4_68e94288",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 6904,
+                "trace": "predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "gpt4_68e94288",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 6518,
+                "trace": "predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "a1eacc2a",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 9047,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "a1eacc2a",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 3686,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "099778bb",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 5781,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "099778bb",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 5524,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "1568498a",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 5086,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "38146c39",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 7990,
+                "trace": "predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "38146c39",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 7428,
+                "trace": "predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "4100d0a0",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 2120,
+                "trace": "predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "08f4fc43",
+                "seed": 42,
+                "requested": 2048,
+                "reported": 2450,
+                "trace": "predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              },
+              {
+                "id": "08f4fc43",
+                "seed": 43,
+                "requested": 2048,
+                "reported": 2181,
+                "trace": "predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/43/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json"
+              }
+            ]
+          }
+        }
+      },
+      "by_question": {
+        "6aeb4375_abs": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "gpt4_2ba83207": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 0.0,
+              "P0": 0.0,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 0.0,
+              "P0": null,
+              "P1": 0.0
+            },
+            "verified_p1": true,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "7161e7e2": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "195a1a1b": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": null,
+              "P0": null,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 1.0,
+              "P0": null,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "001be529": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 0.0,
+              "P0": null,
+              "P1": 0.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 0.0,
+              "P0": null,
+              "P1": 1.0
+            },
+            "verified_p1": true,
+            "p1_gain": true,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": true,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "gpt4_68e94288": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 0.0,
+              "P0": 0.0,
+              "P1": 0.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 0.0,
+              "P0": 0.0,
+              "P1": 0.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "a1eacc2a": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 0.0,
+              "P0": 0.0,
+              "P1": 1.0
+            },
+            "verified_p1": true,
+            "p1_gain": true,
+            "p1_new_gain_vs_p0": true,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 0.0,
+              "P0": null,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "099778bb": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 0.0,
+              "P0": null,
+              "P1": 1.0
+            },
+            "verified_p1": true,
+            "p1_gain": true,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": true,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 0.0,
+              "P0": null,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "1568498a": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "38146c39": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": null,
+              "P0": null,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "4100d0a0": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 1.0,
+              "P0": 1.0,
+              "P1": 1.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ],
+        "08f4fc43": [
+          {
+            "seed": 42,
+            "scores": {
+              "original": null,
+              "P0": null,
+              "P1": null
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          },
+          {
+            "seed": 43,
+            "scores": {
+              "original": 0.0,
+              "P0": 0.0,
+              "P1": 0.0
+            },
+            "verified_p1": false,
+            "p1_gain": false,
+            "p1_new_gain_vs_p0": false,
+            "p1_gain_p0_unscored": false,
+            "p1_harm": false,
+            "p1_harm_avoided_by_p0": false
+          }
+        ]
+      },
+      "p0_vs_p1": {
+        "paired_micro": {
+          "n_planned": 24,
+          "n_scored": 12,
+          "mean_a": 0.6666666666666666,
+          "mean_b": 0.75,
+          "delta": 0.08333333333333333,
+          "complete_plan_delta": null,
+          "transitions": {
+            "wrong_to_right": 1,
+            "right_to_wrong": 0,
+            "both_right": 8,
+            "both_wrong": 3
+          },
+          "net_from_transitions": 0.08333333333333333
+        },
+        "by_seed": {
+          "42": {
+            "n_planned": 12,
+            "n_scored": 7,
+            "mean_a": 0.7142857142857143,
+            "mean_b": 0.8571428571428571,
+            "delta": 0.14285714285714285,
+            "complete_plan_delta": null,
+            "transitions": {
+              "wrong_to_right": 1,
+              "right_to_wrong": 0,
+              "both_right": 5,
+              "both_wrong": 1
+            },
+            "net_from_transitions": 0.14285714285714285
+          },
+          "43": {
+            "n_planned": 12,
+            "n_scored": 5,
+            "mean_a": 0.6,
+            "mean_b": 0.6,
+            "delta": 0.0,
+            "complete_plan_delta": null,
+            "transitions": {
+              "wrong_to_right": 0,
+              "right_to_wrong": 0,
+              "both_right": 3,
+              "both_wrong": 2
+            },
+            "net_from_transitions": 0.0
+          }
+        },
+        "seed_variation": {
+          "n_common_questions": 4,
+          "by_seed": {
+            "42": {
+              "n_planned": 4,
+              "n_scored": 4,
+              "mean_a": 0.75,
+              "mean_b": 0.75,
+              "delta": 0.0,
+              "complete_plan_delta": 0.0,
+              "transitions": {
+                "wrong_to_right": 0,
+                "right_to_wrong": 0,
+                "both_right": 3,
+                "both_wrong": 1
+              },
+              "net_from_transitions": 0.0
+            },
+            "43": {
+              "n_planned": 4,
+              "n_scored": 4,
+              "mean_a": 0.75,
+              "mean_b": 0.75,
+              "delta": 0.0,
+              "complete_plan_delta": 0.0,
+              "transitions": {
+                "wrong_to_right": 0,
+                "right_to_wrong": 0,
+                "both_right": 3,
+                "both_wrong": 1
+              },
+              "net_from_transitions": 0.0
+            }
+          },
+          "delta_min": 0.0,
+          "delta_max": 0.0,
+          "delta_population_sd": 0.0
+        },
+        "coverage": {
+          "n_questions_planned": 12,
+          "n_questions_with_score": 8,
+          "n_questions_all_seeds": 4,
+          "pairs": {
+            "completed": 12,
+            "not_run": 0,
+            "pending_score": 0,
+            "error": 12
+          },
+          "arms": {
+            "A": {
+              "completed": 14,
+              "not_run": 0,
+              "pending_score": 0,
+              "error": 10
+            },
+            "B": {
+              "completed": 16,
+              "not_run": 0,
+              "pending_score": 0,
+              "error": 8
+            }
+          }
+        }
+      },
+      "p1_repeatable_gains_vs_original": [],
+      "paired_diagnostics": {
+        "by_seed": {
+          "p1_gain": [
+            {
+              "id": "001be529",
+              "seed": 43,
+              "record": "predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/discovery-bc5efe3eabb5fda5045a2463c6e628f9aa59d64313a007b07a1dda59f01cc040.json"
+            },
+            {
+              "id": "a1eacc2a",
+              "seed": 42,
+              "record": "predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/discovery-9b1f4d06a65b3401ae6217e5c261058dc1a84bb3b516f8e174cc387fba656ac5.json"
+            },
+            {
+              "id": "099778bb",
+              "seed": 42,
+              "record": "predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/discovery-668767642a9c42528c19b2e3f6f0c69eb970ede57265d2c142d61e4c7ddb5785.json"
+            }
+          ],
+          "p1_new_gain_vs_p0": [
+            {
+              "id": "a1eacc2a",
+              "seed": 42,
+              "record": "predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/discovery-9b1f4d06a65b3401ae6217e5c261058dc1a84bb3b516f8e174cc387fba656ac5.json"
+            }
+          ],
+          "p1_gain_p0_unscored": [
+            {
+              "id": "001be529",
+              "seed": 43,
+              "record": "predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/discovery-bc5efe3eabb5fda5045a2463c6e628f9aa59d64313a007b07a1dda59f01cc040.json"
+            },
+            {
+              "id": "099778bb",
+              "seed": 42,
+              "record": "predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/discovery-668767642a9c42528c19b2e3f6f0c69eb970ede57265d2c142d61e4c7ddb5785.json"
+            }
+          ],
+          "p1_harm": [],
+          "p1_harm_avoided_by_p0": []
+        },
+        "across_all_seeds": {
+          "p1_gain": [],
+          "p1_new_gain_vs_p0": [],
+          "p1_gain_p0_unscored": [],
+          "p1_harm": [],
+          "p1_harm_avoided_by_p0": []
+        }
+      },
+      "native_transfer": [
+        {
+          "version": "3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd",
+          "plan": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/full-panel.json",
+          "rows": [
+            {
+              "id": "6aeb4375_abs",
+              "seed": 42,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/3f0823789b67a6155106/42/comparison-53dd29e13552cc0c732d3a2741831c4667839360d34f4ca73028a918645ee4ff.json"
+            },
+            {
+              "id": "6aeb4375_abs",
+              "seed": 43,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/3f0823789b67a6155106/43/comparison-35c64e4d1b5766149b2ce50c6b0b3cfc7d6ca9af17fedaaf9c160ea8330dede0.json"
+            },
+            {
+              "id": "gpt4_2ba83207",
+              "seed": 42,
+              "active_scores": {
+                "original": 0.0,
+                "P0": 0.0,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": null,
+              "native_baseline": null,
+              "native_delta": null,
+              "comparison": null
+            },
+            {
+              "id": "gpt4_2ba83207",
+              "seed": 43,
+              "active_scores": {
+                "original": 0.0,
+                "P0": null,
+                "P1": 0.0
+              },
+              "p1_gain": false,
+              "native_score": null,
+              "native_baseline": null,
+              "native_delta": null,
+              "comparison": null
+            },
+            {
+              "id": "7161e7e2",
+              "seed": 42,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/4b9931a830fa1c7f0ad3/42/comparison-40c70e902c6ca36e91ade9107065a602a70be3651db5b373f502fa722929bdb4.json"
+            },
+            {
+              "id": "7161e7e2",
+              "seed": 43,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/4b9931a830fa1c7f0ad3/43/comparison-f0d7b2d8e0308e8a8cb6e4d93828acad343cb2c2b1a733b7e066bf39c8ba8c5b.json"
+            },
+            {
+              "id": "195a1a1b",
+              "seed": 42,
+              "active_scores": {
+                "original": null,
+                "P0": null,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": 0.0,
+              "native_baseline": null,
+              "native_delta": null,
+              "comparison": null,
+              "unpaired_comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/17e9a7e750880329300e/42/comparison-7455bdc145ca60df16c027a1aad54bc46b8447be0c7b8115e9466b94d981da0b.json"
+            },
+            {
+              "id": "195a1a1b",
+              "seed": 43,
+              "active_scores": {
+                "original": 1.0,
+                "P0": null,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/17e9a7e750880329300e/43/comparison-30860839721722ee4a0fca0e5afd2f063eb38c5a51405704fad53e289aa585d3.json"
+            },
+            {
+              "id": "001be529",
+              "seed": 42,
+              "active_scores": {
+                "original": 0.0,
+                "P0": null,
+                "P1": 0.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 0.0,
+              "native_delta": 1.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/97d15ab4839a9e35ecc3/42/comparison-a371c62bdae7cbc4595bc7d04078788decc973f5ab6e90ac30d0d0e9ac6d66c0.json"
+            },
+            {
+              "id": "001be529",
+              "seed": 43,
+              "active_scores": {
+                "original": 0.0,
+                "P0": null,
+                "P1": 1.0
+              },
+              "p1_gain": true,
+              "native_score": 1.0,
+              "native_baseline": 0.0,
+              "native_delta": 1.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/97d15ab4839a9e35ecc3/43/comparison-ba143913e76e7345bff785b412813be3ed3d5b621cf81fd10a2a0ceca2ae4f59.json"
+            },
+            {
+              "id": "gpt4_68e94288",
+              "seed": 42,
+              "active_scores": {
+                "original": 0.0,
+                "P0": 0.0,
+                "P1": 0.0
+              },
+              "p1_gain": false,
+              "native_score": 0.0,
+              "native_baseline": 0.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/2150830a703a7bcd86fb/42/comparison-d02698335c92fc1e5ca3bb06a8ec2596774d9b30c05e93487dfbca9606302a86.json"
+            },
+            {
+              "id": "gpt4_68e94288",
+              "seed": 43,
+              "active_scores": {
+                "original": 0.0,
+                "P0": 0.0,
+                "P1": 0.0
+              },
+              "p1_gain": false,
+              "native_score": 0.0,
+              "native_baseline": 0.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/2150830a703a7bcd86fb/43/comparison-ad89cd7013e26767980938cc7ec7ea594e5439ca9a2b7cb5970c2e3e7d323b54.json"
+            },
+            {
+              "id": "a1eacc2a",
+              "seed": 42,
+              "active_scores": {
+                "original": 0.0,
+                "P0": 0.0,
+                "P1": 1.0
+              },
+              "p1_gain": true,
+              "native_score": 1.0,
+              "native_baseline": 0.0,
+              "native_delta": 1.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b525b19f7b13fa62f1d7/42/comparison-97607c40ae520d08e8459c76283b95f2018e8f41fd1b52a9355e82b7189c0d10.json"
+            },
+            {
+              "id": "a1eacc2a",
+              "seed": 43,
+              "active_scores": {
+                "original": 0.0,
+                "P0": null,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 0.0,
+              "native_delta": 1.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b525b19f7b13fa62f1d7/43/comparison-392668600b7c6a942307900001b5374a9a5b9c3d32269dd90e26d36dcadb3708.json"
+            },
+            {
+              "id": "099778bb",
+              "seed": 42,
+              "active_scores": {
+                "original": 0.0,
+                "P0": null,
+                "P1": 1.0
+              },
+              "p1_gain": true,
+              "native_score": 1.0,
+              "native_baseline": 0.0,
+              "native_delta": 1.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b1d6dace5ef4eb034782/42/comparison-031d3b740eddf4e8c721f92e53efd5f98f8c1605d749f9df22a9149dfe258a8a.json"
+            },
+            {
+              "id": "099778bb",
+              "seed": 43,
+              "active_scores": {
+                "original": 0.0,
+                "P0": null,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 0.0,
+              "native_delta": 1.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b1d6dace5ef4eb034782/43/comparison-c27b4ff7ff4cf1822446b19e9ee67d6572b55c73c116530fcbfe83ca9af77e6b.json"
+            },
+            {
+              "id": "1568498a",
+              "seed": 42,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 0.0,
+              "native_baseline": 1.0,
+              "native_delta": -1.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b26a54cc10d103de68c4/42/comparison-783b5c363e053efef2af4ddea911cb11167052bd698fb550653f274c28c188e9.json"
+            },
+            {
+              "id": "1568498a",
+              "seed": 43,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b26a54cc10d103de68c4/43/comparison-baff94796c80b3df41261fc272b2915a939637f8ee761678f41e7fecfefcb050.json"
+            },
+            {
+              "id": "38146c39",
+              "seed": 42,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/d93ff8568ed04f8a3bed/42/comparison-b3a32d292c5f2600bd9286896771f1810ce29f0f420c59b52be5d9a16901c046.json"
+            },
+            {
+              "id": "38146c39",
+              "seed": 43,
+              "active_scores": {
+                "original": null,
+                "P0": null,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": null,
+              "native_delta": null,
+              "comparison": null,
+              "unpaired_comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/d93ff8568ed04f8a3bed/43/comparison-0e109457295d9c2a6ef108a72ada4e14428eaaf430d8aa78a8f9e5e34aaeaa3e.json"
+            },
+            {
+              "id": "4100d0a0",
+              "seed": 42,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b11ea88cb6d31b978ef3/42/comparison-30ea2aec4be981854f4c43be7bc523f2fe81852dcf4045ca56ea643584be2cfb.json"
+            },
+            {
+              "id": "4100d0a0",
+              "seed": 43,
+              "active_scores": {
+                "original": 1.0,
+                "P0": 1.0,
+                "P1": 1.0
+              },
+              "p1_gain": false,
+              "native_score": 1.0,
+              "native_baseline": 1.0,
+              "native_delta": 0.0,
+              "comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/b11ea88cb6d31b978ef3/43/comparison-2522276422cb915a845857b98113098a72e8d4c8a81b4c27f04cbe3f669ad9a1.json"
+            },
+            {
+              "id": "08f4fc43",
+              "seed": 42,
+              "active_scores": {
+                "original": null,
+                "P0": null,
+                "P1": null
+              },
+              "p1_gain": false,
+              "native_score": 0.0,
+              "native_baseline": null,
+              "native_delta": null,
+              "comparison": null,
+              "unpaired_comparison": "candidate-dev/reasoningbank/3e5869f779b43a2c74bbb29fba624c7f7625c847efb7011cbfc5213167f1a3cd/916e1cbd93f44e8a4469/42/comparison-51b22b5fe10c6a1f002d406b01f0534f1faae9d605970dc09b61bd7e83c404c5.json"
+            },
+            {
+              "id": "08f4fc43",
+              "seed": 43,
+              "active_scores": {
+                "original": 0.0,
+                "P0": 0.0,
+                "P1": 0.0
+              },
+              "p1_gain": false,
+              "native_score": null,
+              "native_baseline": null,
+              "native_delta": null,
+              "comparison": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "observed_system_prompts": {
+    "P0": {
+      "version": "6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87",
+      "message_ref": "19b904e1fd134381bbc1b2907b6a9fd59ccd1a9b338e966b99222fa129e3d32d",
+      "file": "P0.md",
+      "artifact": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/artifact.json",
+      "example_request": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/paired/decision-v2/policies/P0/6b770ba5c36ce3ec0745d84490dab6ccf13723883b5655953632d9051bd60e87/decision.json",
+      "verified_calls": 24
+    },
+    "P1": {
+      "version": "5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d",
+      "message_ref": "daed546c74a0696465509158ca9fc318f38c0406e6d8e6eed048f5afbf119fea",
+      "file": "P1.md",
+      "artifact": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/artifact.json",
+      "example_request": "predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/paired/decision-v2/policies/P1/5f6d20150821ca7cd76ab0212d4da40330ba39fbeb36a4118d0282771f932c6d/decision.json",
+      "verified_calls": 24
+    },
+    "P2": {
+      "version": "050858436a6d575b094c37bcd2fa9ea8af5e90f2d0ad555f1f260ef9ad891aee",
+      "message_ref": "3921a6483a5a920ed03d843515630c128a133dd6b5ac9e97e5da666fc11b8595",
+      "file": "P2.md",
+      "artifact": "predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/42/discovery/paired/decision-v2/policies/P2/050858436a6d575b094c37bcd2fa9ea8af5e90f2d0ad555f1f260ef9ad891aee/artifact.json",
+      "example_request": "predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/42/discovery/paired/decision-v2/policies/P2/050858436a6d575b094c37bcd2fa9ea8af5e90f2d0ad555f1f260ef9ad891aee/decision.json",
+      "verified_calls": 6
+    }
+  }
+}

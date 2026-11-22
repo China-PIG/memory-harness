@@ -1,0 +1,165 @@
+{
+  "plan_ref": "2e5ed4403b1bd28eaef4b44dade629ae3857a70576e86275e2ec6aaefd59d94c",
+  "rows": [
+    {
+      "id": "001be529",
+      "seed": 42,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "001be529/42/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/89ca660fa221c0963a5b803aca349dc88f0b0b1a01c5ad3798b3aca3dc5ed00a",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 1.0,
+          "task_status": "completed",
+          "trace": "001be529/42/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/72b55ea7bce15d0aa3132bd81a044cf4b996c79173b71bb10444da3011f0ff98",
+          "memory_chars": 10904
+        }
+      }
+    },
+    {
+      "id": "001be529",
+      "seed": 43,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "001be529/43/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/89baebede7af6b372ac586fe39c447bac4256c6d6b5bf46eb7aab2893ea202c5",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 1.0,
+          "task_status": "completed",
+          "trace": "001be529/43/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/30dfe7239715d8aa7c8d52eafba895d11cc00d75a0d608d21ffb1646b8cdb294",
+          "memory_chars": 10904
+        }
+      }
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 42,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "a1eacc2a/42/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/589cd2f6c5959cee3aaf711e1f3550230a6feb0f4abe0f503eb954f9de3d0863",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 1.0,
+          "task_status": "completed",
+          "trace": "a1eacc2a/42/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/584d95dd528cb0c1b7bcd333ad2b54b924900a930242a6ec0e1dfaa9931e235c",
+          "memory_chars": 11944
+        }
+      }
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 43,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "a1eacc2a/43/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/353e778b6ee3a0fa4109124c4ccad865c6b6dfb7fce040ac7f4adac58e39965d",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 1.0,
+          "task_status": "completed",
+          "trace": "a1eacc2a/43/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/f9753bbd18b7f4ee585be0ad43cdf24f0ca5fa5949cfbd2b771c661bef27277e",
+          "memory_chars": 11944
+        }
+      }
+    },
+    {
+      "id": "099778bb",
+      "seed": 42,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "099778bb/42/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/a5bbec6219285caec4cf8f9935d6e431d53d0726306849dfa09c280b164a5b33",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 1.0,
+          "task_status": "completed",
+          "trace": "099778bb/42/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/ed0f10f0d6b9ef0123d26cffa85cc25259468d0f50a659ad2f433b0eb4a6bc09",
+          "memory_chars": 11985
+        }
+      }
+    },
+    {
+      "id": "099778bb",
+      "seed": 43,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "099778bb/43/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/0c11e465bed59b4117b614b598aa04f5444c47f53037a63f0e334eb06f0a517a",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 1.0,
+          "task_status": "completed",
+          "trace": "099778bb/43/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/40f76f539e96af0d20655ec1171cae38d7d4e96ee85d24f9994865126cab5557",
+          "memory_chars": 11985
+        }
+      }
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 42,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "gpt4_2ba83207/42/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/aaf6ac11e1f1e6b38be735b939b7a9cd93fd3b6506c0d5847b423592bcfaa43e",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "gpt4_2ba83207/42/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/45cc7d053d75d0772efd07d0cd88cdb02d77f1dec6ce2ef5f49af316a4afce3a",
+          "memory_chars": 11994
+        }
+      }
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 43,
+      "arms": {
+        "A": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "gpt4_2ba83207/43/A/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/07411f9b18a94be4957c09d37dc3993f1b8e9068002afbbe425b23fc1ae86d9f",
+          "memory_chars": 12000
+        },
+        "multi-passages-v1": {
+          "score": 0.0,
+          "task_status": "completed",
+          "trace": "gpt4_2ba83207/43/multi-passages-v1/task-1.json",
+          "judge_trace": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/judge/longmemeval/d8376d77d0ea601ad9c9a635dccb427135a69d8d8a32fe6cd30be9b4f451072e",
+          "memory_chars": 11994
+        }
+      }
+    }
+  ]
+}

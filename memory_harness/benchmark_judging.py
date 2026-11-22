@@ -15,6 +15,16 @@ from .benchmark_scoring import generation_sent
 from .agents import ModelConfig
 from .records import publish_json
 
+TRACKS = {"qwen": "qwen_ollama", "maas": "maas_rubric", "official": "official_openai"}
+
+
+def rubric_config(cfg, track):
+    if track == "qwen":
+        return {**cfg["development_judge"], "model_digest": cfg["qwen_digest"]}
+    if track == "maas":
+        return cfg["maas_judge"]
+    return None
+
 
 def _request(gold, benchmark, answer, config):
     if not isinstance(answer, str):
@@ -30,8 +40,9 @@ def _request(gold, benchmark, answer, config):
             track = "official_openai"
             judge = dict(model=scorer.JUDGE, temperature=0, n=1, max_tokens=10)
         else:
-            track = "qwen_ollama"
             judge = asdict(config) if isinstance(config, ModelConfig) else dict(config)
+            maas = judge.get("protocol") == "openai"
+            track = TRACKS["maas" if maas else "qwen"]
             if set(judge) - {f.name for f in fields(ModelConfig)} - {"model_digest"}:
                 raise ValueError("Unexpected Qwen judge configuration field")
             parts = urlsplit(judge["endpoint"])
@@ -39,7 +50,8 @@ def _request(gold, benchmark, answer, config):
                 raise ValueError("Judge URLs must not contain credentials, query strings, or fragments")
             digest = judge.pop("model_digest", None)
             judge = asdict(ModelConfig(**{"max_tokens": 10, "seed": 0, **judge}))
-            judge["model_digest"] = digest
+            if not maas:
+                judge["model_digest"] = digest
     elif benchmark == "locomo":
         track = "official_locomo"
         release = scorer.SOURCES["locomo"][1]
@@ -93,7 +105,7 @@ def _longmem_entry(path, request, upstream):
         publish_json(hyps, [dict(question_id=request["id"], hypothesis=request["prediction"])])
     args = [sys.executable, "-m", "memory_harness.benchmark_scoring", "--upstream", str(Path(upstream).resolve()),
             "longmemeval", "--references", str(refs), "--predictions", str(hyps), "--out-dir", str(work)]
-    if request["track"] == "qwen_ollama":
+    if request["track"] in {"qwen_ollama", "maas_rubric"}:
         cfg = path / "judge-config.json"
         if not cfg.exists():
             publish_json(cfg, request["judge"])
@@ -107,12 +119,15 @@ def _longmem_entry(path, request, upstream):
     state = json.loads(proc.stdout)
     if state["status"] != "complete":
         return None, state.get("reason", "Upstream judge is pending")
-    qwen = request["track"] == "qwen_ollama"
-    output = Path(state["output_dir"]) / ("qwen-results.jsonl" if qwen else "official-results.jsonl")
+    prefix, label_key = {
+        "qwen_ollama": ("qwen", "qwen_label"), "maas_rubric": ("maas", "maas_label"),
+        "official_openai": ("official", "autoeval_label"),
+    }[request["track"]]
+    output = Path(state["output_dir"]) / (prefix + "-results.jsonl")
     rows = [json.loads(line) for line in output.read_text().splitlines() if line.strip()]
     if len(rows) != 1 or rows[0]["question_id"] != request["id"] or rows[0]["hypothesis"] != request["prediction"]:
         raise ValueError("Completed judge output differs from its immutable prediction")
-    label = rows[0]["qwen_label" if qwen else "autoeval_label"]["label"]
+    label = rows[0][label_key]["label"]
     if not isinstance(label, bool):
         raise ValueError("Unexpected LongMemEval judge label")
     return float(label), None
@@ -169,9 +184,9 @@ def judge_answer(directory, gold, benchmark, answer, *, judge_config=None, upstr
         usage = _usage(journal[before:], monotonic() - start)
         result = dict(score=score, status="complete" if score is not None else "pending",
                       track=request["track"], reason=reason)
-        if (score is None and request["track"] == "qwen_ollama" and not any(r["status"] == "ok" for r in journal)
+        if (score is None and request["track"] in {"qwen_ollama", "maas_rubric"} and not any(r["status"] == "ok" for r in journal)
                 and sum(r["status"] == "error" and generation_sent(r) for r in journal) >= 2):
-            result.update(status="exhausted", reason="Both registered Qwen generation attempts failed")
+            result.update(status="exhausted", reason="Both registered rubric generation attempts failed")
         attempts = path / "attempts"
         attempts.mkdir(exist_ok=True)
         index = 1 + len(list(attempts.glob("*.json")))

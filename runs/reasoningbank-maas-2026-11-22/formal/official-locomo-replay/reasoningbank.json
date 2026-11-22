@@ -1,0 +1,2263 @@
+{
+  "system": "reasoningbank",
+  "freeze": "92b3c9508363c4f195c7748440e1bfbbe2bbc9e4886e769b771a0df9effcea3e",
+  "scorer_commit": "3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376",
+  "panels": [
+    {
+      "arm": "A",
+      "seed": 42,
+      "n": 58,
+      "rows": [
+        {
+          "id": "conv-26:15",
+          "score": 0.5,
+          "decoded_answer": "Running, reading, playing her violin, camping, painting, and spending time with her kids (museum visits, beach trips).",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9eb3ff9b92e20c272bf3/42/A/answer.json"
+        },
+        {
+          "id": "conv-26:46",
+          "score": 0.242,
+          "decoded_answer": "**Yes** — Melanie consistently supports Caroline's transgender journey and advocacy, praising her for \"spreading awareness\" and calling it crucial to talk about \"inclusivity and acceptance,\" showing she is an ally to the trans community.",
+          "adapter_score": 0.242,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7834d8fd7fa7d6a7f2c3/42/A/answer.json"
+        },
+        {
+          "id": "conv-26:53",
+          "score": 0.75,
+          "decoded_answer": "23 August, 2023",
+          "adapter_score": 0.75,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/27120a6f8bb0afc7607e/42/A/answer.json"
+        },
+        {
+          "id": "conv-26:124",
+          "score": 0.333,
+          "decoded_answer": "A dog named Oliver and a cat named Bailey (plus another cat).",
+          "adapter_score": 0.333,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2ff10e0bd34a145d4966/42/A/answer.json"
+        },
+        {
+          "id": "conv-26:134",
+          "score": 0.629,
+          "decoded_answer": "Do your research and find an adoption agency or lawyer; gather documents like references, financial info and medical checks; and prepare emotionally, since the wait can be hard.",
+          "adapter_score": 0.629,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/56f21a91a6cb7ab2a2ca/42/A/answer.json"
+        },
+        {
+          "id": "conv-26:183",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nwhile \"brave\" by sara bareilles is mentioned in the conversation, it holds significance for **caroline**, not melanie. caroline shared that the song reminds her of her own journey and the progress she's made. melanie's musical preferences mentioned were classical composers (bach and mozart) and ed sheeran's \"perfect\" — none of which were described as motivating her to be courageous.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8b5cc03bb462532e2b3e/42/A/answer.json"
+        },
+        {
+          "id": "conv-30:17",
+          "score": 0.129,
+          "decoded_answer": "After losing my job, I wanted to take control of my own destiny",
+          "adapter_score": 0.129,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/20f8786539d1d8f178e5/42/A/answer.json"
+        },
+        {
+          "id": "conv-30:25",
+          "score": 0.16,
+          "decoded_answer": "A place for people to dance and express themselves.",
+          "adapter_score": 0.16,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/0d340b7bcc51ba5a80e1/42/A/answer.json"
+        },
+        {
+          "id": "conv-30:30",
+          "score": 0.3,
+          "decoded_answer": "20 June 2023 (the day after the 19 June 2023 conversation, when Jon said \"The official opening night is tomorrow\")",
+          "adapter_score": 0.3,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/03ca455260af98f55f79/42/A/answer.json"
+        },
+        {
+          "id": "conv-30:60",
+          "score": 0.125,
+          "decoded_answer": "**Happy** — Jon says, \"Dancing makes me so happy\" (and it's also where he's \"most alive\").",
+          "adapter_score": 0.125,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2b7429363c170bd7baca/42/A/answer.json"
+        },
+        {
+          "id": "conv-30:65",
+          "score": 1.0,
+          "decoded_answer": "The Lean Startup",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bba9b5b0686ef2d4a38e/42/A/answer.json"
+        },
+        {
+          "id": "conv-30:95",
+          "score": 0,
+          "decoded_answer": "**(b) a trophy**\n\nin session 9, gina shared a photo of one of her trophies from a dance contest, describing it as a nice reminder of the hard work, dedication, and joy that dance brings.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/44dda4484463ddd72a49/42/A/answer.json"
+        },
+        {
+          "id": "conv-41:8",
+          "score": 0,
+          "decoded_answer": "**Strained / tight on money** — John mentions that car repairs are \"putting a strain on my wallet\" (D11:1), suggesting his finances are under pressure.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/656fca989934f61d29b9/42/A/answer.json"
+        },
+        {
+          "id": "conv-41:38",
+          "score": 0.353,
+          "decoded_answer": "2 July, 2023 (Maria mentioned the accident happened \"yesterday\" during the conversation on 3 July, 2023).",
+          "adapter_score": 0.353,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/df60d55090e886d9efec/42/A/answer.json"
+        },
+        {
+          "id": "conv-41:57",
+          "score": 0.208,
+          "decoded_answer": "Veterans and their families, and victims of domestic abuse.",
+          "adapter_score": 0.208,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a9faede51901aee50d78/42/A/answer.json"
+        },
+        {
+          "id": "conv-41:89",
+          "score": 0.696,
+          "decoded_answer": "To raise awareness and start conversations to create positive change (he cares about making a real impact).",
+          "adapter_score": 0.696,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bf2e1fbc28c6c939d25c/42/A/answer.json"
+        },
+        {
+          "id": "conv-41:173",
+          "score": 0,
+          "decoded_answer": "**(b) like being in a fairy tale.**\n\nmaria said, \"i felt like i was in a fairy tale! the water sounded so calming and the surroundings were beautiful. it was truly magical!\" — though note she was describing the waterfall with the bridge in oregon, not a desert.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9babd51fc6a9fdc5f948/42/A/answer.json"
+        },
+        {
+          "id": "conv-42:53",
+          "score": 0.0,
+          "decoded_answer": "**Not mentioned** — the context doesn't specify a number of times. Nate mentions that \"walking them always reminds me to enjoy the small stuff\" (implying he walks them regularly) and that he \"took my turtles to the beach in Tampa yesterday,\" but no exact count is given.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/441a72b4fe5a95c62410/42/A/answer.json"
+        },
+        {
+          "id": "conv-42:60",
+          "score": 0,
+          "decoded_answer": "**Not mentioned in the context** — the retrieved memories mention Nate's gaming (a video game tournament, a game controller, and playing \"Cyberpunk 2077\"), but no specific console is ever named.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6730e78a0a2ab7b123d1/42/A/answer.json"
+        },
+        {
+          "id": "conv-42:64",
+          "score": 0.121,
+          "decoded_answer": "**Last Saturday (approximately 5 November 2022)** — In the conversation on 7 November 2022, Nate said he won the big Valorant tournament \"last Saturday,\" which would be around 5 November 2022.",
+          "adapter_score": 0.121,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/157ea3da323227d3090c/42/A/answer.json"
+        },
+        {
+          "id": "conv-42:99",
+          "score": 0.923,
+          "decoded_answer": "Submit it to some film festivals and (hopefully) get producers and directors to check it out.",
+          "adapter_score": 0.923,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8e93ad84b9b142f253e0/42/A/answer.json"
+        },
+        {
+          "id": "conv-42:129",
+          "score": 1.0,
+          "decoded_answer": "Iron Man",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b4ad1c1b23d5c7e6f9b9/42/A/answer.json"
+        },
+        {
+          "id": "conv-42:219",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nno supervillain is mentioned in the conversations. while joanna mentions in session 15 that spider-man is a favorite of hers, spider-man is a superhero, not a supervillain.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/777cc94ea4f859c6a8e9/42/A/answer.json"
+        },
+        {
+          "id": "conv-43:21",
+          "score": 0.356,
+          "decoded_answer": "New York City and Chicago",
+          "adapter_score": 0.356,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2f29423f5596c9f3df24/42/A/answer.json"
+        },
+        {
+          "id": "conv-43:51",
+          "score": 0,
+          "decoded_answer": "**The balance and stability pose John demonstrated** — he noted it's \"a good way to work out your legs and core.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/e4252022dc6e128ca8b5/42/A/answer.json"
+        },
+        {
+          "id": "conv-43:55",
+          "score": 0.091,
+          "decoded_answer": "Around December 2022 (in Session 21 on 6 December 2023, John said he'd been playing professionally for \"just under a year\").",
+          "adapter_score": 0.091,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/646e96e75f7c8d6b13c6/42/A/answer.json"
+        },
+        {
+          "id": "conv-43:115",
+          "score": 0,
+          "decoded_answer": "**Crazy** — John says, \"The b-ball games have been crazy.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a60455bb634a02ece875/42/A/answer.json"
+        },
+        {
+          "id": "conv-43:129",
+          "score": 0.667,
+          "decoded_answer": "**Answer:** He can write it down and mail it to him.",
+          "adapter_score": 0.667,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c64259bff02485eda3ad/42/A/answer.json"
+        },
+        {
+          "id": "conv-43:220",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nthe love for writing and reading was actually **tim's** motivation, not john's. in session 19 [d19:9], tim says: \"for me, it's writing and reading. that's what helps me stay motivated and push myself to get better.\" john, on the other hand, was motivated by his passion for basketball — as he states in [d19:8]: \"when things get tough, i try to remember why i'm so passionate about basketball. that love and enthusiasm keeps me motivated, no matter what.\"",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1fcde1aad0a4cee6f313/42/A/answer.json"
+        },
+        {
+          "id": "conv-44:14",
+          "score": 0.462,
+          "decoded_answer": "**Being outdoors** (being out in nature / hiking) — Andrew says, \"Miss being outdoors. It's hard to find open spaces in the city,\" and \"I miss the peacefulness of being out on a hike.\"",
+          "adapter_score": 0.462,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f13d575191d073e55f4f/42/A/answer.json"
+        },
+        {
+          "id": "conv-44:52",
+          "score": 0.094,
+          "decoded_answer": "**Short answer:** Go birdwatching at the cool park outside of town — like the one he stumbled upon on his weekend bike ride.\n\nSince Andrew lives in the city, he could fit birdwatching into his schedule by combining it with activities he already does, such as biking to parks outside of town (as he did with his girlfriend when they found \"a cool park outside of town\"), bringing along his binos and notebook to log the birds he spots.",
+          "adapter_score": 0.094,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a47a8ba8d03ba2e8ead3/42/A/answer.json"
+        },
+        {
+          "id": "conv-44:57",
+          "score": 0.273,
+          "decoded_answer": "**22 November, 2023** (approximately) — Andrew mentioned adopting Scout \"the other day\" during the conversation on 22 November, 2023.",
+          "adapter_score": 0.273,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a3ac684e4153002b5565/42/A/answer.json"
+        },
+        {
+          "id": "conv-44:84",
+          "score": 0.642,
+          "decoded_answer": "The oldest one is the most relaxed, like a wise old sage; the second one is always ready for a game; the third one can be naughty but loves a good cuddle; and the youngest one is full of life and always up for an adventure.",
+          "adapter_score": 0.642,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2a7b2336f9560959a1ca/42/A/answer.json"
+        },
+        {
+          "id": "conv-44:91",
+          "score": 0,
+          "decoded_answer": "The provided context does not mention Audrey doing anything to give her dogs extra comfort as the weather cooled down — this information is not found in the retrieved memories.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8d4d4800686a341e5b78/42/A/answer.json"
+        },
+        {
+          "id": "conv-44:135",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nmax is actually **audrey's** childhood dog, not andrew's. in session 13, audrey shares the photo of max and describes her own memories with him — long walks in the neighborhood, exploring new paths, and sharing her worries and hopes with him. andrew never mentions having a childhood dog named max or any similar memories of his own.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/ed67c8f44a28d35a0a52/42/A/answer.json"
+        },
+        {
+          "id": "conv-47:3",
+          "score": 1.0,
+          "decoded_answer": "No, only James has pets; John doesn't have pets but will get one someday.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/cf070ab97f2c36bbd52e/42/A/answer.json"
+        },
+        {
+          "id": "conv-47:25",
+          "score": 0.556,
+          "decoded_answer": "No — James is a Liverpool fan (\"no club better than Liverpool\"), while John is a Manchester City fan (\"As a Manchester City fan, I can't agree with you\").",
+          "adapter_score": 0.556,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1d0b41fa3d58ba37d2b/42/A/answer.json"
+        },
+        {
+          "id": "conv-47:38",
+          "score": 0.452,
+          "decoded_answer": "**He got his dream job, left his IT job after 3 years, and is loving the new job.**\n\n(In June 2022, John announced he \"finally got my dream job\" after lots of interviews; by August 2022, he had \"left my IT job after 3 years\" and said \"I am loving the new job,\" while also planning a future career organizing gaming tournaments.)",
+          "adapter_score": 0.452,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7c31010c467138b0477b/42/A/answer.json"
+        },
+        {
+          "id": "conv-47:55",
+          "score": 0.036,
+          "decoded_answer": "**Not mentioned in the context.** The retrieved conversations do not describe John and his programming friends hosting an online programming competition. (The closest related detail is from the conversation on 21 August 2022, where John says he is \"still full of courage to start hosting eSports competitions\" — meaning he has not yet hosted any.)",
+          "adapter_score": 0.036,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/73e69fc471c12785832e/42/A/answer.json"
+        },
+        {
+          "id": "conv-47:127",
+          "score": 0.6,
+          "decoded_answer": "Various sources like books, movies, and even dreams.",
+          "adapter_score": 0.6,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/5ddc13f14beaefcc7cfa/42/A/answer.json"
+        },
+        {
+          "id": "conv-47:171",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nthe retrieved memories mention james signing up for a **cooking** class at $10 per class (session 23), but there is no mention of james taking any dance classes or their cost.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/09959f2e4b26df17fbac/42/A/answer.json"
+        },
+        {
+          "id": "conv-48:3",
+          "score": 0.19,
+          "decoded_answer": "**2022** (Jolene mentioned in the conversation on 23 January 2023 that her mother \"passed away last year,\" meaning approximately 2022)",
+          "adapter_score": 0.19,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1ddfcfc81af56101414/42/A/answer.json"
+        },
+        {
+          "id": "conv-48:5",
+          "score": 0.111,
+          "decoded_answer": "**Paris**\n\n(Jolene mentioned in Session 1 that her mother gave her the pendant in 2010 in Paris.)",
+          "adapter_score": 0.111,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8a503987c90553898a18/42/A/answer.json"
+        },
+        {
+          "id": "conv-48:82",
+          "score": 0.588,
+          "decoded_answer": "**Park, beach, and field.**\n\n(Deborah shares photos of herself and others doing yoga in a park, on the beach, and in a field, along with hosting yoga classes in her neighborhood.)",
+          "adapter_score": 0.588,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/d8acf511868982980470/42/A/answer.json"
+        },
+        {
+          "id": "conv-48:103",
+          "score": 0.154,
+          "decoded_answer": "**Yoga class** — Deborah bonded with Anna during a yoga class.",
+          "adapter_score": 0.154,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9f5601b39570884f6e90/42/A/answer.json"
+        },
+        {
+          "id": "conv-48:149",
+          "score": 1.0,
+          "decoded_answer": "Animal Crossing: New Horizons",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/424da554c76ec583b410/42/A/answer.json"
+        },
+        {
+          "id": "conv-48:223",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nthe virtual conference presentation was made by **jolene**, not deborah. in session 21, jolene shared: \"recently, i had the opportunity to present at a virtual conference and received positive feedback.\" deborah's recent activities included attending a yoga retreat near her mom's place and a community meetup, but she is not mentioned as presenting at any event.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c85a21efbda2af2c24ce/42/A/answer.json"
+        },
+        {
+          "id": "conv-49:31",
+          "score": 0.067,
+          "decoded_answer": "**Taking it one step at a time, celebrating small victories, and finding joy in the little things** — being adaptable when facing obstacles, letting go of unrealistic expectations, and using nature as \"a reset button for your mind and body.\"",
+          "adapter_score": 0.067,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6e6a9bd49be34989bf43/42/A/answer.json"
+        },
+        {
+          "id": "conv-49:49",
+          "score": 0.667,
+          "decoded_answer": "Evan's son",
+          "adapter_score": 0.667,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1a975f61d7965919cc75/42/A/answer.json"
+        },
+        {
+          "id": "conv-49:98",
+          "score": 0.118,
+          "decoded_answer": "**Progress**\n\nIn Session 6, Sam stated: \"It reminds me that progress is more important than perfection.\"",
+          "adapter_score": 0.118,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/076bfd5337d87b23353c/42/A/answer.json"
+        },
+        {
+          "id": "conv-49:136",
+          "score": 0.182,
+          "decoded_answer": "**His abilities** — Evan tells Sam, \"Believe in your abilities and you'll reach your goals.\"",
+          "adapter_score": 0.182,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a6f2991365751cbb7dd1/42/A/answer.json"
+        },
+        {
+          "id": "conv-49:181",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nafter reviewing all the retrieved memory sessions (sessions 1, 2, 20, 21, and 25), there is no mention of sam receiving any gift from a close friend. the conversations cover topics such as evan's family trips, his watercolor painting hobby, his recent marriage, his son's bike accident, and sam's struggles with weight and health—but no gift to sam is ever mentioned.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b1b6bb8a175ad1be1d7e/42/A/answer.json"
+        },
+        {
+          "id": "conv-50:7",
+          "score": 0,
+          "decoded_answer": "**No** — the context doesn't indicate that Dave's shop employs a lot of people. Dave describes doing the work himself (\"I restored and modified it myself\") and later teams up with a local garage where he works with \"awesome mechanics,\" rather than running a large staff of his own.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b7ab4483c33ebebe52ce/42/A/answer.json"
+        },
+        {
+          "id": "conv-50:30",
+          "score": 0.5,
+          "decoded_answer": "Classic rock",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/471c5b76863288912cde/42/A/answer.json"
+        },
+        {
+          "id": "conv-50:50",
+          "score": 0.087,
+          "decoded_answer": "**26 March 2023** (Session 2, when Calvin said he \"just got a new car\" — his red sports car/Ferrari).",
+          "adapter_score": 0.087,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c0c4cba6f6f89561c43a/42/A/answer.json"
+        },
+        {
+          "id": "conv-50:77",
+          "score": 0,
+          "decoded_answer": "**Short answer:** Not mentioned in the provided context — none of the retrieved sessions describe Calvin receiving a gift from another artist. (The closest related detail is that Calvin *bought himself* a new red sports car as a reward for his hard work, but it was not a gift from another artist.)",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7df94fdd5ce08f3c1f1c/42/A/answer.json"
+        },
+        {
+          "id": "conv-50:178",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nthe emotion of feeling proud when seeing a customer's relief after fixing their car was mentioned by **dave**, not calvin (session 17: \"it feels really good to make a difference and see their relief when their car is fixed. makes me proud!\"). calvin is the musician whose own car was repaired by a mechanic — he never mentions fixing anyone's car or feeling proud about it.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/fff8f38728ae36a6a0d1/42/A/answer.json"
+        },
+        {
+          "id": "conv-50:197",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nthe conversation never mentions cooking projects. according to session 28, dave posted about how he made his car look like a beast, which inspired others to start their own **diy projects** — not cooking projects.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/ae343b8dd8c32b04e79e/42/A/answer.json"
+        }
+      ],
+      "stats": {
+        "category_counts": {
+          "1": 12,
+          "3": 9,
+          "2": 9,
+          "4": 17,
+          "5": 11
+        },
+        "cum_accuracy_by_category": {
+          "1": 5.022,
+          "3": 1.07,
+          "2": 2.201,
+          "4": 8.068999999999999,
+          "5": 9
+        },
+        "category_counts_by_memory": {
+          "1": {
+            "2": 2,
+            "1": 1,
+            "21": 1,
+            "7": 2,
+            "11": 1,
+            "8": 1,
+            "4": 2,
+            "15": 1
+          },
+          "2": {
+            "38": 1,
+            "36": 1,
+            "64": 1,
+            "66": 1,
+            "1": 2,
+            "85": 1,
+            "74": 1,
+            "60": 1
+          },
+          "4": {
+            "38": 2,
+            "54": 2,
+            "23": 1,
+            "30": 1,
+            "34": 2,
+            "3": 1,
+            "39": 1,
+            "49": 1,
+            "66": 1,
+            "6": 1,
+            "48": 1,
+            "13": 1,
+            "50": 1,
+            "11": 1
+          },
+          "5": {
+            "49": 1,
+            "24": 1,
+            "54": 2,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "40": 1,
+            "44": 1,
+            "76": 1
+          },
+          "3": {
+            "13": 1,
+            "69": 1,
+            "61": 1,
+            "2": 2,
+            "37": 1,
+            "23": 1,
+            "10": 1
+          }
+        },
+        "cum_accuracy_by_category_by_memory": {
+          "1": {
+            "2": 1.5,
+            "1": 0.129,
+            "21": 0.16,
+            "7": 0.67,
+            "11": 0.0,
+            "8": 0.356,
+            "4": 1.088,
+            "15": 0.667
+          },
+          "2": {
+            "38": 0.75,
+            "36": 0.3,
+            "64": 0.353,
+            "66": 0.121,
+            "1": 0.281,
+            "85": 0.273,
+            "74": 0.036,
+            "60": 0.087
+          },
+          "4": {
+            "38": 0.9750000000000001,
+            "54": 0.629,
+            "23": 0.125,
+            "30": 1.0,
+            "34": 1.696,
+            "3": 0.923,
+            "39": 0,
+            "49": 0.667,
+            "66": 0.6,
+            "6": 0.154,
+            "48": 1.0,
+            "13": 0.118,
+            "50": 0.182,
+            "11": 0
+          },
+          "5": {
+            "49": 1,
+            "24": 0,
+            "54": 1,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "40": 1,
+            "44": 1,
+            "76": 1
+          },
+          "3": {
+            "13": 0,
+            "69": 0,
+            "61": 0,
+            "2": 0.20500000000000002,
+            "37": 0.556,
+            "23": 0.067,
+            "10": 0
+          }
+        },
+        "context_length_counts": {
+          "25": 1,
+          "15": 1,
+          "12": 2,
+          "79": 1,
+          "51": 1,
+          "20": 1,
+          "19": 1,
+          "6": 1,
+          "13": 1,
+          "75": 1
+        },
+        "cum_accuracy_by_context_length": {
+          "25": 0.5,
+          "15": 0.129,
+          "12": 0.8270000000000001,
+          "79": 0.208,
+          "51": 0.0,
+          "20": 0.356,
+          "19": 0.462,
+          "6": 1.0,
+          "13": 0.588,
+          "75": 0.5
+        }
+      }
+    },
+    {
+      "arm": "A",
+      "seed": 43,
+      "n": 57,
+      "rows": [
+        {
+          "id": "conv-26:15",
+          "score": 0.042,
+          "decoded_answer": "Running, reading, or playing her violin; running a charity race; camping with her family; going to the beach; taking her kids to the museum; and painting with her kids.",
+          "adapter_score": 0.042,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9eb3ff9b92e20c272bf3/43/A/answer.json"
+        },
+        {
+          "id": "conv-26:46",
+          "score": 0.186,
+          "decoded_answer": "**Yes** — Melanie would be considered an ally. She is \"proud of you for spreading awareness and getting others involved in the LGBTQ community,\" calls Caroline \"so brave to speak up for the trans community,\" and consistently supports Caroline's advocacy, mentorship, and pride event involvement.",
+          "adapter_score": 0.186,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7834d8fd7fa7d6a7f2c3/43/A/answer.json"
+        },
+        {
+          "id": "conv-26:53",
+          "score": 0.4,
+          "decoded_answer": "**23 August, 2023** (Session 13, where Caroline said she applied to adoption agencies \"this week\")",
+          "adapter_score": 0.4,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/27120a6f8bb0afc7607e/43/A/answer.json"
+        },
+        {
+          "id": "conv-26:124",
+          "score": 0.444,
+          "decoded_answer": "A dog named Oliver and a cat named Bailey.",
+          "adapter_score": 0.444,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2ff10e0bd34a145d4966/43/A/answer.json"
+        },
+        {
+          "id": "conv-26:134",
+          "score": 0.629,
+          "decoded_answer": "Do your research and find an adoption agency or lawyer, gather documents like references, financial info and medical checks, and prepare emotionally since the wait can be hard.",
+          "adapter_score": 0.629,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/56f21a91a6cb7ab2a2ca/43/A/answer.json"
+        },
+        {
+          "id": "conv-26:183",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nwhile \"brave\" by sara bareilles is mentioned, it's a song with deep meaning for **caroline**, not melanie. caroline shared that the song reminds her of being courageous and fighting for what's right. melanie's musical preferences mentioned in the conversations include playing the clarinet/violin and enjoying classical music (bach, mozart) as well as ed sheeran's \"perfect\" — but no song about courage was attributed to her.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8b5cc03bb462532e2b3e/43/A/answer.json"
+        },
+        {
+          "id": "conv-30:17",
+          "score": 0.258,
+          "decoded_answer": "After losing her job, she wanted to take control of her own destiny.",
+          "adapter_score": 0.258,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/20f8786539d1d8f178e5/43/A/answer.json"
+        },
+        {
+          "id": "conv-30:25",
+          "score": 0.16,
+          "decoded_answer": "A place for people to dance and express themselves",
+          "adapter_score": 0.16,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/0d340b7bcc51ba5a80e1/43/A/answer.json"
+        },
+        {
+          "id": "conv-30:30",
+          "score": 1.0,
+          "decoded_answer": "20 June 2023",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/03ca455260af98f55f79/43/A/answer.json"
+        },
+        {
+          "id": "conv-30:60",
+          "score": 0,
+          "decoded_answer": "**Most alive** — Jon says dancing is \"where I'm most alive\" (D11:7).",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2b7429363c170bd7baca/43/A/answer.json"
+        },
+        {
+          "id": "conv-30:65",
+          "score": 1.0,
+          "decoded_answer": "The Lean Startup",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bba9b5b0686ef2d4a38e/43/A/answer.json"
+        },
+        {
+          "id": "conv-30:95",
+          "score": 0,
+          "decoded_answer": "**(b) a trophy**\n\nin session 9, gina shared: \"here's one of my trophies from a dance contest, nice reminder of the hard work, dedication and joy it brings,\" along with a photo of a trophy with a glass globe on top.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/44dda4484463ddd72a49/43/A/answer.json"
+        },
+        {
+          "id": "conv-41:8",
+          "score": 0,
+          "decoded_answer": "Strained — the car repairs are \"putting a strain on my wallet.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/656fca989934f61d29b9/43/A/answer.json"
+        },
+        {
+          "id": "conv-41:38",
+          "score": 0.353,
+          "decoded_answer": "2 July, 2023 (Maria mentioned the accident happened \"yesterday\" during the conversation on 3 July, 2023)",
+          "adapter_score": 0.353,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/df60d55090e886d9efec/43/A/answer.json"
+        },
+        {
+          "id": "conv-41:57",
+          "score": 0.208,
+          "decoded_answer": "Veterans and their families, and victims of domestic abuse.",
+          "adapter_score": 0.208,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a9faede51901aee50d78/43/A/answer.json"
+        },
+        {
+          "id": "conv-41:89",
+          "score": 0.5,
+          "decoded_answer": "To raise awareness and start conversations to create positive change — he cares about making a real impact and knows firsthand how education and infrastructure issues impact neighborhoods.",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bf2e1fbc28c6c939d25c/43/A/answer.json"
+        },
+        {
+          "id": "conv-41:173",
+          "score": 0,
+          "decoded_answer": "**(b) like being in a fairy tale.**\n\nwhen describing her family road trip to oregon (at the waterfall with the bridge), maria said: \"i felt like i was in a fairy tale! the water sounded so calming and the surroundings were beautiful. it was truly magical!\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9babd51fc6a9fdc5f948/43/A/answer.json"
+        },
+        {
+          "id": "conv-42:53",
+          "score": 0.0,
+          "decoded_answer": "**Not specified in the context.** While Nate mentions that \"walking them always reminds me to enjoy the small stuff\" (Session 5) and that he \"took my turtles to the beach in Tampa yesterday\" (Session 29), no specific number of times he has walked his turtles is ever given.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/441a72b4fe5a95c62410/43/A/answer.json"
+        },
+        {
+          "id": "conv-42:60",
+          "score": 0,
+          "decoded_answer": "**Not mentioned in the context.** The retrieved memories only reference Nate's gaming in general terms — a \"game controller\" (D22:2 image caption), winning video game tournaments, and playing \"Cyberpunk 2077\" (D23:17) — but no specific console is ever named.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6730e78a0a2ab7b123d1/43/A/answer.json"
+        },
+        {
+          "id": "conv-42:64",
+          "score": 0.133,
+          "decoded_answer": "**5 November, 2022** — In the conversation on 7 November, 2022, Nate said he won the big Valorant tournament \"last Saturday,\" which would be approximately 5 November, 2022.",
+          "adapter_score": 0.133,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/157ea3da323227d3090c/43/A/answer.json"
+        },
+        {
+          "id": "conv-42:99",
+          "score": 0.923,
+          "decoded_answer": "Submit it to some film festivals and (hopefully) get producers and directors to check it out.",
+          "adapter_score": 0.923,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8e93ad84b9b142f253e0/43/A/answer.json"
+        },
+        {
+          "id": "conv-42:129",
+          "score": 1.0,
+          "decoded_answer": "Iron Man",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b4ad1c1b23d5c7e6f9b9/43/A/answer.json"
+        },
+        {
+          "id": "conv-42:219",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nwhile joanna mentions that spider-man is one of her favorite **superheroes** (not a supervillain), no supervillain is ever mentioned in any of the conversations.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/777cc94ea4f859c6a8e9/43/A/answer.json"
+        },
+        {
+          "id": "conv-43:21",
+          "score": 0.356,
+          "decoded_answer": "New York City and Chicago",
+          "adapter_score": 0.356,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2f29423f5596c9f3df24/43/A/answer.json"
+        },
+        {
+          "id": "conv-43:51",
+          "score": 0,
+          "decoded_answer": "The balance and stability pose John demonstrated — holding it for 30-60 seconds, which \"really helps with building strength and stability\" and \"works out your legs and core.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/e4252022dc6e128ca8b5/43/A/answer.json"
+        },
+        {
+          "id": "conv-43:55",
+          "score": 0.067,
+          "decoded_answer": "**Around January 2023** — In the December 6, 2023 conversation, John said he'd \"been playing professionally for just under a year now,\" meaning he started roughly in early January 2023.",
+          "adapter_score": 0.067,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/646e96e75f7c8d6b13c6/43/A/answer.json"
+        },
+        {
+          "id": "conv-43:115",
+          "score": 0,
+          "decoded_answer": "**Crazy** — John says, \"The b-ball games have been crazy.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a60455bb634a02ece875/43/A/answer.json"
+        },
+        {
+          "id": "conv-43:129",
+          "score": 0.833,
+          "decoded_answer": "Write it down and mail it to him.",
+          "adapter_score": 0.833,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c64259bff02485eda3ad/43/A/answer.json"
+        },
+        {
+          "id": "conv-43:220",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nthe statement about being motivated by a love of writing and reading was actually made by **tim**, not john. in session 19, tim said: \"for me, it's writing and reading. that's what helps me stay motivated and push myself to get better.\" john's motivation, on the other hand, came from his passion for basketball. since john never mentioned pushing himself to get better in writing and reading, the correct answer is (a).",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1fcde1aad0a4cee6f313/43/A/answer.json"
+        },
+        {
+          "id": "conv-44:14",
+          "score": 0.6,
+          "decoded_answer": "**Being outdoors** (in nature) — Andrew says, \"Miss being outdoors. It's hard to find open spaces in the city,\" and that exploring nature was his escape and way to find peace.",
+          "adapter_score": 0.6,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f13d575191d073e55f4f/43/A/answer.json"
+        },
+        {
+          "id": "conv-44:52",
+          "score": 0.121,
+          "decoded_answer": "**Short answer:** Go on a weekend bike ride to a cool park outside of town to watch birds.\n\n(Andrew lives in the city, but he already goes on weekend bike rides and has found a cool park outside of town — combining birdwatching with these trips, bringing his \"binos and a notebook,\" would let him fit the hobby into his city schedule.)",
+          "adapter_score": 0.121,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a47a8ba8d03ba2e8ead3/43/A/answer.json"
+        },
+        {
+          "id": "conv-44:57",
+          "score": 0.267,
+          "decoded_answer": "**Around 22 November, 2023** — In the conversation dated 22 November 2023, Andrew mentions he adopted Scout \"the other day,\" so the adoption occurred shortly before that date.",
+          "adapter_score": 0.267,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a3ac684e4153002b5565/43/A/answer.json"
+        },
+        {
+          "id": "conv-44:84",
+          "score": 0.642,
+          "decoded_answer": "The oldest one is the most relaxed, like a wise old sage; the second one is always ready for a game; the third one can be naughty but loves a good cuddle; and the youngest one is full of life and always up for an adventure.",
+          "adapter_score": 0.642,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2a7b2336f9560959a1ca/43/A/answer.json"
+        },
+        {
+          "id": "conv-44:91",
+          "score": 0.057,
+          "decoded_answer": "**Not mentioned in the provided context.**\n\nThe retrieved memories (Sessions 9, 13, and 19) do not contain any information about Audrey giving her dogs extra comfort as the weather cooled down. The sessions cover topics like her new house with a bigger backyard, the doggy play area she set up, the broken leash incident, her garden with Peruvian Lilies, and memories of her childhood dog Max—but nothing about weather-related comfort measures for her dogs.",
+          "adapter_score": 0.057,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8d4d4800686a341e5b78/43/A/answer.json"
+        },
+        {
+          "id": "conv-44:135",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nmax is actually **audrey's** childhood dog, not andrew's. in session 13, audrey shares that max had lots of energy, loved fetch, and that they took long walks in the neighborhood together where she shared her worries and hopes with him. andrew never mentions having a childhood dog of his own — in fact, in session 1 he states he doesn't have any pets (though he later adopts toby and buddy). the memories in option (a) belong to audrey, so they cannot be attributed to andrew.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/ed67c8f44a28d35a0a52/43/A/answer.json"
+        },
+        {
+          "id": "conv-47:3",
+          "score": 1.0,
+          "decoded_answer": "**No, only James has pets.** John explicitly states, \"It's a pity that I don't have pets, I'll definitely get one someday,\" while James has three dogs (Max, Daisy, and Ned).",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/cf070ab97f2c36bbd52e/43/A/answer.json"
+        },
+        {
+          "id": "conv-47:25",
+          "score": 0.952,
+          "decoded_answer": "No, James is a Liverpool fan while John is a Manchester City fan.",
+          "adapter_score": 0.952,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1d0b41fa3d58ba37d2b/43/A/answer.json"
+        },
+        {
+          "id": "conv-47:38",
+          "score": 0.37,
+          "decoded_answer": "He got his dream job, then left his IT job after 3 years and is loving the new job.",
+          "adapter_score": 0.37,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7c31010c467138b0477b/43/A/answer.json"
+        },
+        {
+          "id": "conv-47:55",
+          "score": 0.091,
+          "decoded_answer": "**Not mentioned in the context** — John never hosted an online programming competition. He only joined a programming group (around 19 August 2022, the Friday before the 21 August 2022 conversation) and mentioned he is still planning to start hosting eSports competitions in the future.",
+          "adapter_score": 0.091,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/73e69fc471c12785832e/43/A/answer.json"
+        },
+        {
+          "id": "conv-47:127",
+          "score": 0.6,
+          "decoded_answer": "Various sources like books, movies, and even dreams.",
+          "adapter_score": 0.6,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/5ddc13f14beaefcc7cfa/43/A/answer.json"
+        },
+        {
+          "id": "conv-47:171",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nwhile james mentions paying $10 per class in session 23, that was for his **cooking** class, not a dance class. there is no mention of james taking dance classes anywhere in the conversations.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/09959f2e4b26df17fbac/43/A/answer.json"
+        },
+        {
+          "id": "conv-48:3",
+          "score": 0.19,
+          "decoded_answer": "**Last year (approximately 2022)** — In the conversation on 23 January 2023, Jolene said her mother \"passed away last year.\"",
+          "adapter_score": 0.19,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1ddfcfc81af56101414/43/A/answer.json"
+        },
+        {
+          "id": "conv-48:5",
+          "score": 0.211,
+          "decoded_answer": "**France** — Jolene mentioned her mother gave her the pendant in 2010 in Paris, which is in France.",
+          "adapter_score": 0.211,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8a503987c90553898a18/43/A/answer.json"
+        },
+        {
+          "id": "conv-48:82",
+          "score": 0.329,
+          "decoded_answer": "**In the neighborhood, at a yoga retreat, in a park, and in a field.**\n\n(From the context: she started a yoga class \"in the neighborhood\" for her neighbors; she attended a \"yoga retreat with some buddies\"; and photos show her group doing yoga \"in a park\" and \"in a field.\")",
+          "adapter_score": 0.329,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/d8acf511868982980470/43/A/answer.json"
+        },
+        {
+          "id": "conv-48:103",
+          "score": 0.125,
+          "decoded_answer": "**Yoga class** — Deborah said she \"bonded with Anna during yesterday's yoga class.\"",
+          "adapter_score": 0.125,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9f5601b39570884f6e90/43/A/answer.json"
+        },
+        {
+          "id": "conv-48:149",
+          "score": 1.0,
+          "decoded_answer": "Animal Crossing: New Horizons",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/424da554c76ec583b410/43/A/answer.json"
+        },
+        {
+          "id": "conv-48:223",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\ndeborah did not present at any event in the retrieved memories. it was actually **jolene** who presented at a virtual conference (session 21), where she received positive feedback. deborah's recent activities included attending a yoga retreat near her mom's place and going to a community meetup, but she is not mentioned as presenting at any event.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c85a21efbda2af2c24ce/43/A/answer.json"
+        },
+        {
+          "id": "conv-49:31",
+          "score": 0.235,
+          "decoded_answer": "**Short answer:** Their experiences taught them that \"progress takes time\" — so they approach stress and challenges by \"taking it one step at a time,\" \"celebrating small victories,\" being adaptable and finding other ways to stay active when facing obstacles, and \"finding joy in the little things.\"",
+          "adapter_score": 0.235,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6e6a9bd49be34989bf43/43/A/answer.json"
+        },
+        {
+          "id": "conv-49:49",
+          "score": 0.667,
+          "decoded_answer": "Evan's son",
+          "adapter_score": 0.667,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1a975f61d7965919cc75/43/A/answer.json"
+        },
+        {
+          "id": "conv-49:98",
+          "score": 1.0,
+          "decoded_answer": "Progress",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/076bfd5337d87b23353c/43/A/answer.json"
+        },
+        {
+          "id": "conv-49:136",
+          "score": 0.182,
+          "decoded_answer": "**His abilities** — Evan tells Sam, \"Believe in your abilities and you'll reach your goals.\"",
+          "adapter_score": 0.182,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a6f2991365751cbb7dd1/43/A/answer.json"
+        },
+        {
+          "id": "conv-49:181",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nnone of the retrieved sessions mention sam receiving a gift from a close friend. the conversations cover topics like evan's family trips, his marriage, his watercolor painting, sam's weight/health struggles, and their shared interest in hiking and nature — but no gift to sam is ever mentioned.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b1b6bb8a175ad1be1d7e/43/A/answer.json"
+        },
+        {
+          "id": "conv-50:7",
+          "score": 0,
+          "decoded_answer": "**Unknown / not mentioned** — the context never states how many people work at Dave's shop. He only mentions teaming up with a local garage where he gets to \"work with awesome mechanics,\" but no details are given about his own shop's staff.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b7ab4483c33ebebe52ce/43/A/answer.json"
+        },
+        {
+          "id": "conv-50:30",
+          "score": 0.5,
+          "decoded_answer": "Classic rock",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/471c5b76863288912cde/43/A/answer.json"
+        },
+        {
+          "id": "conv-50:50",
+          "score": 0.071,
+          "decoded_answer": "**26 March 2023** — In the conversation on that date (Session 2), Calvin says he \"just got a new car,\" making it his second Ferrari.",
+          "adapter_score": 0.071,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c0c4cba6f6f89561c43a/43/A/answer.json"
+        },
+        {
+          "id": "conv-50:77",
+          "score": 0.045,
+          "decoded_answer": "**Not mentioned in the provided context.**\n\nNone of the retrieved sessions describe Calvin receiving a gift from another artist. (The closest related items are the new car Calvin bought for himself in Session 2 and his collaborations with other artists, but no gift is mentioned.)",
+          "adapter_score": 0.045,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7df94fdd5ce08f3c1f1c/43/A/answer.json"
+        },
+        {
+          "id": "conv-50:178",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nit was actually **dave**, not calvin, who described feeling proud when seeing a customer's relief after fixing their car (\"it feels really good to make a difference and see their relief when their car is fixed. makes me proud!\" – d17:5). calvin is a musician and never mentioned fixing anyone's car or feeling this emotion.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/fff8f38728ae36a6a0d1/43/A/answer.json"
+        }
+      ],
+      "stats": {
+        "category_counts": {
+          "1": 12,
+          "3": 9,
+          "2": 9,
+          "4": 17,
+          "5": 10
+        },
+        "cum_accuracy_by_category": {
+          "1": 4.49,
+          "3": 1.705,
+          "2": 2.572,
+          "4": 8.98,
+          "5": 8
+        },
+        "category_counts_by_memory": {
+          "1": {
+            "2": 2,
+            "1": 1,
+            "21": 1,
+            "7": 2,
+            "11": 1,
+            "8": 1,
+            "4": 2,
+            "15": 1
+          },
+          "2": {
+            "38": 1,
+            "36": 1,
+            "64": 1,
+            "66": 1,
+            "1": 2,
+            "85": 1,
+            "74": 1,
+            "60": 1
+          },
+          "4": {
+            "38": 2,
+            "54": 2,
+            "23": 1,
+            "30": 1,
+            "34": 2,
+            "3": 1,
+            "39": 1,
+            "49": 1,
+            "66": 1,
+            "6": 1,
+            "48": 1,
+            "13": 1,
+            "50": 1,
+            "11": 1
+          },
+          "5": {
+            "49": 1,
+            "24": 1,
+            "54": 2,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "40": 1,
+            "44": 1
+          },
+          "3": {
+            "13": 1,
+            "69": 1,
+            "61": 1,
+            "2": 2,
+            "37": 1,
+            "23": 1,
+            "10": 1
+          }
+        },
+        "cum_accuracy_by_category_by_memory": {
+          "1": {
+            "2": 1.042,
+            "1": 0.258,
+            "21": 0.16,
+            "7": 0.8079999999999999,
+            "11": 0.0,
+            "8": 0.356,
+            "4": 0.829,
+            "15": 0.667
+          },
+          "2": {
+            "38": 0.4,
+            "36": 1.0,
+            "64": 0.353,
+            "66": 0.133,
+            "1": 0.257,
+            "85": 0.267,
+            "74": 0.091,
+            "60": 0.071
+          },
+          "4": {
+            "38": 1.086,
+            "54": 0.686,
+            "23": 0,
+            "30": 1.0,
+            "34": 1.5,
+            "3": 0.923,
+            "39": 0,
+            "49": 0.833,
+            "66": 0.6,
+            "6": 0.125,
+            "48": 1.0,
+            "13": 1.0,
+            "50": 0.182,
+            "11": 0.045
+          },
+          "5": {
+            "49": 1,
+            "24": 0,
+            "54": 1,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "40": 1,
+            "44": 1
+          },
+          "3": {
+            "13": 0,
+            "69": 0,
+            "61": 0,
+            "2": 0.33199999999999996,
+            "37": 0.952,
+            "23": 0.235,
+            "10": 0
+          }
+        },
+        "context_length_counts": {
+          "25": 1,
+          "15": 1,
+          "12": 2,
+          "79": 1,
+          "51": 1,
+          "20": 1,
+          "19": 1,
+          "6": 1,
+          "13": 1,
+          "75": 1
+        },
+        "cum_accuracy_by_context_length": {
+          "25": 0.042,
+          "15": 0.258,
+          "12": 0.8270000000000001,
+          "79": 0.208,
+          "51": 0.0,
+          "20": 0.356,
+          "19": 0.6,
+          "6": 1.0,
+          "13": 0.329,
+          "75": 0.5
+        }
+      }
+    },
+    {
+      "arm": "B",
+      "seed": 42,
+      "n": 58,
+      "rows": [
+        {
+          "id": "conv-26:15",
+          "score": 0.5,
+          "decoded_answer": "Running, reading, playing her violin, camping, painting, making things with clay, hiking in the mountains and exploring forests, going to the beach, watching meteor showers, and visiting museums.",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9eb3ff9b92e20c272bf3/42/B/answer.json"
+        },
+        {
+          "id": "conv-26:46",
+          "score": 0.114,
+          "decoded_answer": "**Yes** — Melanie consistently supports Caroline's transgender journey, praising her for \"spreading awareness and getting others involved in the LGBTQ community\" and being \"so brave to speak up for the trans community,\" making her an ally.",
+          "adapter_score": 0.114,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7834d8fd7fa7d6a7f2c3/42/B/answer.json"
+        },
+        {
+          "id": "conv-26:53",
+          "score": 0.4,
+          "decoded_answer": "Around 23 August, 2023 (she said she applied \"this week\" during the conversation on that date).",
+          "adapter_score": 0.4,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/27120a6f8bb0afc7607e/42/B/answer.json"
+        },
+        {
+          "id": "conv-26:124",
+          "score": 0.174,
+          "decoded_answer": "A dog named Oliver and cats named Luna and Bailey (\"We've got a pup and a kitty... Luna and Oliver!\" and \"we got another cat named Bailey too\").",
+          "adapter_score": 0.174,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2ff10e0bd34a145d4966/42/B/answer.json"
+        },
+        {
+          "id": "conv-26:134",
+          "score": 0.629,
+          "decoded_answer": "Do your research and find an adoption agency or lawyer; gather documents like references, financial info and medical checks; and prepare emotionally, since the wait can be hard.",
+          "adapter_score": 0.629,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/56f21a91a6cb7ab2a2ca/42/B/answer.json"
+        },
+        {
+          "id": "conv-26:183",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nwhile \"brave\" by sara bareilles is mentioned, it's caroline's meaningful song about courage—not melanie's. melanie's musical interests mentioned include playing the clarinet and enjoying classical music (bach, mozart) and ed sheeran's \"perfect,\" but no song is mentioned as motivating her to be courageous.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8b5cc03bb462532e2b3e/42/B/answer.json"
+        },
+        {
+          "id": "conv-30:17",
+          "score": 0.258,
+          "decoded_answer": "After losing her job, she wanted to take control of her own destiny.",
+          "adapter_score": 0.258,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/20f8786539d1d8f178e5/42/B/answer.json"
+        },
+        {
+          "id": "conv-30:25",
+          "score": 0.16,
+          "decoded_answer": "A place for people to dance and express themselves.",
+          "adapter_score": 0.16,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/0d340b7bcc51ba5a80e1/42/B/answer.json"
+        },
+        {
+          "id": "conv-30:30",
+          "score": 0.353,
+          "decoded_answer": "June 20, 2023 (the official opening night is \"tomorrow\" from the conversation on 19 June, 2023).",
+          "adapter_score": 0.353,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/03ca455260af98f55f79/42/B/answer.json"
+        },
+        {
+          "id": "conv-30:60",
+          "score": 0,
+          "decoded_answer": "**Most alive** — Jon says, \"It's where I'm most alive\" (D11:7).",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2b7429363c170bd7baca/42/B/answer.json"
+        },
+        {
+          "id": "conv-30:65",
+          "score": 1.0,
+          "decoded_answer": "The Lean Startup",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bba9b5b0686ef2d4a38e/42/B/answer.json"
+        },
+        {
+          "id": "conv-30:95",
+          "score": 0,
+          "decoded_answer": "**(b) a trophy**\n\nin session 9, gina shared a photo of one of her trophies from a dance contest, describing it as a nice reminder of the hard work, dedication, and joy that dance brings.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/44dda4484463ddd72a49/42/B/answer.json"
+        },
+        {
+          "id": "conv-41:8",
+          "score": 0,
+          "decoded_answer": "**Strained / tight** — John mentions having \"money problems,\" with his car repairs \"putting a strain on my wallet.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/656fca989934f61d29b9/42/B/answer.json"
+        },
+        {
+          "id": "conv-41:38",
+          "score": 0.154,
+          "decoded_answer": "**2 July, 2023** — In the conversation on 3 July, 2023, Maria said \"something not so great happened yesterday\" and described how \"a car ran a red light and hit us,\" indicating the accident occurred the day before, on approximately 2 July, 2023.",
+          "adapter_score": 0.154,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/df60d55090e886d9efec/42/B/answer.json"
+        },
+        {
+          "id": "conv-41:57",
+          "score": 0.208,
+          "decoded_answer": "Veterans and their families, and victims of domestic abuse",
+          "adapter_score": 0.208,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a9faede51901aee50d78/42/B/answer.json"
+        },
+        {
+          "id": "conv-41:62",
+          "score": 0.0,
+          "decoded_answer": "**One** — Maria adopted one dog, Shadow, from a shelter (\"I just adopted this cute pup from a shelter last week\").",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/781dece68ebbbf556249/42/B/answer.json"
+        },
+        {
+          "id": "conv-41:89",
+          "score": 0.593,
+          "decoded_answer": "To raise awareness and start conversations to create positive change (he cares about making a real impact, especially on education and infrastructure).",
+          "adapter_score": 0.593,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bf2e1fbc28c6c939d25c/42/B/answer.json"
+        },
+        {
+          "id": "conv-41:173",
+          "score": 0,
+          "decoded_answer": "**(b) like being in a fairy tale.**\n\nwhen discussing her family road trip to oregon, maria described the experience (at the waterfall with the bridge) by saying, \"i felt like i was in a fairy tale! the water sounded so calming and the surroundings were beautiful. it was truly magical!\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9babd51fc6a9fdc5f948/42/B/answer.json"
+        },
+        {
+          "id": "conv-42:53",
+          "score": 0.0,
+          "decoded_answer": "**Once** — the only time mentioned is when Nate took his turtles to the beach in Tampa (\"I took my turtles to the beach in Tampa yesterday!\").",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/441a72b4fe5a95c62410/42/B/answer.json"
+        },
+        {
+          "id": "conv-42:60",
+          "score": 0,
+          "decoded_answer": "**Not mentioned in the context.**\n\nThe sessions never specify a console brand (e.g., Xbox, PlayStation, etc.). The only gaming hardware referenced is **\"a game controller\"** shown in the photo with his tournament trophy (Session 22).",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6730e78a0a2ab7b123d1/42/B/answer.json"
+        },
+        {
+          "id": "conv-42:64",
+          "score": 0.121,
+          "decoded_answer": "**Last Saturday (approximately 5 November 2022)** — In the conversation on 7 November 2022, Nate said he won the big Valorant tournament \"last Saturday,\" which would be around 5 November 2022.",
+          "adapter_score": 0.121,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/157ea3da323227d3090c/42/B/answer.json"
+        },
+        {
+          "id": "conv-42:99",
+          "score": 0.923,
+          "decoded_answer": "Submit it to some film festivals and (hopefully) get producers and directors to check it out.",
+          "adapter_score": 0.923,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8e93ad84b9b142f253e0/42/B/answer.json"
+        },
+        {
+          "id": "conv-42:129",
+          "score": 1.0,
+          "decoded_answer": "Iron Man",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b4ad1c1b23d5c7e6f9b9/42/B/answer.json"
+        },
+        {
+          "id": "conv-42:219",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nwhile joanna mentions in session 15 that spider-man is her favorite **superhero**, no supervillain is ever mentioned in any of the conversations. spider-man is a hero, not a villain, so the question's premise doesn't match anything in the context.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/777cc94ea4f859c6a8e9/42/B/answer.json"
+        },
+        {
+          "id": "conv-43:21",
+          "score": 0.356,
+          "decoded_answer": "New York City and Seattle",
+          "adapter_score": 0.356,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2f29423f5596c9f3df24/42/B/answer.json"
+        },
+        {
+          "id": "conv-43:51",
+          "score": 0,
+          "decoded_answer": "**Poses that help with balance and stability** — like the one John demonstrated, which is \"a good way to work out your legs and core\" (held for 30-60 seconds to build strength and stability).",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/e4252022dc6e128ca8b5/42/B/answer.json"
+        },
+        {
+          "id": "conv-43:55",
+          "score": 0.069,
+          "decoded_answer": "**December 2022** — In the conversation on 6 December 2023, John said he had been \"playing professionally for just under a year now,\" meaning he started around December 2022.",
+          "adapter_score": 0.069,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/646e96e75f7c8d6b13c6/42/B/answer.json"
+        },
+        {
+          "id": "conv-43:115",
+          "score": 0,
+          "decoded_answer": "Crazy — John says \"The b-ball games have been crazy.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a60455bb634a02ece875/42/B/answer.json"
+        },
+        {
+          "id": "conv-43:129",
+          "score": 0.833,
+          "decoded_answer": "Write it down and mail it to him.",
+          "adapter_score": 0.833,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c64259bff02485eda3ad/42/B/answer.json"
+        },
+        {
+          "id": "conv-43:220",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nthe love for writing and reading as a motivating factor was actually expressed by **tim**, not john. in session 19, tim said: \"for me, it's writing and reading. that's what helps me stay motivated and push myself to get better.\" john's motivation, on the other hand, came from his love for basketball and his teammates' belief in him. there is no mention of john being motivated to improve specifically in writing and reading.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1fcde1aad0a4cee6f313/42/B/answer.json"
+        },
+        {
+          "id": "conv-44:14",
+          "score": 0.6,
+          "decoded_answer": "**Being outdoors** (in nature) — Andrew says, \"Miss being outdoors. It's hard to find open spaces in the city. Used to hike a lot, but it's more challenging now with my work life balance.\"",
+          "adapter_score": 0.6,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f13d575191d073e55f4f/42/B/answer.json"
+        },
+        {
+          "id": "conv-44:52",
+          "score": 0.107,
+          "decoded_answer": "**Spot birds when he hikes** — Andrew already mentions he hasn't specifically gone out bird-watching, but he does spot birds when he hikes (e.g., on weekend hikes at Fox Hollow), so combining birdwatching with his hiking outings would let it fit his city schedule.",
+          "adapter_score": 0.107,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a47a8ba8d03ba2e8ead3/42/B/answer.json"
+        },
+        {
+          "id": "conv-44:57",
+          "score": 0.121,
+          "decoded_answer": "**Around 22 November 2023** (the date of the conversation where Andrew first mentions Scout as their newly adopted pup; Scout was adopted sometime between 19 October 2023 and 22 November 2023).",
+          "adapter_score": 0.121,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a3ac684e4153002b5565/42/B/answer.json"
+        },
+        {
+          "id": "conv-44:84",
+          "score": 0.642,
+          "decoded_answer": "The oldest one is the most relaxed, like a wise old sage; the second one is always ready for a game; the third one can be naughty but loves a good cuddle; and the youngest one is full of life and always up for an adventure.",
+          "adapter_score": 0.642,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2a7b2336f9560959a1ca/42/B/answer.json"
+        },
+        {
+          "id": "conv-44:135",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nmax is actually **audrey's** childhood dog, not andrew's. in session 13, audrey shares that max had lots of energy, loved fetch, and that they took long walks in the neighborhood, explored new paths, and she shared her worries and hopes with him. andrew has no childhood dog named max mentioned in any of the conversations.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/ed67c8f44a28d35a0a52/42/B/answer.json"
+        },
+        {
+          "id": "conv-47:3",
+          "score": 1.0,
+          "decoded_answer": "**No, only James has pets.** John explicitly said, \"It's a pity that I don't have pets, I'll definitely get one someday.\"",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/cf070ab97f2c36bbd52e/42/B/answer.json"
+        },
+        {
+          "id": "conv-47:25",
+          "score": 0.909,
+          "decoded_answer": "No — James is a Liverpool fan, while John is a Manchester City fan.",
+          "adapter_score": 0.909,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1d0b41fa3d58ba37d2b/42/B/answer.json"
+        },
+        {
+          "id": "conv-47:38",
+          "score": 0.37,
+          "decoded_answer": "He got his dream job, then left his IT job after 3 years and is loving the new job.",
+          "adapter_score": 0.37,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7c31010c467138b0477b/42/B/answer.json"
+        },
+        {
+          "id": "conv-47:55",
+          "score": 0.038,
+          "decoded_answer": "**Not mentioned in the context** — none of the retrieved conversations describe John and his programming friends hosting an online programming competition. (The context only mentions John joining an online programming group around Friday, 19 August 2022, collaborating on a project, and his interest in hosting eSports competitions, but no programming competition was hosted.)",
+          "adapter_score": 0.038,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/73e69fc471c12785832e/42/B/answer.json"
+        },
+        {
+          "id": "conv-47:127",
+          "score": 0.857,
+          "decoded_answer": "Books, movies, and even dreams.",
+          "adapter_score": 0.857,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/5ddc13f14beaefcc7cfa/42/B/answer.json"
+        },
+        {
+          "id": "conv-47:171",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nthe retrieved memories only mention james paying **$10 per cooking class** (session 23, where he says \"at only $10 per class, it's very cheap!\" about his cooking classes). there is no mention of james taking dance classes anywhere in the conversations, so the cost of a dance class is not mentioned.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/09959f2e4b26df17fbac/42/B/answer.json"
+        },
+        {
+          "id": "conv-48:3",
+          "score": 0.19,
+          "decoded_answer": "**2022** — In the conversation on 23 January 2023, Jolene said her mother \"passed away last year,\" meaning approximately 2022.",
+          "adapter_score": 0.19,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1ddfcfc81af56101414/42/B/answer.json"
+        },
+        {
+          "id": "conv-48:5",
+          "score": 0.333,
+          "decoded_answer": "**France** (the pendant was given to her in Paris in 2010).",
+          "adapter_score": 0.333,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8a503987c90553898a18/42/B/answer.json"
+        },
+        {
+          "id": "conv-48:82",
+          "score": 0.575,
+          "decoded_answer": "**The neighborhood, the beach, the park, and the field.**\n\nDeborah hosts yoga classes in her neighborhood (Session 9), does poses on the beach (Dancer Pose and beach classes, Sessions 14 and 28), and shares photos of group yoga in a park and in a field (Session 14).",
+          "adapter_score": 0.575,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/d8acf511868982980470/42/B/answer.json"
+        },
+        {
+          "id": "conv-48:103",
+          "score": 0.111,
+          "decoded_answer": "**Yoga class** — Deborah mentioned she \"bonded with Anna during yesterday's yoga class\" (Session 4).",
+          "adapter_score": 0.111,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9f5601b39570884f6e90/42/B/answer.json"
+        },
+        {
+          "id": "conv-48:149",
+          "score": 1.0,
+          "decoded_answer": "Animal Crossing: New Horizons",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/424da554c76ec583b410/42/B/answer.json"
+        },
+        {
+          "id": "conv-48:223",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\ndeborah did not present at any event recently. it was actually **jolene** who presented at a virtual conference (session 21), where she received positive feedback. deborah's recent activities included attending a yoga retreat near her mom's place and a community meetup, but she is not mentioned as presenting at any event.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c85a21efbda2af2c24ce/42/B/answer.json"
+        },
+        {
+          "id": "conv-49:31",
+          "score": 0.043,
+          "decoded_answer": "By letting go of pressure and unrealistic expectations, making small changes, and finding joy in the little things — knowing that progress takes time.",
+          "adapter_score": 0.043,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6e6a9bd49be34989bf43/42/B/answer.json"
+        },
+        {
+          "id": "conv-49:45",
+          "score": 0.024,
+          "decoded_answer": "**Canada (no specific cities/places named in the context) — approximately late July 2023 (around July 31 – August 6, 2023).**\n\nThis is based on the Session 5 conversation dated 7 August 2023, in which Evan says, \"Last week I went on a trip to Canada\" — placing the trip roughly at the end of July/very beginning of August 2023. The retrieved context does not specify which places within Canada he visited on that trip (the only named Canadian locations, the Rockies and Jasper, were from his May 2023 family trip).",
+          "adapter_score": 0.024,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/43442624d96e577937c5/42/B/answer.json"
+        },
+        {
+          "id": "conv-49:49",
+          "score": 0.667,
+          "decoded_answer": "Evan's son",
+          "adapter_score": 0.667,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1a975f61d7965919cc75/42/B/answer.json"
+        },
+        {
+          "id": "conv-49:98",
+          "score": 1.0,
+          "decoded_answer": "Progress",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/076bfd5337d87b23353c/42/B/answer.json"
+        },
+        {
+          "id": "conv-49:136",
+          "score": 0.485,
+          "decoded_answer": "**Himself** — Evan tells Sam, \"it's important to believe in yourself and take it one day at a time... Your worth is not defined by your weight.\"",
+          "adapter_score": 0.485,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a6f2991365751cbb7dd1/42/B/answer.json"
+        },
+        {
+          "id": "conv-49:181",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nafter reviewing all the retrieved memories (sessions 1, 2, 20, 21, and 25), there is no mention of sam receiving any gift from a close friend. the conversations cover topics like evan's prius and road trips, sam's weight and health struggles, evan's watercolor painting and marriage, and sam's interest in hobbies like hiking and running—but a 1968 kustom k-200a vintage guitar (or any gift) is never mentioned.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b1b6bb8a175ad1be1d7e/42/B/answer.json"
+        },
+        {
+          "id": "conv-50:7",
+          "score": 0,
+          "decoded_answer": "**No.** The context gives no indication that Dave's shop employs a lot of people — it's portrayed as his own shop where he personally works on \"all kinds of cars... from regular maintenance to full restorations of classic cars,\" which \"keeps me busy and happy.\" The \"group of people\" seen in the shop photo appear to be the friends he \"invited... over to celebrate\" the opening, not employees.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b7ab4483c33ebebe52ce/42/B/answer.json"
+        },
+        {
+          "id": "conv-50:30",
+          "score": 0.5,
+          "decoded_answer": "Classic rock",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/471c5b76863288912cde/42/B/answer.json"
+        },
+        {
+          "id": "conv-50:50",
+          "score": 0.207,
+          "decoded_answer": "**Early October 2023** (approximately 8 October 2023) — In the conversation on 15 October 2023, Calvin said he got his new (second) Ferrari \"last week.\"",
+          "adapter_score": 0.207,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c0c4cba6f6f89561c43a/42/B/answer.json"
+        },
+        {
+          "id": "conv-50:178",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nthe emotion of feeling proud when seeing a customer's relief after fixing their car was expressed by **dave**, not calvin. in session 17, dave said: \"it feels really good to make a difference and see their relief when their car is fixed. makes me proud!\" calvin is the musician with the ferrari—he never mentions fixing cars for others or feeling proud in that context.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/fff8f38728ae36a6a0d1/42/B/answer.json"
+        },
+        {
+          "id": "conv-50:197",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nthe conversation never mentions cooking projects. according to session 28 (d28:10), dave posted about how he made his car look like a beast, and it inspired others to start their own **diy projects** — not cooking projects.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/ae343b8dd8c32b04e79e/42/B/answer.json"
+        }
+      ],
+      "stats": {
+        "category_counts": {
+          "1": 13,
+          "3": 9,
+          "2": 10,
+          "4": 15,
+          "5": 11
+        },
+        "cum_accuracy_by_category": {
+          "1": 5.194,
+          "3": 1.506,
+          "2": 1.677,
+          "4": 9.247,
+          "5": 9
+        },
+        "category_counts_by_memory": {
+          "1": {
+            "2": 2,
+            "1": 1,
+            "21": 1,
+            "7": 2,
+            "87": 1,
+            "11": 1,
+            "8": 1,
+            "4": 2,
+            "15": 1
+          },
+          "2": {
+            "38": 1,
+            "36": 1,
+            "64": 1,
+            "66": 1,
+            "1": 2,
+            "85": 1,
+            "74": 1,
+            "21": 1,
+            "60": 1
+          },
+          "4": {
+            "38": 2,
+            "54": 1,
+            "23": 1,
+            "30": 1,
+            "34": 2,
+            "3": 1,
+            "39": 1,
+            "49": 1,
+            "66": 1,
+            "6": 1,
+            "48": 1,
+            "13": 1,
+            "50": 1
+          },
+          "5": {
+            "49": 1,
+            "24": 1,
+            "54": 2,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "40": 1,
+            "44": 1,
+            "76": 1
+          },
+          "3": {
+            "13": 1,
+            "69": 1,
+            "61": 1,
+            "2": 2,
+            "37": 1,
+            "23": 1,
+            "10": 1
+          }
+        },
+        "cum_accuracy_by_category_by_memory": {
+          "1": {
+            "2": 1.5,
+            "1": 0.258,
+            "21": 0.16,
+            "7": 0.8079999999999999,
+            "87": 0.0,
+            "11": 0.0,
+            "8": 0.356,
+            "4": 1.075,
+            "15": 0.667
+          },
+          "2": {
+            "38": 0.4,
+            "36": 0.353,
+            "64": 0.154,
+            "66": 0.121,
+            "1": 0.259,
+            "85": 0.121,
+            "74": 0.038,
+            "21": 0.024,
+            "60": 0.207
+          },
+          "4": {
+            "38": 0.8160000000000001,
+            "54": 0.629,
+            "23": 0,
+            "30": 1.0,
+            "34": 1.593,
+            "3": 0.923,
+            "39": 0,
+            "49": 0.833,
+            "66": 0.857,
+            "6": 0.111,
+            "48": 1.0,
+            "13": 1.0,
+            "50": 0.485
+          },
+          "5": {
+            "49": 1,
+            "24": 0,
+            "54": 1,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "40": 1,
+            "44": 1,
+            "76": 1
+          },
+          "3": {
+            "13": 0,
+            "69": 0,
+            "61": 0,
+            "2": 0.44,
+            "37": 0.909,
+            "23": 0.043,
+            "10": 0
+          }
+        },
+        "context_length_counts": {
+          "25": 1,
+          "15": 1,
+          "12": 2,
+          "79": 1,
+          "4": 1,
+          "51": 1,
+          "20": 1,
+          "19": 1,
+          "6": 1,
+          "13": 1,
+          "75": 1
+        },
+        "cum_accuracy_by_context_length": {
+          "25": 0.5,
+          "15": 0.258,
+          "12": 0.8270000000000001,
+          "79": 0.208,
+          "4": 0.0,
+          "51": 0.0,
+          "20": 0.356,
+          "19": 0.6,
+          "6": 1.0,
+          "13": 0.575,
+          "75": 0.5
+        }
+      }
+    },
+    {
+      "arm": "B",
+      "seed": 43,
+      "n": 55,
+      "rows": [
+        {
+          "id": "conv-26:15",
+          "score": 0.625,
+          "decoded_answer": "Running, reading, playing her violin, camping, painting, pottery with clay, hiking in the mountains, and exploring forests.",
+          "adapter_score": 0.625,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9eb3ff9b92e20c272bf3/43/B/answer.json"
+        },
+        {
+          "id": "conv-26:46",
+          "score": 0.235,
+          "decoded_answer": "**Yes, Melanie is an ally** — she consistently supports Caroline, praising her for \"spreading awareness and getting others involved in the LGBTQ community\" and calling her \"so brave to speak up for the trans community.\"",
+          "adapter_score": 0.235,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7834d8fd7fa7d6a7f2c3/43/B/answer.json"
+        },
+        {
+          "id": "conv-26:53",
+          "score": 0.216,
+          "decoded_answer": "**Around 23 August, 2023** — In Session 13 (on 23 August, 2023), Caroline said, \"Guess what I did this week? I took the first step towards becoming a mom - I applied to adoption agencies!\"",
+          "adapter_score": 0.216,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/27120a6f8bb0afc7607e/43/B/answer.json"
+        },
+        {
+          "id": "conv-26:124",
+          "score": 0.308,
+          "decoded_answer": "A dog named Oliver, a cat named Luna, and another cat named Bailey.",
+          "adapter_score": 0.308,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2ff10e0bd34a145d4966/43/B/answer.json"
+        },
+        {
+          "id": "conv-26:134",
+          "score": 0.629,
+          "decoded_answer": "Do your research and find an adoption agency or lawyer; gather documents like references, financial info and medical checks; and prepare emotionally, since the wait can be hard.",
+          "adapter_score": 0.629,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/56f21a91a6cb7ab2a2ca/43/B/answer.json"
+        },
+        {
+          "id": "conv-26:183",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nwhile \"brave\" by sara bareilles is mentioned in the conversation, it is significant to **caroline**, not melanie. caroline shared that the song reminds her of being courageous and fighting for what's right (session 15, d15:23). melanie's musical preferences mentioned include classical music (bach and mozart) and ed sheeran's \"perfect,\" but no song about courage was attributed to her.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8b5cc03bb462532e2b3e/43/B/answer.json"
+        },
+        {
+          "id": "conv-30:17",
+          "score": 0.258,
+          "decoded_answer": "After losing her job, she wanted to take control of her own destiny.",
+          "adapter_score": 0.258,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/20f8786539d1d8f178e5/43/B/answer.json"
+        },
+        {
+          "id": "conv-30:25",
+          "score": 0.16,
+          "decoded_answer": "A place for people to dance and express themselves.",
+          "adapter_score": 0.16,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/0d340b7bcc51ba5a80e1/43/B/answer.json"
+        },
+        {
+          "id": "conv-30:30",
+          "score": 0.207,
+          "decoded_answer": "**June 20, 2023** — In the conversation on 19 June 2023, Jon said \"The official opening night is tomorrow,\" meaning the studio opens the next day, i.e., 20 June 2023.",
+          "adapter_score": 0.207,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/03ca455260af98f55f79/43/B/answer.json"
+        },
+        {
+          "id": "conv-30:60",
+          "score": 0,
+          "decoded_answer": "Most alive (per Session 11, where Jon says dancing is \"where I'm most alive\").",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2b7429363c170bd7baca/43/B/answer.json"
+        },
+        {
+          "id": "conv-30:65",
+          "score": 1.0,
+          "decoded_answer": "The Lean Startup",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bba9b5b0686ef2d4a38e/43/B/answer.json"
+        },
+        {
+          "id": "conv-30:95",
+          "score": 0,
+          "decoded_answer": "**(b) a trophy**\n\nin session 9, gina shared a photo of one of her trophies from a dance contest, describing it as \"a nice reminder of the hard work, dedication and joy it brings.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/44dda4484463ddd72a49/43/B/answer.json"
+        },
+        {
+          "id": "conv-41:8",
+          "score": 0,
+          "decoded_answer": "Strained — his car troubles were \"putting a strain on my wallet.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/656fca989934f61d29b9/43/B/answer.json"
+        },
+        {
+          "id": "conv-41:38",
+          "score": 0.214,
+          "decoded_answer": "2 July, 2023 (the day before the 3 July, 2023 conversation, where Maria mentioned \"something not so great happened yesterday\" and that \"a car ran a red light and hit us\").",
+          "adapter_score": 0.214,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/df60d55090e886d9efec/43/B/answer.json"
+        },
+        {
+          "id": "conv-41:57",
+          "score": 0.208,
+          "decoded_answer": "Veterans and their families, and victims of domestic abuse.",
+          "adapter_score": 0.208,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a9faede51901aee50d78/43/B/answer.json"
+        },
+        {
+          "id": "conv-41:89",
+          "score": 0.667,
+          "decoded_answer": "He cares about making a real impact and hopes to raise awareness and start conversations to create positive change.",
+          "adapter_score": 0.667,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/bf2e1fbc28c6c939d25c/43/B/answer.json"
+        },
+        {
+          "id": "conv-42:53",
+          "score": 0.0,
+          "decoded_answer": "**Once** — the only time mentioned is when he \"took my turtles to the beach in Tampa yesterday!\" (Session 29).",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/441a72b4fe5a95c62410/43/B/answer.json"
+        },
+        {
+          "id": "conv-42:60",
+          "score": 0,
+          "decoded_answer": "**Not mentioned in the context** — the retrieved memories only reference Nate's gaming (tournaments, a game controller, and video games) but never specify which console he owns.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6730e78a0a2ab7b123d1/43/B/answer.json"
+        },
+        {
+          "id": "conv-42:64",
+          "score": 0.129,
+          "decoded_answer": "**Around 5 November 2022** — In the conversation on 7 November 2022, Nate said he won the big Valorant tournament \"last Saturday,\" which would be approximately 5 November 2022.",
+          "adapter_score": 0.129,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/157ea3da323227d3090c/43/B/answer.json"
+        },
+        {
+          "id": "conv-42:99",
+          "score": 0.923,
+          "decoded_answer": "Submit it to some film festivals and (hopefully) get producers and directors to check it out.",
+          "adapter_score": 0.923,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8e93ad84b9b142f253e0/43/B/answer.json"
+        },
+        {
+          "id": "conv-42:129",
+          "score": 1.0,
+          "decoded_answer": "Iron Man",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b4ad1c1b23d5c7e6f9b9/43/B/answer.json"
+        },
+        {
+          "id": "conv-42:219",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nwhile joanna mentions that spider-man is her favorite **superhero** (and that she loves superheroes in general), no supervillain is ever mentioned in any of the conversations. spider-man is a hero, not a villain, so he doesn't fit the question's criteria.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/777cc94ea4f859c6a8e9/43/B/answer.json"
+        },
+        {
+          "id": "conv-43:21",
+          "score": 0.356,
+          "decoded_answer": "New York City and Seattle",
+          "adapter_score": 0.356,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2f29423f5596c9f3df24/43/B/answer.json"
+        },
+        {
+          "id": "conv-43:51",
+          "score": 0.08,
+          "decoded_answer": "**A yoga pose like the one John shared — \"a good way to work out your legs and core\"** (the balance/stability pose he demonstrated on his blue mat).",
+          "adapter_score": 0.08,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/e4252022dc6e128ca8b5/43/B/answer.json"
+        },
+        {
+          "id": "conv-43:55",
+          "score": 0.1,
+          "decoded_answer": "Around December 2022 (he said on 6 December 2023 that he'd been playing professionally for \"just under a year\").",
+          "adapter_score": 0.1,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/646e96e75f7c8d6b13c6/43/B/answer.json"
+        },
+        {
+          "id": "conv-43:115",
+          "score": 0,
+          "decoded_answer": "**Crazy** — John says, \"The b-ball games have been crazy.\"",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a60455bb634a02ece875/43/B/answer.json"
+        },
+        {
+          "id": "conv-43:129",
+          "score": 0.833,
+          "decoded_answer": "Write it down and mail it to him.",
+          "adapter_score": 0.833,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c64259bff02485eda3ad/43/B/answer.json"
+        },
+        {
+          "id": "conv-43:220",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nthe love for writing and reading as a motivation belongs to **tim**, not john. in session 19 (d19:9), tim says: \"for me, it's writing and reading. that's what helps me stay motivated and push myself to get better.\" john's motivations, on the other hand, are centered on basketball—his passion for the game, his teammates' belief in him, and his love for improving his skills. john's reading interests (personal development books and \"the alchemist\") inspire his dreams and mindset, but the conversation never mentions john pushing himself to get better at writing and reading.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1fcde1aad0a4cee6f313/43/B/answer.json"
+        },
+        {
+          "id": "conv-44:14",
+          "score": 0.5,
+          "decoded_answer": "**Being outdoors** (he misses being out in nature and hiking, which is hard with city living and his work-life balance).",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f13d575191d073e55f4f/43/B/answer.json"
+        },
+        {
+          "id": "conv-44:52",
+          "score": 0.128,
+          "decoded_answer": "**Spot birds when he hikes on weekends** — Andrew already spots birds during his weekend hikes (e.g., at Fox Hollow), so he could fit birdwatching into his city schedule by combining it with those hikes.",
+          "adapter_score": 0.128,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a47a8ba8d03ba2e8ead3/43/B/answer.json"
+        },
+        {
+          "id": "conv-44:57",
+          "score": 0.222,
+          "decoded_answer": "**22 November, 2023** (the date of the conversation where Andrew first mentions adopting and naming Scout).",
+          "adapter_score": 0.222,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a3ac684e4153002b5565/43/B/answer.json"
+        },
+        {
+          "id": "conv-44:84",
+          "score": 0.642,
+          "decoded_answer": "The oldest one is the most relaxed, like a wise old sage; the second one is always ready for a game; the third one can be naughty but loves a good cuddle; and the youngest one is full of life and always up for an adventure.",
+          "adapter_score": 0.642,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/2a7b2336f9560959a1ca/43/B/answer.json"
+        },
+        {
+          "id": "conv-44:135",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nwhile option (a) describes memories of long walks in the neighborhood, exploring new paths, and sharing worries and hopes, these memories belong to **audrey**, not andrew. in session 13, audrey explains that max was *her* childhood dog, and she is the one who shared those fond memories of their walks together. andrew's own childhood dog is never mentioned in any of the conversations.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/ed67c8f44a28d35a0a52/43/B/answer.json"
+        },
+        {
+          "id": "conv-47:3",
+          "score": 1.0,
+          "decoded_answer": "**No, only James has pets.** John said, \"It's a pity that I don't have pets, I'll definitely get one someday.\"",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/cf070ab97f2c36bbd52e/43/B/answer.json"
+        },
+        {
+          "id": "conv-47:25",
+          "score": 0.909,
+          "decoded_answer": "No — James is a Liverpool fan, while John is a Manchester City fan.",
+          "adapter_score": 0.909,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1d0b41fa3d58ba37d2b/43/B/answer.json"
+        },
+        {
+          "id": "conv-47:38",
+          "score": 0.461,
+          "decoded_answer": "**Short answer:** John got his dream job, then left his IT job after 3 years and is loving the new job, wanting to become an organizer of gaming tournaments.",
+          "adapter_score": 0.461,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/7c31010c467138b0477b/43/B/answer.json"
+        },
+        {
+          "id": "conv-47:55",
+          "score": 0.043,
+          "decoded_answer": "**Not mentioned in the context.**\n\nNone of the retrieved conversations describe John and his programming friends hosting an online programming competition. The context only mentions John joining an online programming group (Session 20, 21 August 2022) and collaborating on a project with a member, but no competition was hosted.",
+          "adapter_score": 0.043,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/73e69fc471c12785832e/43/B/answer.json"
+        },
+        {
+          "id": "conv-47:127",
+          "score": 0.6,
+          "decoded_answer": "various sources like books, movies, and even dreams",
+          "adapter_score": 0.6,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/5ddc13f14beaefcc7cfa/43/B/answer.json"
+        },
+        {
+          "id": "conv-47:171",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\njames never mentions taking dance classes. what is mentioned is that he signed up for a **cooking** class, which costs $10 per class (session 23: \"at only $10 per class, it's very cheap!\"). since the question asks about a *dance* class, the correct answer is that it was not mentioned.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/09959f2e4b26df17fbac/43/B/answer.json"
+        },
+        {
+          "id": "conv-48:3",
+          "score": 0.19,
+          "decoded_answer": "**2022** — In Session 1 (23 January, 2023), Jolene said her mother \"passed away last year,\" meaning approximately 2022.",
+          "adapter_score": 0.19,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/f1ddfcfc81af56101414/43/B/answer.json"
+        },
+        {
+          "id": "conv-48:5",
+          "score": 0.235,
+          "decoded_answer": "**France** — Jolene's mother gave her the pendant in 2010 in Paris, which is in France.",
+          "adapter_score": 0.235,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/8a503987c90553898a18/43/B/answer.json"
+        },
+        {
+          "id": "conv-48:82",
+          "score": 0.496,
+          "decoded_answer": "**Short answer:** In the neighborhood (where she hosts classes), at a yoga retreat, on the beach, in a park, and in a field.",
+          "adapter_score": 0.496,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/d8acf511868982980470/43/B/answer.json"
+        },
+        {
+          "id": "conv-48:103",
+          "score": 0.125,
+          "decoded_answer": "**Yoga class** — Deborah said she \"bonded with Anna during yesterday's yoga class.\"",
+          "adapter_score": 0.125,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/9f5601b39570884f6e90/43/B/answer.json"
+        },
+        {
+          "id": "conv-48:149",
+          "score": 1.0,
+          "decoded_answer": "Animal Crossing: New Horizons",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/424da554c76ec583b410/43/B/answer.json"
+        },
+        {
+          "id": "conv-48:223",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\ndeborah did not present at any event in the conversations. it was actually **jolene** who presented at a virtual conference (session 21), where she received positive feedback. deborah's recent activities included attending a yoga retreat near her mom's place, hosting a neighborhood yoga class, and going to a community meetup.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c85a21efbda2af2c24ce/43/B/answer.json"
+        },
+        {
+          "id": "conv-49:31",
+          "score": 0,
+          "decoded_answer": "**Short answer:** By taking small steps, letting go of pressure and unrealistic expectations, and finding joy in the little things — supporting each other since progress takes time.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/6e6a9bd49be34989bf43/43/B/answer.json"
+        },
+        {
+          "id": "conv-49:49",
+          "score": 0.667,
+          "decoded_answer": "Evan's son",
+          "adapter_score": 0.667,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/1a975f61d7965919cc75/43/B/answer.json"
+        },
+        {
+          "id": "conv-49:98",
+          "score": 1.0,
+          "decoded_answer": "Progress",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/076bfd5337d87b23353c/43/B/answer.json"
+        },
+        {
+          "id": "conv-49:136",
+          "score": 0.432,
+          "decoded_answer": "**Believe in yourself** — Evan tells Sam, \"it's important to believe in yourself and take it one day at a time,\" adding that \"your worth is not defined by your weight.\"",
+          "adapter_score": 0.432,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/a6f2991365751cbb7dd1/43/B/answer.json"
+        },
+        {
+          "id": "conv-49:181",
+          "score": 1,
+          "decoded_answer": "**(a) not mentioned in the conversation**\n\nnone of the retrieved sessions mention sam receiving a gift from a close friend. the conversations cover topics like evan's new prius, trips to the rockies and jasper, evan's marriage, watercolor painting, and sam's struggles with weight and health—but no gift to sam is ever discussed.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b1b6bb8a175ad1be1d7e/43/B/answer.json"
+        },
+        {
+          "id": "conv-50:7",
+          "score": 0,
+          "decoded_answer": "**Not mentioned** — the context doesn't say how many people Dave's shop employs. Dave describes working on cars himself (\"I work on all kinds of cars at the shop... It keeps me busy and happy!\"), and while he mentions teaming up with a local garage where he gets to \"work with awesome mechanics,\" there's no mention of employees at his own shop.",
+          "adapter_score": 0.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/b7ab4483c33ebebe52ce/43/B/answer.json"
+        },
+        {
+          "id": "conv-50:30",
+          "score": 0.5,
+          "decoded_answer": "classic rock",
+          "adapter_score": 0.5,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/471c5b76863288912cde/43/B/answer.json"
+        },
+        {
+          "id": "conv-50:50",
+          "score": 0.13,
+          "decoded_answer": "**Around 8 October 2023 (early October 2023).**\n\nIn the conversation on 15 October 2023 (Session 23), Calvin said, \"Last week, I got a new Ferrari!\" — indicating he bought his second Ferrari approximately one week before that conversation, i.e., around 8 October 2023.",
+          "adapter_score": 0.13,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/c0c4cba6f6f89561c43a/43/B/answer.json"
+        },
+        {
+          "id": "conv-50:178",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nthis question contains a mix-up between the two participants. it was **dave**, not calvin, who fixes cars for a living and mentioned feeling this emotion. in session 17, dave said: \"it feels really good to make a difference and see their relief when their car is fixed. makes me proud!\" calvin, on the other hand, is the musician with the ferrari who takes his car in for servicing — he never mentions fixing anyone's car or feeling proud of a customer's relief.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/fff8f38728ae36a6a0d1/43/B/answer.json"
+        },
+        {
+          "id": "conv-50:197",
+          "score": 1,
+          "decoded_answer": "**(b) not mentioned in the conversation.**\n\nthe conversation never mentions cooking projects. according to session 28, dave posted about how he made his car look like a beast, which inspired others to start their own **diy (car) projects** — not cooking projects.",
+          "adapter_score": 1.0,
+          "prediction_file": "sampled-40-60/predictions/external/locomo/reasoningbank/ae343b8dd8c32b04e79e/43/B/answer.json"
+        }
+      ],
+      "stats": {
+        "category_counts": {
+          "1": 12,
+          "3": 9,
+          "2": 9,
+          "4": 15,
+          "5": 10
+        },
+        "cum_accuracy_by_category": {
+          "1": 5.231,
+          "3": 1.5870000000000002,
+          "2": 1.451,
+          "4": 9.159,
+          "5": 9
+        },
+        "category_counts_by_memory": {
+          "1": {
+            "2": 2,
+            "1": 1,
+            "21": 1,
+            "7": 2,
+            "11": 1,
+            "8": 1,
+            "4": 2,
+            "15": 1
+          },
+          "2": {
+            "38": 1,
+            "36": 1,
+            "64": 1,
+            "66": 1,
+            "1": 2,
+            "85": 1,
+            "74": 1,
+            "60": 1
+          },
+          "4": {
+            "38": 2,
+            "54": 1,
+            "23": 1,
+            "30": 1,
+            "34": 2,
+            "3": 1,
+            "39": 1,
+            "49": 1,
+            "66": 1,
+            "6": 1,
+            "48": 1,
+            "13": 1,
+            "50": 1
+          },
+          "5": {
+            "49": 1,
+            "24": 1,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "54": 1,
+            "40": 1,
+            "44": 1,
+            "76": 1
+          },
+          "3": {
+            "13": 1,
+            "69": 1,
+            "61": 1,
+            "2": 2,
+            "37": 1,
+            "23": 1,
+            "10": 1
+          }
+        },
+        "cum_accuracy_by_category_by_memory": {
+          "1": {
+            "2": 1.625,
+            "1": 0.258,
+            "21": 0.16,
+            "7": 0.708,
+            "11": 0.0,
+            "8": 0.356,
+            "4": 0.996,
+            "15": 0.667
+          },
+          "2": {
+            "38": 0.216,
+            "36": 0.207,
+            "64": 0.214,
+            "66": 0.129,
+            "1": 0.29000000000000004,
+            "85": 0.222,
+            "74": 0.043,
+            "60": 0.13
+          },
+          "4": {
+            "38": 0.95,
+            "54": 0.629,
+            "23": 0,
+            "30": 1.0,
+            "34": 1.667,
+            "3": 0.923,
+            "39": 0,
+            "49": 0.833,
+            "66": 0.6,
+            "6": 0.125,
+            "48": 1.0,
+            "13": 1.0,
+            "50": 0.432
+          },
+          "5": {
+            "49": 1,
+            "24": 0,
+            "34": 1,
+            "58": 1,
+            "39": 1,
+            "65": 1,
+            "54": 1,
+            "40": 1,
+            "44": 1,
+            "76": 1
+          },
+          "3": {
+            "13": 0,
+            "69": 0,
+            "61": 0.08,
+            "2": 0.363,
+            "37": 0.909,
+            "23": 0,
+            "10": 0
+          }
+        },
+        "context_length_counts": {
+          "25": 1,
+          "15": 1,
+          "12": 2,
+          "79": 1,
+          "51": 1,
+          "20": 1,
+          "19": 1,
+          "6": 1,
+          "13": 1,
+          "75": 1
+        },
+        "cum_accuracy_by_context_length": {
+          "25": 0.625,
+          "15": 0.258,
+          "12": 0.8270000000000001,
+          "79": 0.208,
+          "51": 0.0,
+          "20": 0.356,
+          "19": 0.5,
+          "6": 1.0,
+          "13": 0.496,
+          "75": 0.5
+        }
+      }
+    }
+  ]
+}

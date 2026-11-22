@@ -443,6 +443,7 @@ def _markdown(report):
                 "评分口径为 "
                 + {
                     "qwen_ollama": "Qwen · LongMemEval 原版分题型提示",
+                    "maas_rubric": "华为云独立盲评 · LongMemEval 原版分题型提示",
                     "official_openai": "LongMemEval 官方 GPT-4o",
                     "official_locomo": "LoCoMo 官方题型评分",
                 }.get(track, track)

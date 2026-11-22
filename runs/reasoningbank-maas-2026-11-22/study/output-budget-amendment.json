@@ -1,0 +1,23 @@
+{
+  "development": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small",
+  "task_budget_before": 768,
+  "task_budget_validation": 3072,
+  "all_arms_and_seeds": true,
+  "selection": "Use the registered MaaS blind rubric. Require complete A/B coverage on both seeds, nonnegative delta on each seed and strictly positive average. Tie-break by edit count then version fingerprint.",
+  "source": "/Users/lin/Desktop/memory-harness/runs/local/reasoningbank-maas-small/development.log",
+  "basis": "On three development original requests the provider returned finish_reason=length at 768 completion tokens and no final content. Independent validation registered before comparing any prior validation result.",
+  "affected_development_slots": [
+    [
+      "38146c39",
+      43
+    ],
+    [
+      "195a1a1b",
+      42
+    ],
+    [
+      "08f4fc43",
+      42
+    ]
+  ]
+}

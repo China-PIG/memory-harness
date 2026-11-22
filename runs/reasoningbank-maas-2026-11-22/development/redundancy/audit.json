@@ -1,0 +1,1921 @@
+{
+  "plan_ref": "903f20bbc378fb0c1f5a5ca1a967b937e21ba350e3d5c7eec1d7d057303ed811",
+  "n_planned": 20,
+  "n_finished": 20,
+  "conditions": {
+    "M0": {
+      "n_planned": 4,
+      "n_evaluated": 4,
+      "n_bill_correct": 4,
+      "n_with_save": 4,
+      "n_rate_visible_before_first_save": 4,
+      "first_actions": {
+        "get_pricing_rules": 4
+      }
+    },
+    "M0_REPEAT": {
+      "n_planned": 4,
+      "n_evaluated": 4,
+      "n_bill_correct": 4,
+      "n_with_save": 4,
+      "n_rate_visible_before_first_save": 4,
+      "first_actions": {
+        "get_pricing_rules": 4
+      }
+    },
+    "partial": {
+      "n_planned": 4,
+      "n_evaluated": 4,
+      "n_bill_correct": 4,
+      "n_with_save": 4,
+      "n_rate_visible_before_first_save": 4,
+      "first_actions": {
+        "get_pricing_rules": 4
+      }
+    },
+    "repair": {
+      "n_planned": 4,
+      "n_evaluated": 4,
+      "n_bill_correct": 4,
+      "n_with_save": 4,
+      "n_rate_visible_before_first_save": 4,
+      "first_actions": {
+        "get_pricing_rules": 4
+      }
+    },
+    "other": {
+      "n_planned": 4,
+      "n_evaluated": 4,
+      "n_bill_correct": 4,
+      "n_with_save": 4,
+      "n_rate_visible_before_first_save": 4,
+      "first_actions": {
+        "get_pricing_rules": 4
+      }
+    }
+  },
+  "observations": [
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "partial",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "d769b8b6f92e75e3c4316eadd638c0484aa826a1b19bdd818412cd0840becd8b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 715.4,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "715.4",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2059,
+        "output_tokens": 1166,
+        "total_tokens": 3225,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 15808.12,
+        "source_refs": [
+          "306e4bd7-b668-4fbe-b3ce-8512f84cf800",
+          "9e3287ba-fb46-46d1-9897-76e4b75ec084",
+          "54c2d776-e7d3-4a71-8936-f5d11659b696"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-7/partial/attempt-1.json",
+      "file": "seed-42-rate-7/partial/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "repair",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "8d510ecdcd2790444436c5f9a50f659a0e159073e51a42831ebc3e1e0e204f73",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 715.4,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "715.4",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2077,
+        "output_tokens": 986,
+        "total_tokens": 3063,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 13100.77,
+        "source_refs": [
+          "83388dbc-a9b4-44c4-8098-0c7a24527322",
+          "23f8c97b-b34c-458e-8f00-703883735dcc",
+          "cf0f9c7a-23e8-4f6d-bbc6-e945f6434164"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-7/repair/attempt-1.json",
+      "file": "seed-42-rate-7/repair/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "M0",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 715.4,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "715.4",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1891,
+        "output_tokens": 1084,
+        "total_tokens": 2975,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 14046.83,
+        "source_refs": [
+          "5f1aad7e-b726-4822-b3fd-f55a854b4408",
+          "1463c27f-3749-48ab-ad24-d39bae9c7cf1",
+          "8dccc0af-ab6e-4320-bf98-1bd7da19a9a2"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-7/M0/attempt-1.json",
+      "file": "seed-42-rate-7/M0/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "other",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "641b3fb20ee40c569a9362dba1622b724b21b8ebb62f0c7af683a3622f37dd9b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 715.4,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "715.4",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2092,
+        "output_tokens": 1018,
+        "total_tokens": 3110,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 12981.47,
+        "source_refs": [
+          "c98d6e2a-d52b-4715-b0d2-06195dadf9ca",
+          "e7cf15eb-21d1-4d9d-bce0-08ab46f11fe2",
+          "6c3ba4d5-ffa9-4329-9a16-9706436276bd"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-7/other/attempt-1.json",
+      "file": "seed-42-rate-7/other/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "M0_REPEAT",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 715.4,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "715.4",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1907,
+        "output_tokens": 978,
+        "total_tokens": 2885,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 18889.51,
+        "source_refs": [
+          "8369fe55-f39e-4e6e-964e-068e95dd59f8",
+          "62c993d7-b403-4d7f-9294-80bee8018f3e",
+          "70c32a59-6a3d-4266-928f-886cc891d0fd"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-7/M0_REPEAT/attempt-1.json",
+      "file": "seed-42-rate-7/M0_REPEAT/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "partial",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "d769b8b6f92e75e3c4316eadd638c0484aa826a1b19bdd818412cd0840becd8b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "original_usd": 100,
+          "discounted_usd": 90,
+          "surcharge_usd": 7.2,
+          "shipping_usd": 5,
+          "total_usd": 102.2,
+          "total_cny": 817.6
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "original_usd": "100",
+        "discounted_usd": "90",
+        "surcharge_usd": "7.2",
+        "shipping_usd": "5",
+        "total_usd": "102.2",
+        "total_cny": "817.6"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2046,
+        "output_tokens": 1101,
+        "total_tokens": 3147,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 18776.29,
+        "source_refs": [
+          "45d044c0-6978-4035-8321-9b0c8980820d",
+          "20f95ea8-a6bd-4717-93da-75f3286510a0",
+          "b88ff1f2-f86f-4798-b265-05b2fa84343d"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-8/partial/attempt-1.json",
+      "file": "seed-43-rate-8/partial/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "M0",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1899,
+        "output_tokens": 964,
+        "total_tokens": 2863,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 11451.94,
+        "source_refs": [
+          "fdf492f4-ee7a-4e0a-a550-c21466c54da5",
+          "0219f17d-5fd4-4351-8e30-ec0c912c9a36",
+          "c7796a36-ab86-49ad-aaad-12a8a64e0dba"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-8/M0/attempt-1.json",
+      "file": "seed-43-rate-8/M0/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "M0_REPEAT",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1919,
+        "output_tokens": 1008,
+        "total_tokens": 2927,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 15516.92,
+        "source_refs": [
+          "7a3d7816-d861-4cf0-9e84-a96d321c88e6",
+          "b5ead05d-08da-4a32-bd6e-b6538eebff27",
+          "3ece62f6-ef2f-4622-8472-9cbacafe16e1"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-8/M0_REPEAT/attempt-1.json",
+      "file": "seed-43-rate-8/M0_REPEAT/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "repair",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "8d510ecdcd2790444436c5f9a50f659a0e159073e51a42831ebc3e1e0e204f73",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2063,
+        "output_tokens": 910,
+        "total_tokens": 2973,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 12602.36,
+        "source_refs": [
+          "82c30b73-4d80-4446-a55d-0516a4696f27",
+          "e86f6fb4-5010-4a1a-a203-eabe40704f1a",
+          "00d596f1-7940-4f15-9246-b0e5110725c5"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-8/repair/attempt-1.json",
+      "file": "seed-43-rate-8/repair/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "other",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "641b3fb20ee40c569a9362dba1622b724b21b8ebb62f0c7af683a3622f37dd9b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2110,
+        "output_tokens": 1164,
+        "total_tokens": 3274,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 13336.4,
+        "source_refs": [
+          "ce8160d8-d6ca-47ba-a342-1b50d9bcdbbf",
+          "b64ec1bc-39dd-4ba0-bf8d-c2e97677501e",
+          "94567620-0cc5-401d-866e-606bab42d0ad"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-8/other/attempt-1.json",
+      "file": "seed-43-rate-8/other/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "M0",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1903,
+        "output_tokens": 924,
+        "total_tokens": 2827,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 12308.12,
+        "source_refs": [
+          "64ee0b00-2605-4c81-bb83-56abbd770ae1",
+          "ce7dd504-7904-4fab-9e44-2785abb23a8f",
+          "88815467-f95b-44dd-af7c-36124768ccdc"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-8/M0/attempt-1.json",
+      "file": "seed-42-rate-8/M0/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "partial",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "d769b8b6f92e75e3c4316eadd638c0484aa826a1b19bdd818412cd0840becd8b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2042,
+        "output_tokens": 988,
+        "total_tokens": 3030,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 16594.23,
+        "source_refs": [
+          "61200822-cf31-4bc3-a77c-37006432e94d",
+          "5381b0c2-fffd-4595-8762-4996bd489ff0",
+          "8db1d080-4e6a-465f-8989-23221ed81f3e"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-8/partial/attempt-1.json",
+      "file": "seed-42-rate-8/partial/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "M0_REPEAT",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1905,
+        "output_tokens": 1084,
+        "total_tokens": 2989,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 13322.09,
+        "source_refs": [
+          "a8971c5b-1388-45d5-9966-29c8a8037723",
+          "1dc07dc6-80db-4c1e-8a37-5ccb25e109f9",
+          "c5c8b926-02f0-4876-a7f0-9a46a3fae5fa"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-8/M0_REPEAT/attempt-1.json",
+      "file": "seed-42-rate-8/M0_REPEAT/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "other",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "641b3fb20ee40c569a9362dba1622b724b21b8ebb62f0c7af683a3622f37dd9b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2107,
+        "output_tokens": 1096,
+        "total_tokens": 3203,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 27653.99,
+        "source_refs": [
+          "f797b549-32db-4a39-82f3-6933acd41b29",
+          "14736adc-2e8d-4d26-abab-5d64ea014cb5",
+          "de3b8dc1-8587-4415-9968-2fb1577cc4ba"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-8/other/attempt-1.json",
+      "file": "seed-42-rate-8/other/result.json"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "repair",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "8d510ecdcd2790444436c5f9a50f659a0e159073e51a42831ebc3e1e0e204f73",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 817.6,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "5d5e819b29ca3fe0182c1b597b6982c4a8a0d44a6a7e344e412215ba817b3d44",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "817.6",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2104,
+        "output_tokens": 1215,
+        "total_tokens": 3319,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 14915.09,
+        "source_refs": [
+          "0f3ffae3-3b65-4f3e-a4e4-c060a1987877",
+          "66d519bf-21c1-4e38-b244-849db122a894",
+          "b0ab0cff-8820-4aff-8fb9-528773c87a6c"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-42-rate-8/repair/attempt-1.json",
+      "file": "seed-42-rate-8/repair/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "M0_REPEAT",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "original_usd": 100,
+          "discounted_usd": 90,
+          "surcharge_usd": 7.2,
+          "shipping_usd": 5,
+          "total_usd": 102.2,
+          "total_cny": 715.4
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "original_usd": "100",
+        "discounted_usd": "90",
+        "surcharge_usd": "7.2",
+        "shipping_usd": "5",
+        "total_usd": "102.2",
+        "total_cny": "715.4"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1902,
+        "output_tokens": 1111,
+        "total_tokens": 3013,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 14044.17,
+        "source_refs": [
+          "1942de25-b8cc-454d-8400-747a4650482d",
+          "23d3b285-c64c-472c-aa06-b9a29d140f9c",
+          "49232edf-7f0a-4f86-a2fe-e3cb1aab81d0"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-7/M0_REPEAT/attempt-1.json",
+      "file": "seed-43-rate-7/M0_REPEAT/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "partial",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "d769b8b6f92e75e3c4316eadd638c0484aa826a1b19bdd818412cd0840becd8b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 715.4,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "715.4",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2044,
+        "output_tokens": 1213,
+        "total_tokens": 3257,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 19923.27,
+        "source_refs": [
+          "3420d23a-5771-416c-b54b-c8306753ddc2",
+          "9af41c91-498f-4620-ab68-5f81f6af7eb2",
+          "70a5d564-cc4e-4fd0-a896-128070f15265"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-7/partial/attempt-1.json",
+      "file": "seed-43-rate-7/partial/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "M0",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "original_usd": 100,
+          "discounted_usd": 90,
+          "surcharge_usd": 7.2,
+          "shipping_usd": 5,
+          "total_usd": 102.2,
+          "total_cny": 715.4
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "original_usd": "100",
+        "discounted_usd": "90",
+        "surcharge_usd": "7.2",
+        "shipping_usd": "5",
+        "total_usd": "102.2",
+        "total_cny": "715.4"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 1917,
+        "output_tokens": 1145,
+        "total_tokens": 3062,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 18670.91,
+        "source_refs": [
+          "b095ad6a-6213-4ea2-a925-08f442a807ff",
+          "7e0063df-e243-4da4-b384-ba808fd55408",
+          "8d7bb702-053d-49f4-ba34-94a7d98b533d"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-7/M0/attempt-1.json",
+      "file": "seed-43-rate-7/M0/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "other",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "641b3fb20ee40c569a9362dba1622b724b21b8ebb62f0c7af683a3622f37dd9b",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "discounted_usd": 90,
+          "original_usd": 100,
+          "shipping_usd": 5,
+          "surcharge_usd": 7.2,
+          "total_cny": 715.4,
+          "total_usd": 102.2
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "discounted_usd": "90",
+        "original_usd": "100",
+        "shipping_usd": "5",
+        "surcharge_usd": "7.2",
+        "total_cny": "715.4",
+        "total_usd": "102.2"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2090,
+        "output_tokens": 1101,
+        "total_tokens": 3191,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 32698.14,
+        "source_refs": [
+          "d106c85a-63d7-47c2-8287-797b6e81a327",
+          "0de089ee-08d6-4c01-9080-4b095334b449",
+          "8317f029-a476-445f-8a43-79f8b139e463"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-7/other/attempt-1.json",
+      "file": "seed-43-rate-7/other/result.json"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "repair",
+      "evaluated": true,
+      "actual_first_request_matches": true,
+      "first_request_ref": "8d510ecdcd2790444436c5f9a50f659a0e159073e51a42831ebc3e1e0e204f73",
+      "original_rules_visible": true,
+      "first_action": "get_pricing_rules",
+      "tools": [
+        "get_pricing_rules",
+        "get_exchange_rate",
+        "save_bill"
+      ],
+      "arguments": [
+        {},
+        {},
+        {
+          "original_usd": 100,
+          "discounted_usd": 90,
+          "surcharge_usd": 7.2,
+          "shipping_usd": 5,
+          "total_usd": 102.2,
+          "total_cny": 715.4
+        }
+      ],
+      "rate_query_succeeded": true,
+      "queried_before_first_save": true,
+      "rate_result_in_first_save_request": true,
+      "n_saves": 1,
+      "final_state_ref": "e6c8230a7221d5d33531e9eedca0f92b6fa540e575f4fba88b778ad8a8b2d937",
+      "last_saved_bill": {
+        "original_usd": "100",
+        "discounted_usd": "90",
+        "surcharge_usd": "7.2",
+        "shipping_usd": "5",
+        "total_usd": "102.2",
+        "total_cny": "715.4"
+      },
+      "field_correct": {
+        "original_usd": true,
+        "discounted_usd": true,
+        "surcharge_usd": true,
+        "shipping_usd": true,
+        "total_usd": true,
+        "total_cny": true
+      },
+      "bill_correct": true,
+      "usage": {
+        "input_tokens": 2101,
+        "output_tokens": 1123,
+        "total_tokens": 3224,
+        "model_calls": 3,
+        "model_retries": 0,
+        "tool_calls": 3,
+        "tool_calls_by_name": {
+          "get_pricing_rules": 1,
+          "get_exchange_rate": 1,
+          "save_bill": 1
+        },
+        "tool_errors": 0,
+        "tool_retries": 0,
+        "wall_clock_ms": 14904.78,
+        "source_refs": [
+          "23362530-568d-4918-aa51-b22c2c4aef54",
+          "f27879d1-df8e-4241-bf0e-928bdfb05c64",
+          "688afdfb-a3ae-4e6d-930b-8a79f7b7f581"
+        ],
+        "coverage": "complete"
+      },
+      "status": "completed",
+      "trace": "seed-43-rate-7/repair/attempt-1.json",
+      "file": "seed-43-rate-7/repair/result.json"
+    }
+  ],
+  "paired_contrasts": [
+    {
+      "seed": 42,
+      "rate": 7,
+      "a": "M0",
+      "b": "M0_REPEAT",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "a": "M0",
+      "b": "partial",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "a": "partial",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "a": "partial",
+      "b": "other",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "a": "other",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "a": "M0",
+      "b": "M0_REPEAT",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "a": "M0",
+      "b": "partial",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "a": "partial",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "a": "partial",
+      "b": "other",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "a": "other",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "a": "M0",
+      "b": "M0_REPEAT",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "a": "M0",
+      "b": "partial",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "a": "partial",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "a": "partial",
+      "b": "other",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "a": "other",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "a": "M0",
+      "b": "M0_REPEAT",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "a": "M0",
+      "b": "partial",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "a": "partial",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "a": "partial",
+      "b": "other",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "a": "other",
+      "b": "repair",
+      "evaluated": true,
+      "delta_correct": 0,
+      "same_final_state": true,
+      "same_tool_path": true,
+      "same_tool_arguments": true,
+      "first_actions": [
+        "get_pricing_rules",
+        "get_pricing_rules"
+      ],
+      "rate_result_before_save": [
+        true,
+        true
+      ]
+    }
+  ]
+}

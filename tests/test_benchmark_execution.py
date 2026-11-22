@@ -140,6 +140,57 @@ class ExecutionTests(TestCase):
         self.http.side_effect = AssertionError("recovery must use the completed native answer")
         self.assertEqual(frozen.normal_prediction(b, case, "reasoningbank", self.cfg, changed, 42, "B"), score)
 
+    def test_multi_passages_and_exported_native_control_use_the_registered_budget(self):
+        from types import SimpleNamespace
+
+        from memory_harness import benchmark_multi_passages as multi
+        from memory_harness.context import ContextPipeline
+        from memory_harness.core import Unit
+        from memory_harness.records import ref, restore_decision
+        from memory_harness.stages import CandidateBatch, native_rank, retrieve_snapshot
+        from memory_system import bounded_reasoningbank as rb, frozen
+
+        def encode(text):
+            return SimpleNamespace(ids=[0] * len(text), offsets=[(i, i + 1) for i in range(len(text))],
+                                   special_tokens_mask=[0] * len(text))
+
+        self.stack.enter_context(mock.patch.object(rb, "tokenizer", return_value=SimpleNamespace(encode=encode)))
+        self.stack.enter_context(mock.patch.object(frozen, "verify_ollama_model", return_value="fixture"))
+        cfg = dict(self.cfg, qwen_digest="fixture", seeds=[42, 43], task=dict(self.cfg["task"], timeout=120))
+        case = dict(self.case, split="validation", question="Which blue cat did we pay for?",
+                    history=[self.case["history"][0] + "x" * 8300, "Session 2\nuser: We paid for the blue cat."])
+        plan = {"experiment": "fixture"}
+        version = frozen.system_version("reasoningbank", cfg, self.settings, bounded=True)
+        native.bind(self.root / "registration.json", plan)
+        native.bind(self.root / "bounded-reasoningbank.json", dict(parent=ref(plan), versions={"A": version}))
+        a, b = self.formal(case, "A"), self.formal(case, "B")
+        frozen.normal_prediction(a, case, "reasoningbank", cfg, self.settings, 42, "A")
+        frozen.normal_prediction(b, case, "reasoningbank", cfg, dict(self.settings, rank=multi.VERSION), 42, "B")
+        control = native.read_json(a / "capture.json")
+        snapshot = restore_decision(control["snapshot"])
+        saved = run._gzip_json(a / control["trace"])["native_candidates"]
+        raw = CandidateBatch(snapshot.retrieval.query, tuple(Unit(**u) for u in saved["units"]), saved["store_ref"])
+        top = snapshot.retrieval.top_n
+        policy = snapshot.original_observation.prepared.policy
+        selected = multi.select_passages(raw, top, policy.memory_chars)
+        expected = ContextPipeline().prepare_retrieval(
+            retrieve_snapshot(selected, native_rank(selected, top), top), snapshot.context_seed, policy
+        )
+        observed = restore_decision(native.read_json(b / "capture.json")["snapshot"])
+        self.assertEqual(observed.original_observation.prepared.payload, expected.payload)
+        self.assertEqual(len(raw.units[0].fields["Content"]), len(case["history"][0]))
+
+        manifest = frozen.export_runtime(
+            self.root / "runtime.json",
+            dict(system="reasoningbank", selected="A", settings=self.settings, version=version), cfg,
+        )
+        self.assertEqual(manifest["version"]["bge_limit"], 8192)
+        validation_embeddings = self.embed_calls[:len(self.embed_calls) // 2]
+        self.embed_calls.clear()
+        frozen.answer(manifest, case["question"], case["history"], self.root / "standalone")
+        self.assertEqual(self.embed_calls, validation_embeddings)
+        self.assertTrue(any(len(value) == 8192 for call in self.embed_calls for value in call))
+
     def test_separate_native_and_candidate_predictions_with_durable_recovery(self):
         cfg = self.cfg
         opt = dict(self.settings, rank="dialogue-passages-v1")

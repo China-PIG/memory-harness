@@ -1,0 +1,41 @@
+{
+  "prerequisites_ref": "799bbf3a431cd0c8272472665023fc786d983b6a3a9bf0bf41aa9917433ca3e1",
+  "formal_audit_ref": "7c82a3e919dd44d6450058d23ebbc566473de687d3de8ee91e759440f2669e38",
+  "report_ref": "68abc6014aedc8c44b53ad84e12d8c85da9f3723711336a29b276400e57e7dcd",
+  "registered_formal_slots": 400,
+  "scored_formal_slots": 383,
+  "terminal_prediction_failures": 17,
+  "terminal_judging_failures": 0,
+  "unit_tests": 121,
+  "recorded_experiment_hours": 4.1441477309995225,
+  "results": {
+    "longmemeval": {
+      "scored_pairs": 76,
+      "planned_pairs": 80,
+      "arm_a": 0.5131578947368421,
+      "arm_b": 0.8026315789473685,
+      "delta": 0.2894736842105263,
+      "delta_failures_zero": 0.275,
+      "by_seed": {
+        "42": 0.2631578947368421,
+        "43": 0.3157894736842105
+      },
+      "gains": 23,
+      "harms": 1
+    },
+    "locomo": {
+      "scored_pairs": 110,
+      "planned_pairs": 120,
+      "arm_a": 0.4637,
+      "arm_b": 0.47298181818181817,
+      "delta": 0.009281818181818169,
+      "delta_failures_zero": 0.01619166666666666,
+      "by_seed": {
+        "42": 0.022107142857142853,
+        "43": -0.004018518518518518
+      },
+      "gains": 23,
+      "harms": 22
+    }
+  }
+}

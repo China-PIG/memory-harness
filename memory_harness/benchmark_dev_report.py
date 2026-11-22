@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .benchmark_analysis import summarize_paired
 from .benchmark_experiment import DEFAULT_ROOT, identifier, registration, work_directory
+from .benchmark_judging import TRACKS
 from .benchmark_native import read_json
 from .benchmark_results import atomic_json, reconcile_judgments, score_phase
 from .records import ref
@@ -55,7 +56,8 @@ def native_transfer(source, system, plan, full_panel, observations):
                 if (record["split"], record["id"], record["seed"], record["version"]) != ("dev", qid, seed, version):
                     raise ValueError("Native comparison refers to another development slot")
                 arms = record["comparison"]
-                if any(arms[name]["track"] != "qwen_ollama" for name in ("original", "candidate")):
+                track = TRACKS[plan["config"].get("validation_track", "qwen")]
+                if any(arms[name]["track"] != track for name in ("original", "candidate")):
                     raise ValueError("Native transfer requires the registered development judge")
                 if (arms["original"]["answer"], arms["candidate"]["answer"]) != (original, native):
                     raise ValueError("Native comparison does not match the two saved predictions")
@@ -162,7 +164,8 @@ def development_report(root, *, score=False, cached_only=False):
     mapping_path = root / "execution-roots.json"
     paths = read_json(mapping_path) if mapping_path.exists() else {}
     sources = {s: (root / paths.get(s, {}).get("development", ".")).resolve() for s in plan["config"]["systems"]}
-    result = {"track": "qwen_ollama", "decision_input": "decision-v2", "systems": {}}
+    track = plan["config"].get("validation_track", "qwen")
+    result = {"track": TRACKS[track], "decision_input": "decision-v2", "systems": {}}
     lines = [
         "# 开发集 P0/P1 配对结果",
         "",
@@ -175,13 +178,13 @@ def development_report(root, *, score=False, cached_only=False):
     for system in plan["config"]["systems"]:
         source = sources[system]
         if score or cached_only:
-            score_phase(source, "dev", [system], "qwen", cached_only=cached_only)
+            score_phase(source, "dev", [system], track, cached_only=cached_only)
         panels = {}
         for name in ("original", "P0", "P1"):
             f = (
                 source
                 / "scores"
-                / "qwen_ollama"
+                / TRACKS[track]
                 / "dev"
                 / "longmemeval"
                 / system

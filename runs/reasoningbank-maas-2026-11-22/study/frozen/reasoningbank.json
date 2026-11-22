@@ -1,0 +1,80 @@
+{
+  "system": "reasoningbank",
+  "plan_ref": "1a48fc739c42bb0c13c547919ce4fae83a11960a055a9ac52c66e295976b9d08",
+  "selected": "ac978e0bb3f7dfe0862b454144aa05cff753c1d4ee973b8a12ff302e91ae9fb3",
+  "checks": {
+    "A": {
+      "scores_ref": "96c6dce10922ac1fa2b768987913502c88cc3e9d0fde43b9506d7d39acd03798"
+    },
+    "7b38b0cbc921e0db556f396a83cacc1277d42425aa9d2475e6d9f496317c94b1": {
+      "delta_by_seed": [
+        0.25,
+        0.25
+      ],
+      "scores_ref": "5a3a5e5896d4bf3fe2f12b10af578aad6d377efc97041daaf8f31c1221a26494"
+    },
+    "ac978e0bb3f7dfe0862b454144aa05cff753c1d4ee973b8a12ff302e91ae9fb3": {
+      "delta_by_seed": [
+        0.4166666666666667,
+        0.4166666666666667
+      ],
+      "scores_ref": "79f2cff9fadcab1722fc7e94e277f492652db0c8d9df850660c0697f1d2f27e8"
+    }
+  },
+  "settings": {
+    "rank": "multi-passages-v1",
+    "recall": "native",
+    "extraction": "native",
+    "top_n": 5,
+    "memory_chars": 12000,
+    "context_strategy": "plain-fields-v1"
+  },
+  "version": {
+    "system": "reasoningbank",
+    "memory_model": {
+      "model": "bge-m3",
+      "endpoint": "https://api.modelarts-maas.com/v1/embeddings",
+      "dimensions": 1024,
+      "timeout": 120
+    },
+    "task_model": {
+      "model": "glm-5.3",
+      "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+      "protocol": "openai",
+      "temperature": 0,
+      "max_tokens": 3072,
+      "timeout": 90,
+      "seed": null
+    },
+    "rank": "multi-passages-v1",
+    "top_n": 5,
+    "memory_chars": 12000,
+    "initial_state": null,
+    "extraction": "native",
+    "context_strategy": "plain-fields-v1",
+    "sources": {
+      "memory_system/reasoningbank/system.py": "fb3ceebe1294de50b7e9b96b1eae906acbf73aed462fe88436d062442bc89516",
+      "memory_system/reasoningbank/__init__.py": "dce1adf08d1d4cb49e8b9eec12ecc541f730a55939242f847f0c4d8f1bc9fc85",
+      "memory_system/reasoningbank/retrieval.py": "790104fc23a0fb1bb37ff834edbe159be15b2bb7e88c8a07679d92d49a701b72",
+      "memory_system/reasoningbank/__main__.py": "32d0fa3785b9ed9b1af8c6d47328cb5827c491477357ee4c52f3472efda7f2a8",
+      "memory_harness/agents.py": "737b9a142057ac25a931891df4ef547cf5a9f2effa591f8fd7dc038b714e08c8",
+      "memory_harness/context.py": "f240bf6a1e168c2b9e3a488989b1447102d868924d1603f24ef7683c019f1c03",
+      "memory_harness/stages.py": "d2426e57c6504097ca5c8768d03ec9c04d25b1a61425d2a2d1401a7c41e7cdd6",
+      "memory_system/__init__.py": "de37ad5dc7f64dd9d3ae20204ea9678af9fce812863c1018f7b2c33ae7fd2018",
+      "memory_harness/_http.py": "63e944939a461f96d810a65e84ec0085288a47d7831625fa88a6300144937273",
+      "memory_harness/records.py": "4160fd4834a30b04f408a412781c3f814cb05a03cfa0ae3cc7220c0a4bcb5921",
+      "memory_harness/evaluation.py": "e46dd1deb7a55846c8ad5556d3a50dec4058b4a4a1d7f462a4b2f3cbc94c1516",
+      "memory_harness/benchmark_candidates.py": "a485654d053bbd2f7b10d0221150bea6e63dd90d90cac406293353404b1bdb83",
+      "memory_harness/benchmark_execution.py": "70c2818b3a8792b8a2930b963e278498c203517208723792ead7acd7267cce66",
+      "memory_system/prefix_passages.py": "d6525f9fe94e689123b056e83d17b154f4bd392b8ba4f07e76814e6a233c7362",
+      "memory_system/bounded_reasoningbank.py": "01da267c6b9cca3705edb601289048e636c179126c345cd16b1d2fb44da84bfe",
+      "memory_harness/benchmark_multi_passages.py": "ad39714fc3a787eca7fb1edcda32f54252c6e9aec708f8024846b877e5fafde3"
+    },
+    "upstream_commit": "ed80611788292ea739f1effd31f16c53823b8a0d",
+    "benchmark_native_source": "f0b1d74439c68ffa869482d8dd87aba8abcb5039fd14d065585036abb0be3a4f",
+    "bge_tokenizer": "21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08",
+    "tokenizer_version": "0.21.4",
+    "bge_limit": 8192
+  },
+  "identity_control": false
+}

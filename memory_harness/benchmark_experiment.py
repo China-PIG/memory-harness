@@ -8,16 +8,19 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import mean
 
+from memory_system import bounded_reasoningbank
 from memory_system.frozen import export_runtime, normal_prediction, system_version
 
+from .benchmark_multi_passages import VERSION as MULTI_PASSAGES
 from .benchmark_data import iter_cases, iter_gold
 from .benchmark_development import run_paired_development
 from . import benchmark_formal_panel as panel
 from .benchmark_execution import recover_capture
 from .benchmark_native import bind, make_chat, native_capture, read_json
+from .benchmark_judging import TRACKS, rubric_config
 from .benchmark_transport import bge_pacing
 from .prompts import POLICY_PRESETS
-from .records import ref
+from .records import ref, restore_decision
 
 BASE = Path(__file__).resolve().parent.parent
 DEFAULT_ROOT = BASE / "runs/local/official-bench"
@@ -98,6 +101,12 @@ def add_candidate(root, system, settings_path, evidence_path, basis):
     if settings == cfg["baseline"]:
         raise ValueError("Candidate duplicates native")
     version = system_version(system, cfg, settings)
+    if settings["rank"] == MULTI_PASSAGES:
+        profile = root / "bounded-reasoningbank.json"
+        if not profile.exists():
+            control = system_version(system, cfg, cfg["baseline"], bounded=True)
+            bind(profile, dict(parent=ref(plan), versions={"A": control}))
+        bounded_reasoningbank.control_version(root, plan, cfg, cfg["baseline"])
     artifact = dict(
         system=system,
         settings=settings,
@@ -119,6 +128,7 @@ def validate_settings(settings, baseline):
         "reverse",
         "dialogue-passages-v1",
         "prefix-and-passages-v1",
+        MULTI_PASSAGES,
     } or settings["context_strategy"] not in {
         "plain-fields-v1",
         "unit-id-order-v1",
@@ -141,13 +151,15 @@ def arms_for(root, plan, phase, system):
         raise ValueError("Runtime differs from registered native system")
     if phase == "dev":
         return {"discovery": baseline}
+    control = None
+    if system == "reasoningbank" and (root / "bounded-reasoningbank.json").is_file():
+        control = bounded_reasoningbank.control_version(root, plan, cfg, baseline)
     if phase == "validation":
         names = sorted(p.stem for p in (root / "candidates" / system).glob("*.json"))
         if not names:
             raise ValueError(
                 "Register a development-grounded candidate before validation"
             )
-        bind(root / "validation" / system / "candidate-set.json", names)
         arms = {"A": baseline}
         for name in names:
             obj = candidate(root, system, name)
@@ -155,12 +167,19 @@ def arms_for(root, plan, phase, system):
                 system, cfg, obj["settings"]
             ):
                 raise ValueError("Candidate differs from the registered implementation")
+            if obj["settings"]["rank"] == MULTI_PASSAGES and control is None:
+                raise ValueError("Multi-passage validation requires the matching embedding control")
+            if control is not None and obj["settings"]["rank"] not in bounded_reasoningbank.DELIVERY_STRATEGIES:
+                raise ValueError("The candidate does not use this validation study's embedding adapter")
             arms[name] = obj["settings"]
+        bind(root / "validation" / system / "candidate-set.json", names)
         return arms
     frozen = read_json(root / "frozen" / (system + ".json"))
-    if frozen["plan_ref"] != ref(plan) or frozen["version"] != system_version(
-        system, cfg, frozen["settings"]
-    ):
+    if "bge_limit" in frozen["version"] and control is None:
+        raise ValueError("Frozen ReasoningBank requires the matched embedding control")
+    version = control if control and frozen["identity_control"] else system_version(
+        system, cfg, frozen["settings"])
+    if frozen["plan_ref"] != ref(plan) or frozen["version"] != version:
         raise ValueError("Frozen system differs from this registered executable")
     return {"A": baseline, "B": frozen["settings"]}
 
@@ -191,9 +210,27 @@ def work_directory(root, split, benchmark, system, case_id, seed, arm):
     )
 
 
-def _discovery(directory, case, system, cfg, settings, seed):
-    recover_capture(directory)
-    snapshot, process = native_capture(directory, case, system, cfg, settings, seed)
+def _discovery(directory, case, system, cfg, settings, seed, captures_from=None):
+    capture_source = None
+    if captures_from is None:
+        recover_capture(directory)
+        snapshot, process = native_capture(directory, case, system, cfg, settings, seed)
+    else:
+        source = work_directory(captures_from, "dev", case["benchmark"], system, case["id"], seed, "discovery")
+        binding = read_json(source / "capture-input.json")
+        capture = read_json(source / "capture.json")
+        snapshot = restore_decision(capture["snapshot"])
+        if (binding["id"], binding["seed"], binding["history_ref"], binding["question"]) != (
+            case["id"], seed, ref(case["history"]), case["question"]
+        ) or (snapshot.retrieval.query.id, snapshot.retrieval.query.text,
+              snapshot.retrieval.top_n, snapshot.original_observation.prepared.policy.memory_chars,
+              snapshot.original_observation.prepared.policy.version) != (
+            case["id"], case["question"], settings["top_n"], settings["memory_chars"], settings["context_strategy"]
+        ):
+            raise ValueError("Development capture differs from the registered question, seed, history, or budget")
+        capture_source = dict(path=str(source / "capture.json"), snapshot_ref=ref(snapshot), input_ref=ref(binding))
+        bind(directory / "replay-capture.json", capture_source)
+        process = {"usage": None}
     report = run_paired_development(
         directory / "paired",
         snapshot,
@@ -218,6 +255,8 @@ def _discovery(directory, case, system, cfg, settings, seed):
         decision_input=report["decision_input"],
         memory_usage=process["usage"],
     )
+    if capture_source is not None:
+        summary["capture_source"] = capture_source
     bind(directory / ("discovery-" + ref(summary) + ".json"), summary)
     return summary
 
@@ -225,6 +264,14 @@ def _discovery(directory, case, system, cfg, settings, seed):
 def run(root, args):
     plan, manifest = registration(root)
     cfg = plan["config"]
+    captures_from = getattr(args, "dev_captures_from", None)
+    if captures_from is not None:
+        captures_from = captures_from.resolve()
+        if args.split != "dev" or captures_from == root:
+            raise ValueError("Development replay requires a separate source and a dev run")
+        _, source_manifest = registration(captures_from)
+        if source_manifest["membership_sha256"] != manifest["membership_sha256"]:
+            raise ValueError("Development replay source uses different benchmark membership")
     benchmark = "locomo" if args.split == "external" else "longmemeval"
     names = args.system or cfg["systems"]
     seeds = [args.seed] if args.seed is not None else cfg["seeds"]
@@ -272,7 +319,7 @@ def run(root, args):
         for attempt in range(1, cfg["max_attempts"] + 1):
             try:
                 if args.split == "dev":
-                    result = _discovery(directory, case, system, cfg, settings, seed)
+                    result = _discovery(directory, case, system, cfg, settings, seed, captures_from)
                     if result["answers"]["original"] is None or any(
                         arm["status"] in {"decision_error", "agent_error"}
                         for arm in result["arms"].values()
@@ -348,7 +395,8 @@ def probe_candidate(root, system, name, case_ids, candidate_origin=None, *, save
         for g in iter_gold(root / "data", "longmemeval", split="dev")
         if g["id"] in case_ids
     }
-    judge = {**cfg["development_judge"], "model_digest": cfg["qwen_digest"]}
+    track = cfg.get("validation_track", "qwen")
+    judge = rubric_config(cfg, track)
     for case in iter_cases(root / "data", "longmemeval", split="dev"):
         qid = case["id"]
         if qid not in case_ids:
@@ -392,7 +440,7 @@ def probe_candidate(root, system, name, case_ids, candidate_origin=None, *, save
                 ("candidate", result["answer"]),
             ):
                 if answer is None:
-                    comparison[arm] = dict(answer=None, score=None, track="qwen_ollama", trace=None,
+                    comparison[arm] = dict(answer=None, score=None, track=TRACKS[track], trace=None,
                                            execution_error=str(exhausted[0].relative_to(root)))
                     continue
                 j = judge_answer(
@@ -424,7 +472,7 @@ def verified_judge_failure(root, row):
     source = read_json(folder / "input.json")
     terminal = read_json(folder / "exhausted.json")
     journal = _journal(folder)
-    return (folder.name == _fingerprint(source) and source["track"] == terminal["track"] == "qwen_ollama"
+    return (folder.name == _fingerprint(source) and source["track"] == terminal["track"] == row.get("track", "qwen_ollama")
             and terminal["status"] == "exhausted" and terminal["score"] is None
             and source["id"] == row["id"] and ref(source["prediction"]) == row["prediction_ref"]
             and not any(j["status"] == "ok" for j in journal)
@@ -434,6 +482,7 @@ def verified_judge_failure(root, row):
 def freeze_system(root, system):
     plan, manifest = registration(root)
     cfg = plan["config"]
+    track = TRACKS[cfg.get("validation_track", "qwen")]
     names = read_json(root / "validation" / system / "candidate-set.json")
     ids = member_ids(plan, manifest, "longmemeval", "validation")
     eligible = []
@@ -442,7 +491,7 @@ def freeze_system(root, system):
         rows = read_json(
             root
             / "scores"
-            / "qwen_ollama"
+            / track
             / "validation"
             / "longmemeval"
             / system
@@ -454,7 +503,7 @@ def freeze_system(root, system):
             set(by_key) != expected
             or len(by_key) != len(rows)
             or any(
-                r.get("track") != "qwen_ollama"
+                r.get("track") != track
                 or r.get("system") != system
                 or r.get("arm") != name
                 or r.get("split") != "validation"
@@ -505,13 +554,17 @@ def freeze_system(root, system):
         if selected == "A"
         else candidate(root, system, selected)["settings"]
     )
+    if selected == "A" and system == "reasoningbank" and (root / "bounded-reasoningbank.json").is_file():
+        version = bounded_reasoningbank.control_version(root, plan, cfg, settings)
+    else:
+        version = system_version(system, cfg, settings)
     out = dict(
         system=system,
         plan_ref=ref(plan),
         selected=selected,
         checks=checks,
         settings=settings,
-        version=system_version(system, cfg, settings),
+        version=version,
         identity_control=selected == "A",
     )
     bind(root / "frozen" / (system + ".json"), out)
@@ -533,6 +586,7 @@ def main():
     launch.add_argument("--seed", type=int)
     launch.add_argument("--limit", type=int)
     launch.add_argument("--workers", type=int, default=2)
+    launch.add_argument("--dev-captures-from", type=Path, help="Replay registered development captures from this run")
     cand = sub.add_parser("candidate")
     cand.add_argument("--system", required=True)
     cand.add_argument("--settings", type=Path, required=True)
@@ -553,10 +607,10 @@ def main():
         "--split", choices=["dev", "validation", "test", "external"], required=True
     )
     score.add_argument("--system", action="append")
-    score.add_argument("--track", choices=["qwen", "official"], required=True)
+    score.add_argument("--track", choices=TRACKS, required=True)
     score.add_argument("--prime", action="store_true", help="Judge available predictions without publishing an incomplete score panel")
     report = sub.add_parser("report")
-    report.add_argument("--track", choices=["qwen", "official"], required=True)
+    report.add_argument("--track", choices=TRACKS, required=True)
     args = p.parse_args()
     root = args.root.resolve()
     if args.action == "register":

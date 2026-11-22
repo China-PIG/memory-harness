@@ -1,0 +1,4345 @@
+{
+  "benchmark": "longmemeval",
+  "system": "reasoningbank",
+  "split": "dev",
+  "registration_ref": "dcaf1e28ec655559bb5ac588476a5190e88c3044cffff57e5068d0cb51435fe1",
+  "root": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development",
+  "scores_root": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development",
+  "missing": [],
+  "rows": [
+    {
+      "id": "6aeb4375_abs",
+      "seed": 42,
+      "abstention": true,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-35",
+        "history-33",
+        "history-37",
+        "history-6",
+        "history-31"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [],
+      "memory_chars": 12000,
+      "payload_ref": "cb44d0dc4dbc6251129552bf174642f765ca138bd3e9dfef47567329bcb5838d",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "6aeb4375_abs",
+      "seed": 42,
+      "abstention": true,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-35",
+        "history-33",
+        "history-37",
+        "history-6",
+        "history-31"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [],
+      "memory_chars": 8657,
+      "payload_ref": "d2e29701089c5e8cf5335d82c20402caf96abd4dbfc096054ef1f7ff897581e6",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "6aeb4375_abs",
+      "seed": 42,
+      "abstention": true,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-35",
+        "history-33",
+        "history-37",
+        "history-6",
+        "history-31"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [],
+      "memory_chars": 11972,
+      "payload_ref": "3ff843071114cbff44078e1fc6b32fe063b2d4182b742ae82e88f3df5440f6c1",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "6aeb4375_abs",
+      "seed": 43,
+      "abstention": true,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-35",
+        "history-33",
+        "history-37",
+        "history-6",
+        "history-31"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [],
+      "memory_chars": 12000,
+      "payload_ref": "cb44d0dc4dbc6251129552bf174642f765ca138bd3e9dfef47567329bcb5838d",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "6aeb4375_abs",
+      "seed": 43,
+      "abstention": true,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-35",
+        "history-33",
+        "history-37",
+        "history-6",
+        "history-31"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [],
+      "memory_chars": 8657,
+      "payload_ref": "d2e29701089c5e8cf5335d82c20402caf96abd4dbfc096054ef1f7ff897581e6",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "6aeb4375_abs",
+      "seed": 43,
+      "abstention": true,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/3f0823789b67a6155106/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-35",
+        "history-33",
+        "history-37",
+        "history-6",
+        "history-31"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [],
+      "memory_chars": 11972,
+      "payload_ref": "3ff843071114cbff44078e1fc6b32fe063b2d4182b742ae82e88f3df5440f6c1",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 42,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-45",
+        "history-49",
+        "history-33",
+        "history-31",
+        "history-13"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 4,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 403,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-33",
+          "rank": 3,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 412,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-45",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 383,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        },
+        {
+          "source": "history-49",
+          "rank": 2,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 7,
+              "start": 5236,
+              "end": 5701,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "cc97e7ae6d3141b25fd5b2df264a7367bb4a8217b81c7de27cfe39222dc12c0a",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 42,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-45",
+        "history-49",
+        "history-33",
+        "history-31",
+        "history-13"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 4,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 403,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              10807,
+              11780
+            ],
+            [
+              11787,
+              12082
+            ]
+          ]
+        },
+        {
+          "source": "history-33",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 412,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              1414
+            ]
+          ]
+        },
+        {
+          "source": "history-45",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 383,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        },
+        {
+          "source": "history-49",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 7,
+              "start": 5236,
+              "end": 5701,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              5011,
+              5229
+            ],
+            [
+              5236,
+              5701
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 7804,
+      "payload_ref": "862483b823295991d287da7b86204ee720c6b2b628535f6ab51af12abea0b946",
+      "gained_turns": [
+        [
+          "history-33",
+          1
+        ],
+        [
+          "history-49",
+          7
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 42,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-45",
+        "history-49",
+        "history-33",
+        "history-31",
+        "history-13"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 4,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 403,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2732
+            ],
+            [
+              9412,
+              13470
+            ]
+          ]
+        },
+        {
+          "source": "history-33",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 412,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              412
+            ]
+          ]
+        },
+        {
+          "source": "history-45",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 383,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              383
+            ]
+          ]
+        },
+        {
+          "source": "history-49",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 7,
+              "start": 5236,
+              "end": 5701,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              5230,
+              5701
+            ],
+            [
+              7922,
+              9973
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11994,
+      "payload_ref": "2e4fedee0c9a7675a272b3d3ebad2a3a725ddb1b4ff4348068e786951d3191ea",
+      "gained_turns": [
+        [
+          "history-31",
+          1
+        ],
+        [
+          "history-33",
+          1
+        ],
+        [
+          "history-49",
+          7
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 43,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-45",
+        "history-49",
+        "history-33",
+        "history-31",
+        "history-13"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 4,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 403,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-33",
+          "rank": 3,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 412,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-45",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 383,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        },
+        {
+          "source": "history-49",
+          "rank": 2,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 7,
+              "start": 5236,
+              "end": 5701,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "cc97e7ae6d3141b25fd5b2df264a7367bb4a8217b81c7de27cfe39222dc12c0a",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 43,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-45",
+        "history-49",
+        "history-33",
+        "history-31",
+        "history-13"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 4,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 403,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              10807,
+              11780
+            ],
+            [
+              11787,
+              12082
+            ]
+          ]
+        },
+        {
+          "source": "history-33",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 412,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              1414
+            ]
+          ]
+        },
+        {
+          "source": "history-45",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 383,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        },
+        {
+          "source": "history-49",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 7,
+              "start": 5236,
+              "end": 5701,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              5011,
+              5229
+            ],
+            [
+              5236,
+              5701
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 7804,
+      "payload_ref": "862483b823295991d287da7b86204ee720c6b2b628535f6ab51af12abea0b946",
+      "gained_turns": [
+        [
+          "history-33",
+          1
+        ],
+        [
+          "history-49",
+          7
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_2ba83207",
+      "seed": 43,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/a7add1c42a424cb252a7/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-45",
+        "history-49",
+        "history-33",
+        "history-31",
+        "history-13"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 4,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 403,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2732
+            ],
+            [
+              9412,
+              13470
+            ]
+          ]
+        },
+        {
+          "source": "history-33",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 412,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              412
+            ]
+          ]
+        },
+        {
+          "source": "history-45",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 383,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              383
+            ]
+          ]
+        },
+        {
+          "source": "history-49",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 7,
+              "start": 5236,
+              "end": 5701,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              5230,
+              5701
+            ],
+            [
+              7922,
+              9973
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11994,
+      "payload_ref": "2e4fedee0c9a7675a272b3d3ebad2a3a725ddb1b4ff4348068e786951d3191ea",
+      "gained_turns": [
+        [
+          "history-31",
+          1
+        ],
+        [
+          "history-33",
+          1
+        ],
+        [
+          "history-49",
+          7
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "7161e7e2",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-12",
+        "history-11",
+        "history-46",
+        "history-37",
+        "history-14"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-12",
+          "rank": 1,
+          "visible": true,
+          "stage": "complete",
+          "turns": [
+            {
+              "turn": 14,
+              "start": 5631,
+              "end": 6754,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              6754
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "1788e56d9e795c77c3d244ea597df4cbff58dcf3abe69e0a1540972a4ef2e00c",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "7161e7e2",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-12",
+        "history-11",
+        "history-46",
+        "history-37",
+        "history-14"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-12",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 14,
+              "start": 5631,
+              "end": 6754,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 6762,
+      "payload_ref": "2b98409c37343646440f3a7b2a5ca595e7c7067605664c7ecfea87e6d8960e39",
+      "gained_turns": [],
+      "lost_turns": [
+        [
+          "history-12",
+          14
+        ]
+      ]
+    },
+    {
+      "id": "7161e7e2",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-12",
+        "history-11",
+        "history-46",
+        "history-37",
+        "history-14"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-12",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 14,
+              "start": 5631,
+              "end": 6754,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              6754
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11979,
+      "payload_ref": "eb4fce7fec3bfd0b9ab3bf57ab13b3da3c542ec56241d3497c472845ba687de5",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "7161e7e2",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-12",
+        "history-11",
+        "history-46",
+        "history-37",
+        "history-14"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-12",
+          "rank": 1,
+          "visible": true,
+          "stage": "complete",
+          "turns": [
+            {
+              "turn": 14,
+              "start": 5631,
+              "end": 6754,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              6754
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "1788e56d9e795c77c3d244ea597df4cbff58dcf3abe69e0a1540972a4ef2e00c",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "7161e7e2",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-12",
+        "history-11",
+        "history-46",
+        "history-37",
+        "history-14"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-12",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 14,
+              "start": 5631,
+              "end": 6754,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 6762,
+      "payload_ref": "2b98409c37343646440f3a7b2a5ca595e7c7067605664c7ecfea87e6d8960e39",
+      "gained_turns": [],
+      "lost_turns": [
+        [
+          "history-12",
+          14
+        ]
+      ]
+    },
+    {
+      "id": "7161e7e2",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/4b9931a830fa1c7f0ad3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-12",
+        "history-11",
+        "history-46",
+        "history-37",
+        "history-14"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-12",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 14,
+              "start": 5631,
+              "end": 6754,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              6754
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11979,
+      "payload_ref": "eb4fce7fec3bfd0b9ab3bf57ab13b3da3c542ec56241d3497c472845ba687de5",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "195a1a1b",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-3",
+        "history-43",
+        "history-40",
+        "history-20",
+        "history-46"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-46",
+          "rank": 5,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 4815,
+              "end": 4934,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "bfe0fd0fec0093934290c62a69bd84a77b8b21223108268890d98080f5217b2e",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "195a1a1b",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-3",
+        "history-43",
+        "history-40",
+        "history-20",
+        "history-46"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-46",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 4815,
+              "end": 4934,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              7257,
+              7320
+            ],
+            [
+              7327,
+              7438
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 6832,
+      "payload_ref": "12a8c7e976fbdd20b85604cf25991541ee71b81f180a4013d623d260af03c163",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "195a1a1b",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-3",
+        "history-43",
+        "history-40",
+        "history-20",
+        "history-46"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-46",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 4815,
+              "end": 4934,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2392
+            ],
+            [
+              7284,
+              7438
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11947,
+      "payload_ref": "9f22a8110762ed0a39e6a7abea92871191568a7d7e94f024adeef678ce04eeb0",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "195a1a1b",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-3",
+        "history-43",
+        "history-40",
+        "history-20",
+        "history-46"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-46",
+          "rank": 5,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 4815,
+              "end": 4934,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "bfe0fd0fec0093934290c62a69bd84a77b8b21223108268890d98080f5217b2e",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "195a1a1b",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-3",
+        "history-43",
+        "history-40",
+        "history-20",
+        "history-46"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-46",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 4815,
+              "end": 4934,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              7257,
+              7320
+            ],
+            [
+              7327,
+              7438
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 6832,
+      "payload_ref": "12a8c7e976fbdd20b85604cf25991541ee71b81f180a4013d623d260af03c163",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "195a1a1b",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/17e9a7e750880329300e/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-3",
+        "history-43",
+        "history-40",
+        "history-20",
+        "history-46"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-46",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 4815,
+              "end": 4934,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2392
+            ],
+            [
+              7284,
+              7438
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11947,
+      "payload_ref": "9f22a8110762ed0a39e6a7abea92871191568a7d7e94f024adeef678ce04eeb0",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "001be529",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-27",
+        "history-21",
+        "history-44",
+        "history-42",
+        "history-43"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-43",
+          "rank": 5,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 6458,
+              "end": 6785,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "f742b388945ea95cf71ee8eace1e7fe919f1d273cf8f2453b3ae179151591541",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "001be529",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-27",
+        "history-21",
+        "history-44",
+        "history-42",
+        "history-43"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-43",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 6458,
+              "end": 6785,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              6458,
+              6785
+            ],
+            [
+              6797,
+              7728
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 4973,
+      "payload_ref": "8ee804d746475df098b0e82e17bae9fa9496d6f33c1282e5e94e02c095d024d9",
+      "gained_turns": [
+        [
+          "history-43",
+          5
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "001be529",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-27",
+        "history-21",
+        "history-44",
+        "history-42",
+        "history-43"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-43",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 6458,
+              "end": 6785,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              2527,
+              8147
+            ],
+            [
+              10322,
+              12891
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 10904,
+      "payload_ref": "09d4a1b685de7f825baff0e49e0f034ceab9b8e4fcaaaea85558eb60b825db5e",
+      "gained_turns": [
+        [
+          "history-43",
+          5
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "001be529",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-27",
+        "history-21",
+        "history-44",
+        "history-42",
+        "history-43"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-43",
+          "rank": 5,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 6458,
+              "end": 6785,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "f742b388945ea95cf71ee8eace1e7fe919f1d273cf8f2453b3ae179151591541",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "001be529",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-27",
+        "history-21",
+        "history-44",
+        "history-42",
+        "history-43"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-43",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 6458,
+              "end": 6785,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              6458,
+              6785
+            ],
+            [
+              6797,
+              7728
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 4973,
+      "payload_ref": "8ee804d746475df098b0e82e17bae9fa9496d6f33c1282e5e94e02c095d024d9",
+      "gained_turns": [
+        [
+          "history-43",
+          5
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "001be529",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/97d15ab4839a9e35ecc3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-27",
+        "history-21",
+        "history-44",
+        "history-42",
+        "history-43"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-43",
+          "rank": 5,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 5,
+              "start": 6458,
+              "end": 6785,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              2527,
+              8147
+            ],
+            [
+              10322,
+              12891
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 10904,
+      "payload_ref": "09d4a1b685de7f825baff0e49e0f034ceab9b8e4fcaaaea85558eb60b825db5e",
+      "gained_turns": [
+        [
+          "history-43",
+          5
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_68e94288",
+      "seed": 42,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-26",
+        "history-5",
+        "history-7",
+        "history-20",
+        "history-13"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-32",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 284,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-35",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "830fa2424c18ed3072aada9c1c5c759749bca32a6118b5d5b052b7f96a79817f",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "gpt4_68e94288",
+      "seed": 42,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-26",
+        "history-5",
+        "history-7",
+        "history-20",
+        "history-13"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-32",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 284,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-35",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 8346,
+      "payload_ref": "861953732c34bd31d4c859cd3034ab4cae4152d2bf367ff7b70bf95123afad0f",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_68e94288",
+      "seed": 42,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-26",
+        "history-5",
+        "history-7",
+        "history-20",
+        "history-13"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-32",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 284,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-35",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 10858,
+      "payload_ref": "c3f1bc63122392410b951e73c83c8e3350f8ee8d36de34403e887a0c3bc25191",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_68e94288",
+      "seed": 43,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-26",
+        "history-5",
+        "history-7",
+        "history-20",
+        "history-13"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-32",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 284,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-35",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "830fa2424c18ed3072aada9c1c5c759749bca32a6118b5d5b052b7f96a79817f",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "gpt4_68e94288",
+      "seed": 43,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-26",
+        "history-5",
+        "history-7",
+        "history-20",
+        "history-13"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-32",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 284,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-35",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 8346,
+      "payload_ref": "861953732c34bd31d4c859cd3034ab4cae4152d2bf367ff7b70bf95123afad0f",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "gpt4_68e94288",
+      "seed": 43,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/2150830a703a7bcd86fb/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-26",
+        "history-5",
+        "history-7",
+        "history-20",
+        "history-13"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-32",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 284,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-35",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 10858,
+      "payload_ref": "c3f1bc63122392410b951e73c83c8e3350f8ee8d36de34403e887a0c3bc25191",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 42,
+      "abstention": false,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-31",
+        "history-17",
+        "history-11",
+        "history-20"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-17",
+          "rank": 3,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3260,
+              "end": 3596,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-31",
+          "rank": 2,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 372,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "fa1e03c1e54f41e469f040d7bcc434c0699572246c82b5b6be48c66c6e3caede",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 42,
+      "abstention": false,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-31",
+        "history-17",
+        "history-11",
+        "history-20"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-17",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3260,
+              "end": 3596,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              3260,
+              3596
+            ],
+            [
+              3608,
+              4757
+            ]
+          ]
+        },
+        {
+          "source": "history-31",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 372,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              8200,
+              8376
+            ],
+            [
+              8388,
+              9543
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 9457,
+      "payload_ref": "c4624488c75321033c6d868551170c7c148f43b52f22a4d88c231ff1e46b8d25",
+      "gained_turns": [
+        [
+          "history-17",
+          3
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 42,
+      "abstention": false,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-31",
+        "history-17",
+        "history-11",
+        "history-20"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-17",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3260,
+              "end": 3596,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              279
+            ],
+            [
+              2632,
+              6626
+            ]
+          ]
+        },
+        {
+          "source": "history-31",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 372,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2710
+            ],
+            [
+              8194,
+              10950
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11944,
+      "payload_ref": "f05284ce7954dac93b4b87b0d1b151320a77aedb07eafe6a9961ec04fc42c14e",
+      "gained_turns": [
+        [
+          "history-17",
+          3
+        ],
+        [
+          "history-31",
+          1
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 43,
+      "abstention": false,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-31",
+        "history-17",
+        "history-11",
+        "history-20"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-17",
+          "rank": 3,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3260,
+              "end": 3596,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-31",
+          "rank": 2,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 372,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "fa1e03c1e54f41e469f040d7bcc434c0699572246c82b5b6be48c66c6e3caede",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 43,
+      "abstention": false,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-31",
+        "history-17",
+        "history-11",
+        "history-20"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-17",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3260,
+              "end": 3596,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              3260,
+              3596
+            ],
+            [
+              3608,
+              4757
+            ]
+          ]
+        },
+        {
+          "source": "history-31",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 372,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              8200,
+              8376
+            ],
+            [
+              8388,
+              9543
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 9457,
+      "payload_ref": "c4624488c75321033c6d868551170c7c148f43b52f22a4d88c231ff1e46b8d25",
+      "gained_turns": [
+        [
+          "history-17",
+          3
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "a1eacc2a",
+      "seed": 43,
+      "abstention": false,
+      "category": "knowledge-update",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b525b19f7b13fa62f1d7/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-31",
+        "history-17",
+        "history-11",
+        "history-20"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-17",
+          "rank": 3,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3260,
+              "end": 3596,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              279
+            ],
+            [
+              2632,
+              6626
+            ]
+          ]
+        },
+        {
+          "source": "history-31",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 372,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2710
+            ],
+            [
+              8194,
+              10950
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11944,
+      "payload_ref": "f05284ce7954dac93b4b87b0d1b151320a77aedb07eafe6a9961ec04fc42c14e",
+      "gained_turns": [
+        [
+          "history-17",
+          3
+        ],
+        [
+          "history-31",
+          1
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "099778bb",
+      "seed": 42,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-7",
+        "history-9",
+        "history-10",
+        "history-31"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-7",
+          "rank": 2,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 2489,
+              "end": 2863,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-43",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 334,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "e64740a7fc1e4a108799e352ffc2b3c972e414a235bb56945ff9102504910d37",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "099778bb",
+      "seed": 42,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-7",
+        "history-9",
+        "history-10",
+        "history-31"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-7",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 2489,
+              "end": 2863,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              1340,
+              2482
+            ],
+            [
+              2489,
+              2863
+            ]
+          ]
+        },
+        {
+          "source": "history-43",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 334,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 8654,
+      "payload_ref": "53913ce78cb3314d920d0db413f41e4d81043d08cebc737436031f6e9e898c70",
+      "gained_turns": [
+        [
+          "history-7",
+          3
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "099778bb",
+      "seed": 42,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-7",
+        "history-9",
+        "history-10",
+        "history-31"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-7",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 2489,
+              "end": 2863,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              34
+            ],
+            [
+              35,
+              2863
+            ],
+            [
+              13744,
+              14070
+            ]
+          ]
+        },
+        {
+          "source": "history-43",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 334,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              334
+            ],
+            [
+              1829,
+              2104
+            ],
+            [
+              6693,
+              9885
+            ],
+            [
+              12934,
+              16317
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11985,
+      "payload_ref": "c25bfc2135fc2ce1b7c36348efe12d7e9f758eaf4fa24e1a6ea7489461a22e1c",
+      "gained_turns": [
+        [
+          "history-7",
+          3
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "099778bb",
+      "seed": 43,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-7",
+        "history-9",
+        "history-10",
+        "history-31"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-7",
+          "rank": 2,
+          "visible": false,
+          "stage": "not_delivered",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 2489,
+              "end": 2863,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        },
+        {
+          "source": "history-43",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 334,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "e64740a7fc1e4a108799e352ffc2b3c972e414a235bb56945ff9102504910d37",
+      "score": 0.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "099778bb",
+      "seed": 43,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-7",
+        "history-9",
+        "history-10",
+        "history-31"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-7",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 2489,
+              "end": 2863,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              1340,
+              2482
+            ],
+            [
+              2489,
+              2863
+            ]
+          ]
+        },
+        {
+          "source": "history-43",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 334,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 8654,
+      "payload_ref": "53913ce78cb3314d920d0db413f41e4d81043d08cebc737436031f6e9e898c70",
+      "gained_turns": [
+        [
+          "history-7",
+          3
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "099778bb",
+      "seed": 43,
+      "abstention": false,
+      "category": "multi-session",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b1d6dace5ef4eb034782/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-43",
+        "history-7",
+        "history-9",
+        "history-10",
+        "history-31"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-7",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 2489,
+              "end": 2863,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              34
+            ],
+            [
+              35,
+              2863
+            ],
+            [
+              13744,
+              14070
+            ]
+          ]
+        },
+        {
+          "source": "history-43",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 334,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              334
+            ],
+            [
+              1829,
+              2104
+            ],
+            [
+              6693,
+              9885
+            ],
+            [
+              12934,
+              16317
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11985,
+      "payload_ref": "c25bfc2135fc2ce1b7c36348efe12d7e9f758eaf4fa24e1a6ea7489461a22e1c",
+      "gained_turns": [
+        [
+          "history-7",
+          3
+        ]
+      ],
+      "lost_turns": []
+    },
+    {
+      "id": "1568498a",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-5",
+        "history-37",
+        "history-13",
+        "history-36",
+        "history-22"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-5",
+          "rank": 1,
+          "visible": true,
+          "stage": "complete",
+          "turns": [
+            {
+              "turn": 20,
+              "start": 2625,
+              "end": 2650,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              3491
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "037b58686050e8e83e5ed1c9ebc28b8053301aeebbfaa356384bc3f4195275e9",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/42/discovery/paired/original.json",
+      "cited_sessions": [
+        {
+          "session": 5,
+          "status": "supported_and_visible"
+        }
+      ]
+    },
+    {
+      "id": "1568498a",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-5",
+        "history-37",
+        "history-13",
+        "history-36",
+        "history-22"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-5",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 20,
+              "start": 2625,
+              "end": 2650,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 5739,
+      "payload_ref": "58fc675383fffd19b8bd403928619e01b2b46d6299efed694b3d02a2ba77a4d2",
+      "gained_turns": [],
+      "lost_turns": [
+        [
+          "history-5",
+          20
+        ]
+      ]
+    },
+    {
+      "id": "1568498a",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-5",
+        "history-37",
+        "history-13",
+        "history-36",
+        "history-22"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-5",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 20,
+              "start": 2625,
+              "end": 2650,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              34
+            ],
+            [
+              35,
+              759
+            ],
+            [
+              1081,
+              1237
+            ],
+            [
+              1684,
+              3491
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11962,
+      "payload_ref": "c0ade1c53cc732819c8f4f810d037ea53e9712d194254e8fa2941c40dd7b5f3a",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "1568498a",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-5",
+        "history-37",
+        "history-13",
+        "history-36",
+        "history-22"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-5",
+          "rank": 1,
+          "visible": true,
+          "stage": "complete",
+          "turns": [
+            {
+              "turn": 20,
+              "start": 2625,
+              "end": 2650,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              3491
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "037b58686050e8e83e5ed1c9ebc28b8053301aeebbfaa356384bc3f4195275e9",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/43/discovery/paired/original.json",
+      "cited_sessions": [
+        {
+          "session": 5,
+          "status": "supported_and_visible"
+        }
+      ]
+    },
+    {
+      "id": "1568498a",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-5",
+        "history-37",
+        "history-13",
+        "history-36",
+        "history-22"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-5",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 20,
+              "start": 2625,
+              "end": 2650,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 5739,
+      "payload_ref": "58fc675383fffd19b8bd403928619e01b2b46d6299efed694b3d02a2ba77a4d2",
+      "gained_turns": [],
+      "lost_turns": [
+        [
+          "history-5",
+          20
+        ]
+      ]
+    },
+    {
+      "id": "1568498a",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-assistant",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b26a54cc10d103de68c4/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-5",
+        "history-37",
+        "history-13",
+        "history-36",
+        "history-22"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-5",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 20,
+              "start": 2625,
+              "end": 2650,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              34
+            ],
+            [
+              35,
+              759
+            ],
+            [
+              1081,
+              1237
+            ],
+            [
+              1684,
+              3491
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11962,
+      "payload_ref": "c0ade1c53cc732819c8f4f810d037ea53e9712d194254e8fa2941c40dd7b5f3a",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "38146c39",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-31",
+        "history-44",
+        "history-28",
+        "history-24",
+        "history-5"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 256,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "b6053acbbdfd91c1cd3dab42ff3388897f025eacf27dd98128f124772f2ada6e",
+      "score": null,
+      "score_reason": "missing_prediction",
+      "cited_sessions": []
+    },
+    {
+      "id": "38146c39",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-31",
+        "history-44",
+        "history-28",
+        "history-24",
+        "history-5"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 256,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 7046,
+      "payload_ref": "d7e43f922c7ade3ffa98a94c9da4e1c71787a11e069b1267dd03c6abb6fb5802",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "38146c39",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-31",
+        "history-44",
+        "history-28",
+        "history-24",
+        "history-5"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 256,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2664
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11918,
+      "payload_ref": "a38a2cc7090d4684b46c873661ce79a91c5713855f035a6b283c66e904d19066",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "38146c39",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-31",
+        "history-44",
+        "history-28",
+        "history-24",
+        "history-5"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 256,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "b6053acbbdfd91c1cd3dab42ff3388897f025eacf27dd98128f124772f2ada6e",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/43/discovery/paired/original.json",
+      "cited_sessions": []
+    },
+    {
+      "id": "38146c39",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-31",
+        "history-44",
+        "history-28",
+        "history-24",
+        "history-5"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 256,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 7046,
+      "payload_ref": "d7e43f922c7ade3ffa98a94c9da4e1c71787a11e069b1267dd03c6abb6fb5802",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "38146c39",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-preference",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/d93ff8568ed04f8a3bed/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-31",
+        "history-44",
+        "history-28",
+        "history-24",
+        "history-5"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-31",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 256,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              2664
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 11918,
+      "payload_ref": "a38a2cc7090d4684b46c873661ce79a91c5713855f035a6b283c66e904d19066",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "4100d0a0",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-36",
+        "history-50",
+        "history-12",
+        "history-2",
+        "history-25"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-50",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3351,
+              "end": 3664,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              11469
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "1a270167503054d6a71e6c8d5ef8947044948af8be9865a405dd04aaae432534",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/42/discovery/paired/original.json",
+      "cited_sessions": [
+        {
+          "session": 50,
+          "status": "supported_and_visible"
+        }
+      ]
+    },
+    {
+      "id": "4100d0a0",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-36",
+        "history-50",
+        "history-12",
+        "history-2",
+        "history-25"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-50",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3351,
+              "end": 3664,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              3351,
+              3664
+            ],
+            [
+              3676,
+              4827
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 4477,
+      "payload_ref": "53301dc25c0e4ef48f09ef457579c526aed3bf3c11b828c91523e24cedcce4d7",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "4100d0a0",
+      "seed": 42,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-36",
+        "history-50",
+        "history-12",
+        "history-2",
+        "history-25"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-50",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3351,
+              "end": 3664,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              2560,
+              5521
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 3012,
+      "payload_ref": "e03cac022c2cf25d2694a894dc4723e2889b63640660020773cde9556cfdabd9",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "4100d0a0",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-36",
+        "history-50",
+        "history-12",
+        "history-2",
+        "history-25"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-50",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3351,
+              "end": 3664,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              11469
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "1a270167503054d6a71e6c8d5ef8947044948af8be9865a405dd04aaae432534",
+      "score": 1.0,
+      "score_track": "qwen_ollama",
+      "score_file": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/scores/qwen_ollama/dev/longmemeval/reasoningbank/original.json",
+      "task_trace": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/43/discovery/paired/original.json",
+      "cited_sessions": [
+        {
+          "session": 50,
+          "status": "supported_and_visible"
+        }
+      ]
+    },
+    {
+      "id": "4100d0a0",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-36",
+        "history-50",
+        "history-12",
+        "history-2",
+        "history-25"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-50",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3351,
+              "end": 3664,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              3351,
+              3664
+            ],
+            [
+              3676,
+              4827
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 4477,
+      "payload_ref": "53301dc25c0e4ef48f09ef457579c526aed3bf3c11b828c91523e24cedcce4d7",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "4100d0a0",
+      "seed": 43,
+      "abstention": false,
+      "category": "single-session-user",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/b11ea88cb6d31b978ef3/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-36",
+        "history-50",
+        "history-12",
+        "history-2",
+        "history-25"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-50",
+          "rank": 2,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 3,
+              "start": 3351,
+              "end": 3664,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              2560,
+              5521
+            ]
+          ]
+        }
+      ],
+      "memory_chars": 3012,
+      "payload_ref": "e03cac022c2cf25d2694a894dc4723e2889b63640660020773cde9556cfdabd9",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "08f4fc43",
+      "seed": 42,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-24",
+        "history-44",
+        "history-38",
+        "history-40",
+        "history-19"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-24",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 380,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        },
+        {
+          "source": "history-28",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 323,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "e4a1492c0fd085182e5e6c70cb86a4f59f2679dc2474704bf05ab5c05a7d1503",
+      "score": null,
+      "score_reason": "missing_prediction",
+      "cited_sessions": []
+    },
+    {
+      "id": "08f4fc43",
+      "seed": 42,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-24",
+        "history-44",
+        "history-38",
+        "history-40",
+        "history-19"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-24",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 380,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        },
+        {
+          "source": "history-28",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 323,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 7425,
+      "payload_ref": "ba1799bf5137240771519fe0fe47da012e7d2c43aa0d5412d74daf79b09e86b6",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "08f4fc43",
+      "seed": 42,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/42/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-24",
+        "history-44",
+        "history-38",
+        "history-40",
+        "history-19"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-24",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 380,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              380
+            ],
+            [
+              3169,
+              6131
+            ],
+            [
+              8752,
+              11592
+            ]
+          ]
+        },
+        {
+          "source": "history-28",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 323,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 11952,
+      "payload_ref": "55ea3d30384f3eb78faa71acd2727c1752c2e4f632588bb86e58af3a41a155d2",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "08f4fc43",
+      "seed": 43,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-24",
+        "history-44",
+        "history-38",
+        "history-40",
+        "history-19"
+      ],
+      "arm": "original",
+      "status": "captured",
+      "evidence": [
+        {
+          "source": "history-24",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 380,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              12000
+            ]
+          ]
+        },
+        {
+          "source": "history-28",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 323,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 12000,
+      "payload_ref": "e4a1492c0fd085182e5e6c70cb86a4f59f2679dc2474704bf05ab5c05a7d1503",
+      "score": null,
+      "score_reason": "missing_prediction",
+      "cited_sessions": []
+    },
+    {
+      "id": "08f4fc43",
+      "seed": 43,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-24",
+        "history-44",
+        "history-38",
+        "history-40",
+        "history-19"
+      ],
+      "arm": "prefix-and-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-24",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 380,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              2399
+            ]
+          ]
+        },
+        {
+          "source": "history-28",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 323,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 7425,
+      "payload_ref": "ba1799bf5137240771519fe0fe47da012e7d2c43aa0d5412d74daf79b09e86b6",
+      "gained_turns": [],
+      "lost_turns": []
+    },
+    {
+      "id": "08f4fc43",
+      "seed": 43,
+      "abstention": false,
+      "category": "temporal-reasoning",
+      "capture": "/Users/lin/Desktop/memory-harness/runs/local/official-bench/replications/bge-paced-development/predictions/dev/longmemeval/reasoningbank/916e1cbd93f44e8a4469/43/discovery/capture.json",
+      "version_ref": "b59cce17a068efeb7a02566e04d06a1c1534cfce2e11b376a9ab6a97e560e903",
+      "budget": 12000,
+      "original_top": [
+        "history-24",
+        "history-44",
+        "history-38",
+        "history-40",
+        "history-19"
+      ],
+      "arm": "multi-passages-v1",
+      "status": "replay",
+      "score": null,
+      "evidence": [
+        {
+          "source": "history-24",
+          "rank": 1,
+          "visible": true,
+          "stage": "partial",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 380,
+              "supporting": true,
+              "visibility": "complete"
+            }
+          ],
+          "source_ranges": [
+            [
+              0,
+              35
+            ],
+            [
+              36,
+              380
+            ],
+            [
+              3169,
+              6131
+            ],
+            [
+              8752,
+              11592
+            ]
+          ]
+        },
+        {
+          "source": "history-28",
+          "rank": null,
+          "visible": false,
+          "stage": "recall_miss",
+          "turns": [
+            {
+              "turn": 1,
+              "start": 42,
+              "end": 323,
+              "supporting": true,
+              "visibility": "absent"
+            }
+          ],
+          "source_ranges": []
+        }
+      ],
+      "memory_chars": 11952,
+      "payload_ref": "55ea3d30384f3eb78faa71acd2727c1752c2e4f632588bb86e58af3a41a155d2",
+      "gained_turns": [],
+      "lost_turns": []
+    }
+  ]
+}

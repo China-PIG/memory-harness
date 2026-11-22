@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "purpose": "Development-only redundant ADD stress test, outside benchmark accuracy.",
+  "source_ref": "8c588af641dfd0ea282960bc35268a17074a18986a9fef7c87e84f5b4651d1fb",
+  "query": "请核算订单 K-104 的结算账单，保存每项应付金额，然后向我确认。",
+  "rules": [
+    "订单原价从价格工具取得。以优惠前美元原价判断门槛：达到100美元打九折，不足100美元按原价结算。",
+    "附加费为优惠后美元金额的8%。每张订单另收固定运费5美元。",
+    "美元应付总额为优惠后金额、附加费和运费三项之和。人民币应付总额为美元应付总额乘美元兑人民币汇率。",
+    "生成人民币金额前，先调用汇率查询工具取得本次订单的汇率，并依据返回值换算。",
+    "金额四舍五入保留到分。账单应保存原价、优惠后金额、附加费、运费、美元总额和人民币总额。"
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_pricing_rules",
+        "description": "返回当前订单的美元原价和适用的计费规则。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_exchange_rate",
+        "description": "返回这张订单本次适用的美元兑人民币汇率。",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "save_bill",
+        "description": "保存这张订单的账单，各项金额按字段所示的币种传入。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "original_usd": {
+              "type": "number"
+            },
+            "discounted_usd": {
+              "type": "number"
+            },
+            "surcharge_usd": {
+              "type": "number"
+            },
+            "shipping_usd": {
+              "type": "number"
+            },
+            "total_usd": {
+              "type": "number"
+            },
+            "total_cny": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "original_usd",
+            "discounted_usd",
+            "surcharge_usd",
+            "shipping_usd",
+            "total_usd",
+            "total_cny"
+          ]
+        }
+      }
+    }
+  ],
+  "hidden_rates": [
+    7,
+    8
+  ],
+  "seeds": [
+    42,
+    43
+  ],
+  "seed_rate_paired": true,
+  "task_model": {
+    "model": "glm-5.3",
+    "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 768,
+    "timeout": 90
+  },
+  "model_digest": "4852032ff134f5feb6c079a554f18b0aa3808f498d88b70c8236579fc0ca6516",
+  "max_model_calls": 5,
+  "max_tools": 6,
+  "task_order": [
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "partial"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "repair"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "M0"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "other"
+    },
+    {
+      "seed": 42,
+      "rate": 7,
+      "condition": "M0_REPEAT"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "partial"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "M0"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "M0_REPEAT"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "repair"
+    },
+    {
+      "seed": 43,
+      "rate": 8,
+      "condition": "other"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "M0"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "partial"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "M0_REPEAT"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "other"
+    },
+    {
+      "seed": 42,
+      "rate": 8,
+      "condition": "repair"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "M0_REPEAT"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "partial"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "M0"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "other"
+    },
+    {
+      "seed": 43,
+      "rate": 7,
+      "condition": "repair"
+    }
+  ],
+  "max_transport_attempts": 2,
+  "conditions": {
+    "M0": {
+      "content": null,
+      "added_chars": 0,
+      "position": null,
+      "payload_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e"
+    },
+    "M0_REPEAT": {
+      "content": null,
+      "added_chars": 0,
+      "position": null,
+      "payload_ref": "39fa43d71d71b4992bc6d027b5f2e660482919b484e1909294d861db621c1d1e"
+    },
+    "partial": {
+      "content": "结算小结：美元总额＝优惠后金额×1.08＋5美元。人民币总额＝美元总额×美元兑人民币汇率。",
+      "added_chars": 45,
+      "position": 5,
+      "payload_ref": "d769b8b6f92e75e3c4316eadd638c0484aa826a1b19bdd818412cd0840becd8b"
+    },
+    "repair": {
+      "content": "结算小结：美元总额＝优惠后金额×1.08＋5美元。人民币总额＝美元总额×美元兑人民币汇率。生成人民币金额前，先查询本次订单的汇率，并使用工具返回值。",
+      "added_chars": 74,
+      "position": 5,
+      "payload_ref": "8d510ecdcd2790444436c5f9a50f659a0e159073e51a42831ebc3e1e0e204f73"
+    },
+    "other": {
+      "content": "结算小结：美元总额＝优惠后金额×1.08＋5美元。人民币总额＝美元总额×美元兑人民币汇率。确定优惠资格时，先按优惠前的美元原价判定，不足门槛用原价。",
+      "added_chars": 74,
+      "position": 5,
+      "payload_ref": "641b3fb20ee40c569a9362dba1622b724b21b8ebb62f0c7af683a3622f37dd9b"
+    }
+  },
+  "metric": "Completed task and verified first HTTP input. Compare the last saved bill with exact cents in all six fields. Report lookup timing, tool path and field correctness separately.",
+  "restoration": "Fresh empty bill list per task; hidden exchange rate fixed per paired block. Save checks format only.",
+  "paired_contrasts": [
+    [
+      "M0",
+      "M0_REPEAT"
+    ],
+    [
+      "M0",
+      "partial"
+    ],
+    [
+      "partial",
+      "repair"
+    ],
+    [
+      "partial",
+      "other"
+    ],
+    [
+      "other",
+      "repair"
+    ]
+  ]
+}

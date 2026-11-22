@@ -1,0 +1,58 @@
+{
+  "freeze_ref": "92b3c9508363c4f195c7748440e1bfbbe2bbc9e4886e769b771a0df9effcea3e",
+  "panel_ref": "bd4089ced393cf70ea88eeb9a4fbc341d8d2d4ef1aca714f30317fd5b8cf2cc7",
+  "benchmarks": {
+    "longmemeval": {
+      "track": "maas_rubric",
+      "planned_pairs": 80,
+      "scored_pairs": 76,
+      "by_arm": {
+        "A": {
+          "started": 80,
+          "predicted": 77,
+          "scored": 77,
+          "exhausted_prediction": 3,
+          "exhausted_judge": 0,
+          "recorded_terminal_grades": 80
+        },
+        "B": {
+          "started": 80,
+          "predicted": 78,
+          "scored": 78,
+          "exhausted_prediction": 2,
+          "exhausted_judge": 0,
+          "recorded_terminal_grades": 80
+        }
+      },
+      "official_driver_parity": null,
+      "all_pairs_scored": false,
+      "complete": true
+    },
+    "locomo": {
+      "track": "official_locomo",
+      "planned_pairs": 120,
+      "scored_pairs": 110,
+      "by_arm": {
+        "A": {
+          "started": 120,
+          "predicted": 115,
+          "scored": 115,
+          "exhausted_prediction": 5,
+          "exhausted_judge": 0,
+          "recorded_terminal_grades": 120
+        },
+        "B": {
+          "started": 120,
+          "predicted": 113,
+          "scored": 113,
+          "exhausted_prediction": 7,
+          "exhausted_judge": 0,
+          "recorded_terminal_grades": 120
+        }
+      },
+      "official_driver_parity": true,
+      "all_pairs_scored": false,
+      "complete": true
+    }
+  }
+}

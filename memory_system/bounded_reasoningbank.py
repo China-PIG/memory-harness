@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from memory_harness import benchmark_execution as execution
+from memory_harness import benchmark_multi_passages as multi
 from memory_harness import benchmark_native as native
 from memory_harness.agents import HttpAgentClient
 from memory_harness.context import ContextPipeline
@@ -20,6 +21,7 @@ from .reasoningbank import ReasoningBankSystem
 REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
 TOKENIZER_SHA = "21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08"
 TOKEN_LIMIT = 8192
+DELIVERY_STRATEGIES = {prefix_passages.VERSION, multi.VERSION}
 
 
 def registered_control(directory, case, cfg, settings):
@@ -33,14 +35,19 @@ def registered_control(directory, case, cfg, settings):
     profile = study / "bounded-reasoningbank.json"
     if not profile.is_file():
         freeze = study / "frozen/reasoningbank.json"
-        if freeze.is_file() and native.read_json(freeze)["settings"].get("rank") == prefix_passages.VERSION:
-            raise ValueError("The frozen prefix candidate requires its matched baseline transport profile")
+        if freeze.is_file() and "bge_limit" in native.read_json(freeze)["version"]:
+            raise ValueError("The frozen system requires its matched baseline transport profile")
         return False
-    binding = native.read_json(profile)
-    if (binding["parent"] != ref(native.read_json(study / "registration.json")) or
-            binding["versions"]["A"] != version_for("reasoningbank", cfg, settings)):
-        raise ValueError("The validation control no longer matches the registered common embedding adapter")
+    control_version(study, native.read_json(study / "registration.json"), cfg, settings)
     return True
+
+
+def control_version(root, plan, cfg, settings):
+    profile = native.read_json(root / "bounded-reasoningbank.json")
+    version = version_for("reasoningbank", cfg, settings)
+    if profile["parent"] != ref(plan) or profile["versions"]["A"] != version:
+        raise ValueError("The validation control no longer matches the registered common embedding adapter")
+    return version
 
 
 @lru_cache(maxsize=1)
@@ -90,7 +97,7 @@ class LengthBoundedBge:
 
 def version_for(system, cfg, settings):
     from tokenizers import __version__ as tokenizer_version
-    if system != "reasoningbank" or settings["rank"] not in ("native", prefix_passages.VERSION):
+    if system != "reasoningbank" or settings["rank"] not in {*DELIVERY_STRATEGIES, "native"}:
         raise ValueError("Unsupported ReasoningBank validation version")
     if (settings["recall"], settings["extraction"]) != ("native", "native"):
         raise ValueError("The revised comparison uses ordinary native write and recall")
@@ -98,6 +105,10 @@ def version_for(system, cfg, settings):
     version.update(rank=settings["rank"], bge_tokenizer=TOKENIZER_SHA, tokenizer_version=tokenizer_version, bge_limit=TOKEN_LIMIT)
     version["sources"]["memory_system/prefix_passages.py"] = ref(Path(prefix_passages.__file__).read_text())
     version["sources"]["memory_system/" + Path(__file__).name] = ref(Path(__file__).read_text())
+    if settings["rank"] == multi.VERSION:
+        version["sources"]["memory_harness/benchmark_multi_passages.py"] = ref(
+            Path(multi.__file__).read_text(encoding="utf-8")
+        )
     return version
 
 
@@ -115,14 +126,16 @@ def _capture(directory, case, cfg, settings, seed, arm, binding):
     start = monotonic()
     try:
         with TemporaryDirectory(prefix="reasoningbank-validation-") as work:
-            if settings["rank"] == prefix_passages.VERSION:
-                bank = prefix_passages.PrefixPassageReasoningBank(work, memory, top_n=top, memory_chars=budget)
-            else:
-                bank = ReasoningBankSystem(work, memory)
+            bank = ReasoningBankSystem(work, memory)
             if cache is not None:
                 reuse = execution._reuse_history(cache, bank, memory, case["history"])
             batch = build_checkpoint(bank, [] if cache is not None else case["history"], query, top).candidates
-            hits = retrieve_snapshot(batch, native_rank(batch, top), top)
+            delivery = batch
+            if settings["rank"] == prefix_passages.VERSION:
+                delivery = prefix_passages.select_passages(batch, top, budget)
+            elif settings["rank"] == multi.VERSION:
+                delivery = multi.select_passages(batch, top, budget)
+            hits = retrieve_snapshot(delivery, native_rank(delivery, top), top)
             snapshot = ContextPipeline().capture(hits, bank.seed(query), ContextPolicy(settings["context_strategy"], budget))
     except Exception as exc:
         native.write_trace(directory, f"memory-attempt-{attempt}", dict(error=str(exc), calls=memory.calls,
@@ -133,7 +146,10 @@ def _capture(directory, case, cfg, settings, seed, arm, binding):
                    usage=usage(memory.calls, wall_clock_ms=(monotonic()-start)*1000))
     if reuse is not None:
         process["history_cache"] = reuse
-    trace = native.write_trace(directory, f"memory-success-{attempt}", dict(calls=memory.calls, process=process))
+    trace = native.write_trace(
+        directory, f"memory-success-{attempt}",
+        dict(calls=memory.calls, process=process, native_candidates=batch, delivery_candidates_ref=ref(delivery)),
+    )
     publish_json(directory / "capture.json", dict(snapshot=snapshot, process=process, trace=trace))
     return snapshot, process
 

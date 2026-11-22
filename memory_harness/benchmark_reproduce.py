@@ -85,7 +85,7 @@ def main():
     # atomic selection admit the first qualifying small-panel system.
     with ThreadPoolExecutor(max_workers=len(systems) if args.scope == "small" else 1) as pool:
         list(pool.map(run_system, systems))
-    for track in ("qwen", "official"):
+    for track in (read_json(args.config).get("validation_track", "qwen"), "official"):
         formal_report(root, track)
     print("Results:", panel.output_root(root, "test") / "reports", flush=True)
     if args.scope == "small" and panel.selection(root) is None:

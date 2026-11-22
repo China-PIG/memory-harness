@@ -1,0 +1,142 @@
+{
+  "development/config.json": {
+    "sha256": "034132b7fc3aa9eb63a1c4d5308e80d4573df201ce4683da2713e4961c806ab4",
+    "source": "runs/local/reasoningbank-maas-small/config.json"
+  },
+  "development/delivery-evidence/evidence.json": {
+    "sha256": "5901b695bafa7f5183770b4b6373393c0061e3b7bbf59d7b42b021728a917912",
+    "source": "runs/local/evidence-reasoningbank-dev/evidence.json"
+  },
+  "development/delivery-evidence/report.md": {
+    "sha256": "1dbd8e52a00da63844ba54b347208b5dbd8f04b7805484a23f4faf2e393c65b2",
+    "source": "runs/local/evidence-reasoningbank-dev/report.md"
+  },
+  "development/fixed-delivery/plan.json": {
+    "sha256": "ceb5023c5746b1bb34af9db57992d3c1d9fa71be07cf38ab98f22c0ea5362416",
+    "source": "runs/local/reasoningbank-maas-small/fixed-delivery-3072/plan.json"
+  },
+  "development/fixed-delivery/report.md": {
+    "sha256": "a62c4c501ae62fff43cbac75f77b210344a7aa9a50becd8775bef14bccb1d7f1",
+    "source": "runs/local/reasoningbank-maas-small/fixed-delivery-3072/report.md"
+  },
+  "development/fixed-delivery/results.json": {
+    "sha256": "75399e1c2f92d2da205a40155e79ef5403f32cda837f5786bc6d6ae8dc30e6af",
+    "source": "runs/local/reasoningbank-maas-small/fixed-delivery-3072/results.json"
+  },
+  "development/prompt-policies/fixed-input-audit.json": {
+    "sha256": "25d2208aeac133dd1575a906b7f222fe90780946d008ad8f1bc16981343522b2",
+    "source": "runs/local/reasoningbank-maas-small/reports/development/fixed-input-audit.json"
+  },
+  "development/prompt-policies/paired.json": {
+    "sha256": "9e45b48059e7a76f2a9c4459bee24b8ea16c25c5541716ac0575481f97600f79",
+    "source": "runs/local/reasoningbank-maas-small/reports/development/paired.json"
+  },
+  "development/prompt-policies/prompts/P0.md": {
+    "sha256": "73d9b7c1044be39c9dc93691ed04c26e3bfce9a0facc24ac35f8613e479993e9",
+    "source": "runs/local/reasoningbank-maas-small/reports/development/prompts/P0.md"
+  },
+  "development/prompt-policies/prompts/P1.md": {
+    "sha256": "3fed06f1098f2b3802317965dde7ed07d608f947611b0957946361c6a96fd8bc",
+    "source": "runs/local/reasoningbank-maas-small/reports/development/prompts/P1.md"
+  },
+  "development/prompt-policies/prompts/P2.md": {
+    "sha256": "3aa2466cad961759df9d93889c30547003a331e2658d9dafa29b7b976f6310de",
+    "source": "runs/local/reasoningbank-maas-small/reports/development/prompts/P2.md"
+  },
+  "development/prompt-policies/report.md": {
+    "sha256": "7cbb31d739244f80f06b29d520837fa929bae64428ed129089d86d52c55d3551",
+    "source": "runs/local/reasoningbank-maas-small/reports/development/report.md"
+  },
+  "development/redundancy/audit.json": {
+    "sha256": "5e19a703487cd173ff35e068ed0d085657b2af89b311fc14141836bdfba7194f",
+    "source": "runs/local/reasoningbank-maas-small/redundancy-dev/audit.json"
+  },
+  "development/redundancy/plan.json": {
+    "sha256": "feff6b50c96370bba7031d30102b1c1719e8a473602dc6879ae75a3d8455db77",
+    "source": "runs/local/reasoningbank-maas-small/redundancy-dev/plan.json"
+  },
+  "development/redundancy/report.md": {
+    "sha256": "ab58e5ef39f6438acfc0caa7d69035d8522b0461f54abea776432bf1d3423f83",
+    "source": "runs/local/reasoningbank-maas-small/redundancy-dev/report.md"
+  },
+  "development/registration.json": {
+    "sha256": "af5c1a7a62304a13765d4c436750ce5e3ffc2666ea8adccc13c7c6e1f5dab13d",
+    "source": "runs/local/reasoningbank-maas-small/registration.json"
+  },
+  "formal/completion-audit.json": {
+    "sha256": "7ab0df24fe0807664adb667a88688daa0a9c42de1368897e3bb0f9c92cd0d5e9",
+    "source": "runs/local/reasoningbank-maas-validation/completion-audit.json"
+  },
+  "formal/formal-evidence-audit.json": {
+    "sha256": "ff44db4b0ee8466bca84547bc22fe193bdd0e187d23d3f05277d957cf5ab0956",
+    "source": "runs/local/reasoningbank-maas-validation/formal-evidence-audit.json"
+  },
+  "formal/formal-panel-40-60.json": {
+    "sha256": "5c51c27719054e5f41b8b6bdd2b3dd8094fff0977e04a16cd1d4c9046d03c503",
+    "source": "runs/local/reasoningbank-maas-validation/data/formal-panel-40-60.json"
+  },
+  "formal/official-locomo-replay/reasoningbank.json": {
+    "sha256": "25701ba0d51cf4751a3ccbb222b13e94507c6702e9151d3d9f921d9a7a7392d5",
+    "source": "runs/local/reasoningbank-maas-validation/sampled-40-60/reports/official-locomo-replay/reasoningbank.json"
+  },
+  "formal/official/paired.json": {
+    "sha256": "9b28706a704703978bec95852dc29c014a0ede099b702ac801b68b3dff3e8fcc",
+    "source": "runs/local/reasoningbank-maas-validation/sampled-40-60/reports/official/paired.json"
+  },
+  "formal/official/report.md": {
+    "sha256": "c2979a02e2c18b6d2c49402a6c91a9b5ea25b00ea51eff8fd64dd2abbe133ce5",
+    "source": "runs/local/reasoningbank-maas-validation/sampled-40-60/reports/official/report.md"
+  },
+  "formal/paired.json": {
+    "sha256": "1a3d30cfd2346ba392f129ba0012ebf595e214309f1510d22548e914df23c52e",
+    "source": "runs/local/reasoningbank-maas-validation/sampled-40-60/reports/maas/paired.json"
+  },
+  "formal/report.md": {
+    "sha256": "694030f68ab74a0f3dbfc21d871d638708b9b9c299629d7d296fdec68545356c",
+    "source": "runs/local/reasoningbank-maas-validation/sampled-40-60/reports/maas/report.md"
+  },
+  "formal/terminal-failure-audit.json": {
+    "sha256": "68d8a03ed27fe789714c9e113de070d60e63104ab23880960c42e6be9eb8c5c1",
+    "source": "runs/local/reasoningbank-maas-validation/terminal-failure-audit.json"
+  },
+  "study/bounded-reasoningbank.json": {
+    "sha256": "42e081737505d37a14d306207d3633d642088faaf14a47024517dd4f8ce962fa",
+    "source": "runs/local/reasoningbank-maas-validation/bounded-reasoningbank.json"
+  },
+  "study/config.json": {
+    "sha256": "15de873fd170ef1d0ebc7163d4129b161b1e18748a51cdb686fd257e14bca3af",
+    "source": "runs/local/reasoningbank-maas-validation/config.json"
+  },
+  "study/data/manifest.json": {
+    "sha256": "edd6e178eb337993e1629c375f655a76e34c80b3aaf999879328f35309a13729",
+    "source": "runs/local/reasoningbank-maas-validation/data/manifest.json"
+  },
+  "study/frozen/reasoningbank.json": {
+    "sha256": "0dd265db10f611ed60d807a3ee094c31a847207a3d9cf3c6d1e9ab381f5995c1",
+    "source": "runs/local/reasoningbank-maas-validation/frozen/reasoningbank.json"
+  },
+  "study/frozen/runtime/reasoningbank.json": {
+    "sha256": "d96d546798c39586f8d22d0838de3c15c2bf1617fea9f780677cb0913ef88e73",
+    "source": "runs/local/reasoningbank-maas-validation/frozen/runtime/reasoningbank.json"
+  },
+  "study/output-budget-amendment.json": {
+    "sha256": "a6b01fe79372702b72e4a28d865230943bc24d71637d00882218e646da20f030",
+    "source": "runs/local/reasoningbank-maas-validation/output-budget-amendment.json"
+  },
+  "study/registration.json": {
+    "sha256": "6a0fc90c415e3880aedde291cf811080b5d6b133831e913115738c9e7750a419",
+    "source": "runs/local/reasoningbank-maas-validation/registration.json"
+  },
+  "study/validation/reasoningbank/candidate-set.json": {
+    "sha256": "76c1765c3027c18447950b8fdd1e712537d83776e13dfb536a93588c145f681b",
+    "source": "runs/local/reasoningbank-maas-validation/validation/reasoningbank/candidate-set.json"
+  },
+  "validation/paired.json": {
+    "sha256": "0d134e3121f58890f798af55cc4b92975c04b8e418db2c4d24e480a178d18fde",
+    "source": "runs/local/reasoningbank-maas-validation/reports/validation/reasoningbank/paired.json"
+  },
+  "validation/report.md": {
+    "sha256": "bcd2614fa4e47dfd47bddc1e8acffef37356adf944b585c3b5c32679c25c6fd0",
+    "source": "runs/local/reasoningbank-maas-validation/reports/validation/reasoningbank/report.md"
+  }
+}

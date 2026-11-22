@@ -266,6 +266,37 @@ class _QwenJudge:
         )
 
 
+class _MaaSJudge:
+    track = "maas_rubric"
+
+    def __init__(self, config):
+        from .benchmark_native import make_chat
+
+        cfg = ModelConfig(**config)
+        if cfg.protocol != "openai" or cfg.endpoint != "https://api.modelarts-maas.com/v2/chat/completions":
+            raise ValueError("Use the Huawei MaaS OpenAI-compatible endpoint")
+        if cfg.temperature != 0 or type(cfg.seed) is not int:
+            raise ValueError("MaaS rubric requires temperature=0 and a fixed integer seed")
+        self.client = make_chat(asdict(cfg), "maas_judge", cfg.seed)
+        self.model = cfg.model
+        self.config = asdict(cfg)
+
+    def request(self, kwargs):
+        message = self.client.invoke({"messages": kwargs["messages"]})
+        event = self.client.calls.pop()
+        if event["actual_model"] != self.model:
+            raise ValueError("MaaS judge reported a different model")
+        content = message.get("content") or ""
+        if content.strip().casefold() not in {"yes", "no"}:
+            raise ValueError("MaaS rubric requires exactly yes or no")
+        return dict(
+            judge_response=content, provider_request=event["request"], request_id=event["id"],
+            request_id_source="harness", finish_reason=event["finish_reason"],
+            usage=dict(prompt_tokens=event["input_tokens"], completion_tokens=event["output_tokens"],
+                       total_tokens=event["total_tokens"]),
+        )
+
+
 class _JudgeTransport:
     """Record actual SDK replies or replay the same authenticated reply by request hash."""
 
@@ -312,8 +343,8 @@ class _JudgeTransport:
             self.replayed += 1
             content = saved["judge_response"]
         else:
-            if isinstance(self.judge, _QwenJudge) and self.failed_generations[qid, fingerprint] >= 2:
-                raise _JudgePending("Both registered Qwen generation attempts were exhausted")
+            if isinstance(self.judge, (_QwenJudge, _MaaSJudge)) and self.failed_generations[qid, fingerprint] >= 2:
+                raise _JudgePending("Both registered rubric generation attempts were exhausted")
             started = time.monotonic()
             try:
                 reply = self.judge.request(kwargs)
@@ -368,7 +399,7 @@ def _qwen_run(script, transport, hyps, refs, path):
                 messages=[{"role": "user", "content": text}],
                 temperature=0,
                 seed=config["seed"],
-                max_tokens=10,
+                max_tokens=config["max_tokens"],
             )
             raw = reply.choices[0].message.content.strip()
             label = {
@@ -376,7 +407,9 @@ def _qwen_run(script, transport, hyps, refs, path):
                 "label": "yes" in raw.lower(),
                 "strict_yes_no": raw.lower() in {"yes", "no"},
             }
-            output.write(json.dumps(dict(hyp, judge_track="qwen_ollama", qwen_label=label)) + "\n")
+            track = transport.judge.track
+            label_key = "qwen_label" if track == "qwen_ollama" else "maas_label"
+            output.write(json.dumps(dict(hyp, judge_track=track, **{label_key: label})) + "\n")
 
 
 def _longmemeval_locked(predictions, references, directory, upstream, judge):
@@ -406,7 +439,7 @@ def _longmemeval_locked(predictions, references, directory, upstream, judge):
         "predictions_sha256": _digest(hyps),
         "references_sha256": _digest(refs),
     }
-    if isinstance(judge, _QwenJudge):
+    if isinstance(judge, (_QwenJudge, _MaaSJudge)):
         manifest["judge_config"] = judge.config
     manifest_path = directory / "manifest.json"
     if manifest_path.exists() and json.loads(manifest_path.read_text()) != manifest:
@@ -429,8 +462,9 @@ def _longmemeval_locked(predictions, references, directory, upstream, judge):
         # The pinned upstream main builds the full request, chooses the
         # abstention prompt, interprets the raw reply, and writes official labels.
         try:
-            if isinstance(judge, _QwenJudge):
-                results = Path(temp) / "qwen-results.jsonl"
+            if isinstance(judge, (_QwenJudge, _MaaSJudge)):
+                name = "qwen-results.jsonl" if judge.track == "qwen_ollama" else "maas-results.jsonl"
+                results = Path(temp) / name
                 target = directory / results.name
                 _qwen_run(script, transport, hyps, refs, results)
             else:
@@ -474,8 +508,13 @@ def score_longmemeval(predictions, references, out_dir, *, upstream=UPSTREAM, ju
     if judge_config is None:
         judge = _OpenAIJudge(openai.OpenAI)
     else:
-        judge = _QwenJudge(asdict(judge_config) if isinstance(judge_config, ModelConfig) else judge_config)
-        directory /= "qwen-" + _digest(judge.config)[:16]
+        config = asdict(judge_config) if isinstance(judge_config, ModelConfig) else judge_config
+        if config["protocol"] == "ollama":
+            judge = _QwenJudge(config)
+            directory /= "qwen-" + _digest(judge.config)[:16]
+        else:
+            judge = _MaaSJudge(config)
+            directory /= "maas-" + _digest(judge.config)[:16]
     directory.mkdir(exist_ok=True, parents=True)
     with (directory / ".judge.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

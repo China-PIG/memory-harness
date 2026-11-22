@@ -12,6 +12,23 @@
 
 另做了一次预先指定规则的 ReasoningBank 对照。规则要求问题涉及玻璃展柜时删除仅描述餐饮的条目。DeepSeek 选择了 DELETE，Qwen 收到的两个请求均有记录。原始和干预分支都给出了正确门名并附带解释，按同一个精确匹配规则均得 0 分。这次开发用例验证了操作交付和双分支执行。[真实操作报告](review-001/reasoningbank-ablation.json)
 
+## ReasoningBank MaaS 小样本基线（2026-11-22）
+
+回退标记为 `baseline/reasoningbank-maas-2026-11-22`。可用 `git show baseline/reasoningbank-maas-2026-11-22` 查看提交，或用 `git switch --detach baseline/reasoningbank-maas-2026-11-22` 检出该快照。
+
+开发集的提示词对照使用任务输出上限 768 token。独立验证和正式评估统一使用 GLM-5.3、BGE-M3、种子 42 和 43、12,000 字符记忆预算，以及每次任务调用 3,072 token 的生成上限。A 使用原有交付，B 使用验证通过并冻结的 `multi-passages-v1`，候选指纹为 `ac978e0bb3f7`。正式评估固定 LongMemEval 40 题和 LoCoMo 60 题，报告共记录约 4.14 小时实验时间。 [实验配置](reasoningbank-maas-2026-11-22/study/config.json) · [预算调整记录](reasoningbank-maas-2026-11-22/study/output-budget-amendment.json) · [冻结候选](reasoningbank-maas-2026-11-22/study/frozen/reasoningbank.json)
+
+| 正式评估 | 完整评分配对 / 计划 | A | B | B − A | 执行失败计零时 B − A |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LongMemEval，MaaS 盲评准确率 | 76 / 80 | 51.32% | 80.26% | +28.95 个百分点 | +27.50 个百分点 |
+| LoCoMo，官方题型评分 | 110 / 120 | 0.4637 | 0.4730 | +0.0093 | +0.0162 |
+
+400 个计划执行单元中有 383 个取得评分，其余 17 个（A 组 8 个，B 组 9 个）在两次尝试中都触及生成上限并返回空正文。LongMemEval 使用原版题型提示交由 MaaS 盲评，官方 GPT‑4o 轨道仍待评分。LoCoMo 已核对官方评分脚本一致性。 [正式报告](reasoningbank-maas-2026-11-22/formal/report.md) · [逐题配对](reasoningbank-maas-2026-11-22/formal/paired.json) · [失败审计](reasoningbank-maas-2026-11-22/formal/terminal-failure-audit.json)
+
+开发和验证材料随同归档。[P0/P1 对照](reasoningbank-maas-2026-11-22/development/prompt-policies/report.md) · [记忆交付证据](reasoningbank-maas-2026-11-22/development/delivery-evidence/report.md) · [固定召回对照](reasoningbank-maas-2026-11-22/development/fixed-delivery/report.md) · [部分总结压力测试](reasoningbank-maas-2026-11-22/development/redundancy/report.md) · [验证集候选比较](reasoningbank-maas-2026-11-22/validation/report.md)
+
+归档清单记录了每个快照文件的 SHA-256 与原始路径。逐调用请求、响应和运行缓存保存在 `runs/local/`。失败审计中的逐次尝试路径相对于 `runs/local/reasoningbank-maas-validation/`。 [归档清单](reasoningbank-maas-2026-11-22/source-manifest.json)
+
 ## 报告目录
 
 - `local/` 保存启动脚本产生的本地批次。

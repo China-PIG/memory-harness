@@ -11,6 +11,26 @@ from memory_harness import benchmark_judging as judges
 
 
 class BlindJudgingTest(unittest.TestCase):
+    def test_maas_rubric_has_a_distinct_cache_and_requires_a_binary_reply(self):
+        gold = dict(id="one", raw=dict(question_id="one", question_type="knowledge-update",
+                                       question="What changed?", answer="Friday"))
+        cfg = dict(model="deepseek-fixture", endpoint="https://api.modelarts-maas.com/v2/chat/completions",
+                   protocol="openai", temperature=0, max_tokens=768, seed=0)
+        request = judges._request(gold, "longmemeval", "Friday", cfg)
+        self.assertEqual(request["track"], "maas_rubric")
+        self.assertNotEqual(judges._fingerprint(request),
+                            judges._fingerprint(judges._request(gold, "longmemeval", "Friday", None)))
+        with patch("memory_harness.benchmark_native.read_key", return_value="fixture"), patch(
+            "memory_harness.agents.post_json",
+            return_value=dict(model=cfg["model"], choices=[dict(message={"content": "yes"})]),
+        ) as call:
+            judge = judges.scorer._MaaSJudge(request["judge"])
+            self.assertEqual(judge.request({"messages": []})["judge_response"], "yes")
+            self.assertEqual(call.call_args.kwargs["credential"], "fixture")
+            call.return_value["choices"][0]["message"]["content"] = "not yes"
+            with self.assertRaisesRegex(ValueError, "exactly yes or no"):
+                judge.request({"messages": []})
+
     def test_cached_only_scoring_does_not_launch_or_create_a_judge(self):
         gold = dict(id="one", raw=dict(question_id="one", question_type="knowledge-update",
                                        question="What changed?", answer="Friday"))

@@ -1,0 +1,213 @@
+{
+  "counts": [
+    {
+      "benchmark": "locomo",
+      "arm": "A",
+      "count": 5
+    },
+    {
+      "benchmark": "locomo",
+      "arm": "B",
+      "count": 7
+    },
+    {
+      "benchmark": "longmemeval",
+      "arm": "A",
+      "count": 3
+    },
+    {
+      "benchmark": "longmemeval",
+      "arm": "B",
+      "count": 2
+    }
+  ],
+  "slots": [
+    {
+      "benchmark": "longmemeval",
+      "id": "031748ae_abs",
+      "seed": 42,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/2529395c48d03e25f56b/42/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/2529395c48d03e25f56b/42/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "longmemeval",
+      "id": "gpt4_7abb270c",
+      "seed": 42,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/9a2ced7a58963d06eda5/42/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/9a2ced7a58963d06eda5/42/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "longmemeval",
+      "id": "gpt4_7abb270c",
+      "seed": 43,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/9a2ced7a58963d06eda5/43/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/9a2ced7a58963d06eda5/43/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "longmemeval",
+      "id": "031748ae_abs",
+      "seed": 43,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/2529395c48d03e25f56b/43/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/2529395c48d03e25f56b/43/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "longmemeval",
+      "id": "gpt4_7abb270c",
+      "seed": 42,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/9a2ced7a58963d06eda5/42/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/test/longmemeval/reasoningbank/9a2ced7a58963d06eda5/42/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-41:62",
+      "seed": 42,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/781dece68ebbbf556249/42/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/781dece68ebbbf556249/42/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-41:62",
+      "seed": 43,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/781dece68ebbbf556249/43/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/781dece68ebbbf556249/43/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-49:45",
+      "seed": 42,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/43442624d96e577937c5/42/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/43442624d96e577937c5/42/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-49:45",
+      "seed": 43,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/43442624d96e577937c5/43/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/43442624d96e577937c5/43/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-50:197",
+      "seed": 43,
+      "arm": "A",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/ae343b8dd8c32b04e79e/43/A/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/ae343b8dd8c32b04e79e/43/A/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-41:62",
+      "seed": 43,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/781dece68ebbbf556249/43/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/781dece68ebbbf556249/43/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-41:173",
+      "seed": 43,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/9babd51fc6a9fdc5f948/43/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/9babd51fc6a9fdc5f948/43/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-44:91",
+      "seed": 42,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/8d4d4800686a341e5b78/42/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/8d4d4800686a341e5b78/42/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-44:91",
+      "seed": 43,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/8d4d4800686a341e5b78/43/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/8d4d4800686a341e5b78/43/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-49:45",
+      "seed": 43,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/43442624d96e577937c5/43/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/43442624d96e577937c5/43/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-50:77",
+      "seed": 42,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/7df94fdd5ce08f3c1f1c/42/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/7df94fdd5ce08f3c1f1c/42/B/task-attempt-2.json.gz"
+      ]
+    },
+    {
+      "benchmark": "locomo",
+      "id": "conv-50:77",
+      "seed": 43,
+      "arm": "B",
+      "output_limit_cutoff": true,
+      "attempts": [
+        "sampled-40-60/predictions/external/locomo/reasoningbank/7df94fdd5ce08f3c1f1c/43/B/task-attempt-1.json.gz",
+        "sampled-40-60/predictions/external/locomo/reasoningbank/7df94fdd5ce08f3c1f1c/43/B/task-attempt-2.json.gz"
+      ]
+    }
+  ]
+}
