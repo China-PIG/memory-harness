@@ -2,6 +2,21 @@
 
 Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 
+## ReasoningBank 在 LongMemEval 上的结果
+
+**在同样的 12,000 字符记忆预算下，GLM-5.3 的答题准确率从 51.32% 提高到 80.26%。** Harness 记录 BGE-M3 检索到的前五条历史会话，也记录 GLM-5.3 实际读到的原文。对照这两份记录，可以找出哪些答案线索在拼接上下文时被截掉。根据这一发现，ReasoningBank 从命中会话中挑选与问题相关的多个原文片段，再交给模型作答。该策略在验证集上选定并冻结，正式测试时由 ReasoningBank 独立执行。[证据追踪](runs/reasoningbank-maas-2026-11-22/development/delivery-evidence/report.md) · [冻结策略](runs/reasoningbank-maas-2026-11-22/study/frozen/reasoningbank.json)
+
+下表比较同一批 40 道留出题，每题使用种子 42、43。准确率按两组都完成评分的「题目 × 种子」配对计算，使用 LongMemEval 原版分题型提示进行 MaaS 独立盲评。每格条形约代表 5 个百分点。
+
+| GLM-5.3 输出上限 | 完成配对 | A · 按命中顺序交付原文 | B · 从命中会话选取相关片段 | 准确率提升 |
+| --- | ---: | --- | --- | ---: |
+| 3,072 token | 76/80 | `██████████` 51.32% | `████████████████` 80.26% | **+28.95 个百分点** |
+| 8,192 token | 78/80 | `██████████` 50.00% | `███████████████` 76.92% | **+26.92 个百分点** |
+
+在 3,072 token 的正式测试中，23 个配对由错转对，1 个由对转错，净增 22 个正确回答。时间推理题改善最大，在 12 个已评分配对中从 **2/12** 提高到 **10/12**。8,192 token 复测沿用同一批题、逐题输入和种子。[正式报告与题型明细](runs/reasoningbank-maas-2026-11-22/formal/report.md) · [正式测试逐题评分](runs/reasoningbank-maas-2026-11-22/formal/paired.json)
+
+**Harness 能定位到哪一轮证据丢失，也能单独检验补回它的效果。** 在 12 道开发题上重放相同的检索结果，两种交付方式都命中了 18 段标注支持会话中的 15 段。原有方式让模型看到其中 7 段，多片段方式让模型看到全部 15 段。完整进入输入的标注对话轮次也从 **7/17** 增至 **14/17**，两个种子结果一致。再固定 4 道诊断题的检索结果，让 GLM-5.3 各答两次，仅切换交付方式，正确回答就从 **0/8** 增至 **6/8**。[逐轮证据审计](runs/reasoningbank-maas-2026-11-22/development/delivery-evidence/report.md) · [固定检索结果的答题对照](runs/reasoningbank-maas-2026-11-22/development/fixed-delivery/report.md)
+
 ## Harness 怎样帮模型答对一道题
 
 **从「正在写一篇」找到「已经写完七篇」。** 用户问自己写过几篇短篇小说。ReasoningBank 已经检索到第 31 段会话，交给 Qwen 的文字却只提到一篇正在写的作品，于是它回答「1 篇」。Memory Operation Agent 从这次检索命中里找出用户说过的「已经写完 7 篇」，把这句话和来源放回输入。换用两个随机种子，Qwen 都从 **1 篇**改答 **7 篇**，还能指出依据来自哪次对话。（LongMemEval 开发题 `a1eacc2a`）
@@ -10,7 +25,7 @@ Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并�
 
 **既算对 20%，也知道什么时候该说「不知道」。** 在领导岗位占比题上，原生系统交付了总数 100，第一版改动找回了女性岗位数 20，却丢了分母。Harness 的逐段对照指出了丢失的位置。修订版保留首条命中的开头，再从其余会话选取相关原文。关闭 Harness 独立作答后，两个种子都算出 **20 ÷ 100 = 20%**。在另一道餐厅计数题中，第一版把记录里查不到的数量推断成「零家」。同一次修订在两个种子上都恢复了原生系统给出的正确回答「信息不足」。（`099778bb`、`6aeb4375_abs`）[两道题的逐种子评分](assets/benchmark-candidates.json)
 
-这些例子来自 LongMemEval 开发集，使用同一任务模型 Qwen 和预先登记的种子 42、43。它们展示了同一道题上可以复现的改善。新题上的平均收益仍待 LongMemEval 40 题与 LoCoMo 60 题的正式对照检验。[固定题单](assets/benchmark-formal-panel-40-60.json) · [复现实验](#复现实验)
+这三个案例来自 LongMemEval 开发集，任务模型为 Qwen，种子为 42、43。上面的正式对照使用 GLM-5.3，在预先登记的留出题上评估冻结后的多片段策略。[固定题单](assets/benchmark-formal-panel-40-60.json) · [复现实验](#复现实验)
 
 ## 启动实验
 
@@ -144,6 +159,18 @@ python3.12 -m venv .venv
 ./run-benchmark-small.sh --config assets/benchmark-experiment-maas.json \
   --root runs/local/reproduce-small-maas
 ```
+
+### ReasoningBank top‑1 提炼记忆对照
+
+LongMemEval 的历史会话在本实验中对应一条历史经验。用会话中的用户请求建立索引，按 BGE-M3 相似度选中 top‑1。写入模型仅根据选中会话生成最多三条结构化记忆，GLM 从同一条经验里的条目作答。A 使用通用提炼提示，B 使用开发审计提出的证据保留要求。两组共享检索、预算和盲评口径。 [B 组写入规则](assets/reasoningbank-top1-evidence.md)
+
+```sh
+.venv/bin/python -m memory_harness.benchmark_reasoningbank_top1 diagnose
+.venv/bin/python -m memory_harness.benchmark_reasoningbank_top1 compare \
+  --candidate assets/reasoningbank-top1-evidence.md
+```
+
+在 24 道独立留出题、每题两个种子的 48 个配对中，通用提炼提示答对 **24/48（50.00%）**，加入证据保留要求后答对 **26/48（54.17%）**。逐题记录将增益定位到时间推理题 `0bc8ad92`，两个种子都由错转对。开发集和验证集各 12 题，两组在这两阶段的得分均持平。题单、提示词和分阶段报告输出到 `runs/local/reasoningbank-top1-distilled/`。[题单生成与运行入口](memory_harness/benchmark_reasoningbank_top1.py)
 
 ## 代码与验证
 
