@@ -92,6 +92,8 @@ class ChatModel:
                 finish_reason=stop,
                 coverage="complete" if None not in (a, b, total) else "partial",
             )
+            if cfg.protocol == "openai":
+                event["reasoning_tokens"] = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
             return {
                 k: v
                 for k, v in message.items()

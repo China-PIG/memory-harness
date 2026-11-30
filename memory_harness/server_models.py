@@ -37,15 +37,22 @@ class ServerChatModel(ChatModel):
 
 
 def make_chat(config, role, seed):
+    from .model_output import retry_policy
+
     values = deepcopy(config)
     options = values.pop("request_options", {})
+    output_retry = retry_policy(values.pop("output_retry", None))
     if not isinstance(options, dict) or set(options) - {"chat_template_kwargs", "reasoning_effort", "response_format"}:
         raise ValueError("Unsupported server request options")
     values.pop("api_key_env", None)
     cfg = replace(ModelConfig(**values), seed=seed)
+    if output_retry["attempts"] > 1 and output_retry["max_tokens"] < cfg.max_tokens:
+        raise ValueError("Retry ceiling cannot be smaller than the initial output budget")
     if options and cfg.protocol != "openai":
         raise ValueError("Server request options require the openai protocol")
-    return ServerChatModel(cfg, role, credential(config), options)
+    model = ServerChatModel(cfg, role, credential(config), options)
+    model.output_retry = output_retry
+    return model
 
 
 class OpenAIEmbedder(BgeM3):
