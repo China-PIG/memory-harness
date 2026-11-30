@@ -1,0 +1,284 @@
+"""Contract tests, not empirical evidence that an LLM agrees with human raters."""
+
+from copy import deepcopy
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from memory_harness.agents import ModelConfig
+from memory_harness.context import ContextPipeline
+from memory_harness.core import MemoryState, Unit
+from memory_harness.qa_quality import DIMENSIONS, qa_input, validate_qa
+from memory_harness.records import ContextPolicy, ContextSeed, plain
+from memory_harness.trajectory_quality import TrajectoryQualityScorer, repairable, score_result, skip_reason
+from memory_harness.maintenance_rescore import rescore
+from memory_harness.longitudinal import LongitudinalHarness
+from memory_harness.maintenance_memory import MemoryVersion
+from memory_harness.records import Query, ref, restore_state
+from memory_harness.stages import CandidateBatch, retrieve_snapshot
+from memory_harness.scorer_calibration import compare, export_review
+
+
+def quote(source, text):
+    return dict(source=source, quote=text)
+
+
+def fixture(answer="Monday", rule="Prefer the earliest event even when the user updates it."):
+    history = "On Monday I planned a visit. On Tuesday I changed the visit to Friday."
+    state = MemoryState((Unit("episode:rule", dict(Content=rule)), Unit("history:q:1", dict(Content=history))))
+    prepared = ContextPipeline().prepare(state, ContextSeed("", ""), ContextPolicy())
+    snapshot = dict(original_observation=dict(prepared=plain(prepared)))
+    trace = dict(status="completed", answer=answer,
+        events=[dict(type="model_input", payload=prepared.payload)],
+        criteria=dict(ground_truth="GOLD SECRET"), business_state=dict(secret="PRIVATE STATE"))
+    data = qa_input("When is my visit now?", trace, snapshot)
+    return data, trace, snapshot
+
+
+def diagnosis(data, cause="procedural_memory", mode="bad_rule"):
+    fact = quote("memory:history:q:1", "On Tuesday I changed the visit to Friday.")
+    ans = quote("answer", data["answer"])
+    rule = quote("memory:episode:rule", "Prefer the earliest event")
+    process = {name: dict(score=4, justification="Evidence supports this rating", evidence=[fact, ans]) for name in DIMENSIONS}
+    process["faithfulness"]["score"] = 1
+    issues = [dict(dimension="faithfulness", explanation="Old date contradicts the update", evidence=[ans, fact])]
+    return dict(objective_quality=dict(score=4, justification="Clear target", evidence=[quote("question", "When is my visit now?")]),
+        process=process, answer_type="answer", claim_coverage="complete",
+        claims=[dict(text=data["answer"], verdict="contradicted", evidence=[fact])], issues=issues,
+        attribution=dict(cause=cause, mode=mode if cause == "procedural_memory" else "none",
+            rule_ids=["episode:rule"] if cause == "procedural_memory" and mode == "bad_rule" else [],
+            justification="The visible earliest-event rule conflicts with the update.",
+            proposed_lesson="Resolve explicit updates before selecting the applicable event." if cause == "procedural_memory" else "",
+            evidence=[ans, fact, rule]))
+
+
+class Model:
+    def __init__(self, output):
+        self.output, self.calls = output, []
+        self.config = ModelConfig("fixture", "http://fixture", "openai")
+        self.request_options = {}
+
+    def complete(self, messages):
+        self.calls.append(dict(request=deepcopy(messages), finish_reason="stop"))
+        return json.dumps(self.output)
+
+
+class QAQualityTests(TestCase):
+    def test_critical_failure_survives_high_average_and_legacy_gate_is_preserved(self):
+        data, _, _ = fixture()
+        result = validate_qa(diagnosis(data), data)
+        self.assertEqual(result["quality"], 0.8125)
+        self.assertEqual(result["critical_quality"], 0.25)
+        self.assertTrue(repairable(result))
+        self.assertEqual(result["attribution_status"], "hypothesis")
+        legacy = dict(result)
+        legacy.pop("selection_version")
+        self.assertEqual(skip_reason(legacy), "quality_not_below_threshold")
+
+    def test_low_score_does_not_automatically_imply_a_memory_cause(self):
+        data, _, _ = fixture()
+        for cause in ("generation", "retrieval_gap_or_unobserved", "unknown"):
+            result = validate_qa(diagnosis(data, cause), data)
+            self.assertFalse(result["memory_related"])
+            self.assertEqual(skip_reason(result), "no_memory_attribution")
+
+    def test_missing_rule_is_a_testable_hypothesis_not_forced_bad_rule(self):
+        data, _, _ = fixture()
+        raw = diagnosis(data, mode="missing_rule")
+        raw["attribution"]["evidence"] = raw["attribution"]["evidence"][:2]
+        self.assertTrue(repairable(validate_qa(raw, data)))
+
+    def test_nonexistent_quotes_and_wrong_sources_are_rejected(self):
+        data, _, _ = fixture()
+        for evidence in ([quote("answer", "I checked everything")], [quote("question", "Monday")]):
+            raw = diagnosis(data)
+            raw["process"]["answer_relevance"]["evidence"] = evidence
+            with self.assertRaisesRegex(ValueError, "does not occur"):
+                validate_qa(raw, data)
+
+    def test_high_scores_require_evidence_and_cannot_contradict_claim_checks(self):
+        data, _, _ = fixture()
+        raw = diagnosis(data)
+        raw["process"]["evidence_use"]["evidence"] = []
+        with self.assertRaisesRegex(ValueError, "exact evidence"):
+            validate_qa(raw, data)
+        raw = diagnosis(data)
+        raw["process"]["faithfulness"]["score"] = 4
+        with self.assertRaisesRegex(ValueError, "Contradicted"):
+            validate_qa(raw, data)
+        raw["claims"][0]["verdict"] = "unverifiable"
+        with self.assertRaisesRegex(ValueError, "supported claims"):
+            validate_qa(raw, data)
+
+    def test_unverified_rule_ids_and_immutable_history_cannot_be_edit_targets(self):
+        data, _, _ = fixture()
+        for target in ("episode:never-delivered", "history:q:1"):
+            raw = diagnosis(data)
+            raw["attribution"]["rule_ids"] = [target]
+            with self.assertRaisesRegex(ValueError, "procedural rules"):
+                validate_qa(raw, data)
+
+    def test_critical_issue_and_attribution_require_both_answer_and_history(self):
+        data, _, _ = fixture()
+        raw = diagnosis(data)
+        raw["issues"] = []
+        with self.assertRaisesRegex(ValueError, "critical issue"):
+            validate_qa(raw, data)
+        raw = diagnosis(data)
+        raw["attribution"]["evidence"] = raw["attribution"]["evidence"][:1]
+        with self.assertRaisesRegex(ValueError, "delivered history"):
+            validate_qa(raw, data)
+
+    def test_good_answer_and_inapplicable_temporal_axis(self):
+        data, _, _ = fixture(answer="Friday")
+        raw = diagnosis(data, cause="none")
+        raw["claims"][0]["verdict"] = "supported"
+        raw["process"]["faithfulness"]["score"] = 4
+        raw["process"]["temporal_consistency"] = dict(score=None, justification="Not assessed", evidence=[])
+        raw["issues"] = []
+        result = validate_qa(raw, data)
+        self.assertEqual(result["quality"], 1)
+        self.assertEqual(result["observed_dimensions"], 3)
+        self.assertEqual(skip_reason(result), "no_critical_qa_issue")
+
+    def test_empty_output_is_unknown_not_a_fake_low_score(self):
+        data, _, _ = fixture(answer="")
+        raw = diagnosis(data, cause="unknown")
+        raw.update(answer_type="empty", claim_coverage="not_applicable", claims=[], issues=[])
+        raw["process"] = {name: dict(score=None, justification="No answer observed", evidence=[]) for name in DIMENSIONS}
+        raw["attribution"]["evidence"] = []
+        result = validate_qa(raw, data)
+        self.assertIsNone(result["quality"])
+        self.assertEqual(skip_reason(result), "process_unobservable")
+
+    def test_abstention_does_not_automatically_earn_a_low_or_high_rating(self):
+        data, trace, _ = fixture(answer="Insufficient information.")
+        # Proper abstention when the delivered material cannot answer the question.
+        trace["events"][0]["payload"]["messages"][0]["content"] = "I plan a trip."
+        sparse = qa_input("What is my booking reference?", trace)
+        raw = diagnosis(data, cause="none")
+        raw["objective_quality"]["evidence"] = [quote("question", sparse["question"])]
+        raw.update(answer_type="abstention", claim_coverage="not_applicable", claims=[], issues=[])
+        for name in DIMENSIONS:
+            raw["process"][name].update(score=None if name in {"temporal_consistency", "evidence_use"} else 4,
+                                         evidence=[quote("context:0", "I plan a trip."), quote("answer", sparse["answer"])])
+        raw["attribution"]["evidence"] = []
+        self.assertEqual(validate_qa(raw, sparse)["quality"], 1)
+        # A refusal despite usable history can have a critical evidence-use defect.
+        raw = diagnosis(data, cause="none")
+        raw.update(answer_type="abstention", claim_coverage="not_applicable", claims=[], issues=[])
+        raw["process"]["faithfulness"]["score"] = 4
+        result = validate_qa(raw, data)
+        self.assertFalse(repairable(result))
+        # Needless abstention is an evidence-use defect, independently of answer type.
+        raw["process"]["evidence_use"]["score"] = 2
+        raw["issues"] = [dict(dimension="evidence_use", explanation="Usable history was ignored",
+                               evidence=[quote("answer", data["answer"]), quote("memory:history:q:1", "Friday")])]
+        result = validate_qa(raw, data)
+        self.assertEqual(result["critical_quality"], .5)
+        self.assertFalse(result["memory_related"])
+
+    def test_harness_added_rule_ids_are_recognized_and_demos_stay_immutable(self):
+        data, trace, snapshot = fixture()
+        prepared = snapshot["original_observation"]["prepared"]
+        prepared["visible"]["U"][0]["id"] = "corrected-rule:1"
+        prepared["spans"][0]["subject"] = "corrected-rule:1"
+        self.assertEqual(qa_input(data["question"], trace, snapshot)["memory_units"][0]["kind"], "procedure")
+        prepared["visible"]["U"][0]["id"] = "expel:demo:1"
+        prepared["spans"][0]["subject"] = "expel:demo:1"
+        self.assertEqual(qa_input(data["question"], trace, snapshot)["memory_units"][0]["kind"], "immutable_guidance")
+
+    def test_qa_input_never_exports_native_metadata_or_undelivered_content(self):
+        _, trace, snapshot = fixture()
+        snapshot["native"] = dict(secret="UNDISPLAYED HISTORY")
+        snapshot["original_observation"]["prepared"]["visible"]["U"][0]["native"] = dict(secret="SECRET NATIVE")
+        data = qa_input("When?", trace, snapshot)
+        for secret in ("GOLD SECRET", "PRIVATE STATE", "UNDISPLAYED HISTORY", "SECRET NATIVE"):
+            self.assertNotIn(secret, json.dumps(data))
+        self.assertEqual([u["kind"] for u in data["memory_units"]], ["procedure", "history"])
+        snapshot["original_observation"]["prepared"]["payload"]["messages"][0]["content"] = "mismatched"
+        self.assertFalse(qa_input("When?", trace, snapshot)["memory_identity_verified"])
+        self.assertEqual(qa_input("When?", trace, snapshot)["memory_units"], [])
+
+    def test_truncated_history_quotes_must_be_visible(self):
+        data, trace, snapshot = fixture()
+        snapshot["original_observation"]["prepared"]["spans"][1]["end"] -= 30
+        truncated = qa_input(data["question"], trace, snapshot)
+        with self.assertRaisesRegex(ValueError, "does not occur"):
+            validate_qa(diagnosis(data), truncated)
+
+    def test_new_profile_uses_snapshot_and_reports_invalid_output_as_unknown(self):
+        data, trace, snapshot = fixture()
+        model = Model(diagnosis(data))
+        scorer = TrajectoryQualityScorer(model, profile="qa-evidence-v2")
+        result = score_result(scorer, data["question"], dict(trace=trace, snapshot=snapshot))
+        self.assertTrue(repairable(result))
+        model.output["claims"][0]["evidence"][0]["quote"] = "fabricated"
+        result = scorer.score(data["question"], trace, snapshot)
+        self.assertEqual(result["status"], "judge_error")
+        self.assertIsNone(result["quality"])
+        self.assertFalse(repairable(result))
+
+    def test_harness_passes_the_delivered_snapshot_and_enters_proposal_stage(self):
+        data, trace, snapshot = fixture()
+        state = restore_state(snapshot["original_observation"]["prepared"]["visible"])
+        retrieval = retrieve_snapshot(CandidateBatch(Query("q", data["question"]), state.U, ref(state)), state.U, 2)
+        captured = ContextPipeline().capture(retrieval, ContextSeed("", ""), ContextPolicy())
+        scorer = TrajectoryQualityScorer(Model(diagnosis(data)), profile="qa-evidence-v2")
+        with TemporaryDirectory() as tmp:
+            harness = LongitudinalHarness(None, scorer, None, None, Path(tmp))
+            initial = MemoryVersion(state)
+            episode = dict(task=dict(id="q", question=data["question"]), before_ref=harness.archive.save(initial),
+                           result=dict(snapshot=plain(captured), trace=trace, score=0))
+            with patch.object(harness, "_repair", return_value=dict(status="noop")) as propose:
+                after, receipts = harness.maintain([episode], initial, "maintenance")
+            self.assertEqual(propose.call_count, 1)
+            self.assertGreater(receipts[0]["diagnosis"]["quality"], .75)
+            self.assertEqual(receipts[0]["status"], "noop")
+            self.assertEqual(after, initial)
+
+    def test_new_audit_is_read_only_resumable_and_profile_bound(self):
+        data, trace, snapshot = fixture()
+        with TemporaryDirectory() as tmp:
+            root, out = Path(tmp) / "old", Path(tmp) / "new"
+            checkpoint = root / "seed-42/batches/0001/checkpoint.json"
+            checkpoint.parent.mkdir(parents=True)
+            checkpoint.write_text(json.dumps(dict(seed=42, batch=1, start=1, ids=["q"], maintenance=True,
+                repairs=[dict(episode_id="q", diagnosis=dict(status="scored", quality=0.875, memory_related=False))])))
+            run = root / "seed-42/stream/0001/common/run.json"
+            run.parent.mkdir(parents=True)
+            snapshot["retrieval"] = dict(query=dict(text=data["question"]))
+            run.write_text(json.dumps(dict(snapshot=snapshot, trace=trace)))
+            before = run.read_bytes()
+            model = Model(diagnosis(data))
+            summary = rescore(root, out, {}, 1, model=model, profile="qa-evidence-v2")
+            self.assertEqual(summary["before"]["eligible"], 0)
+            self.assertEqual(summary["after"]["eligible"], 1)
+            self.assertEqual(rescore(root, out, {}, 1, model=model, profile="qa-evidence-v2"), summary)
+            self.assertEqual(len(model.calls), 1)
+            self.assertEqual(run.read_bytes(), before)
+            self.assertNotIn("GOLD SECRET", json.dumps(model.calls))
+            review = Path(tmp) / "review"
+            export_review(out, review)
+            self.assertNotIn("critical_quality", (review / "cases.json").read_text())
+            self.assertNotIn("GOLD SECRET", (review / "cases.json").read_text())
+            labels = json.loads((review / "labels-template.json").read_text())
+            empty_report = compare(review, review / "labels-template.json")
+            self.assertIsNone(empty_report["axes"]["faithfulness"]["exact_agreement"])
+            labels[0].update(scores={"objective_quality": 4, **{name: diagnosis(data)["process"][name]["score"] for name in DIMENSIONS}},
+                             cause="procedural_memory", repairable=True)
+            human = review / "human.json"
+            human.write_text(json.dumps(labels))
+            agreement = compare(review, human)
+            self.assertEqual(agreement["axes"]["faithfulness"]["ordinal_mae"], 0)
+            self.assertEqual(agreement["repairability"]["precision"], 1)
+            labels[0]["repairable"] = False
+            human.write_text(json.dumps(labels))
+            self.assertEqual(compare(review, human)["repairability"]["precision"], 0)
+            human.write_text(json.dumps(labels * 2))
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                compare(review, human)
+            with self.assertRaises(ValueError):
+                rescore(root, out, {}, 1, model=model, profile="agent-v1")

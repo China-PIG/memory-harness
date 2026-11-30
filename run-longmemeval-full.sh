@@ -31,6 +31,7 @@ Usage: bash run-longmemeval-full.sh [--config server-qwen.json] [--root DIR]
        [--maintenance-every 12] [--prepare-only] [--skip-preflight]
        [--data-dir DIR] [--seeds 42 43] [--max-repairs 10] [--threshold 0.75]
        [--memory-system reasoningbank|expel]
+       [--scorer-profile qa-evidence-v2|agent-v1]
 
 Scores all 500 tasks before writing their own experience. All three arms keep
 learning; the harness arm performs offline maintenance after every n tasks.
@@ -39,6 +40,8 @@ The first batch shares one realized prefix. --learn-n is an interval alias.
 The configured answer judge uses the pinned original rubric; this is not the
 official GPT-4o judge track. Default profile: local task Qwen, original cloud roles.
 Identical inputs/configuration resume in the same root.
+New QA trajectory profile: quoted evidence and critical-issue selection.
+Use a NEW root when changing scorer profiles; old receipts remain immutable.
 Dependencies: Python 3.11+, curl, tokenizers==0.21.4. No LoCoMo download/run.
 ExpeL uses native rule updates and bounded reflection retries in every arm.
 HELP

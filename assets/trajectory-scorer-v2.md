@@ -1,0 +1,116 @@
+# LongMemEval 轨迹评分器：依据、实现与复核
+
+2026-11-30。新配置名 `qa-evidence-v2`。这是当前单次调用 QA 适配器的诊断标准，
+不是新的任务正确率指标，也不是下列论文方法的完整复现。
+
+## 调研结论
+
+| 一手资料 | 查阅内容与对本项目的启发 | 实现边界 |
+| --- | --- | --- |
+| [AgentDiagnose 原始评分提示](https://github.com/oootttyyy/AgentDiagnose/blob/6ac7beddfb7a3b064d4ec537d6bd83fe928741e3/evaluator/scorers/prompts/prompt.py)；同提交 `reasoning_quality.py` | 原实现有 1–4 档说明，过程维度面向网页代理，汇总时除以 4 再取均值。不能把回退、任务分解机械用于一次调用的记忆问答。 | 保留 `agent-v1` 供旧标准审计；新 QA 标准单独版本化。没有声称原项目没有分档标准。 |
+| [RAGAS，2309.15217v2，§3](https://arxiv.org/html/2309.15217v2#S3) | 区分上下文支持、回答相关性等方面，并拆出回答中的断言检查支持关系。 | 本项目采用简短断言表和引用校验，没有引入 RAGAS 包或复现其全部计算。 |
+| [RAGChecker，2408.08067v1，§3](https://arxiv.org/html/2408.08067v1#S3) | 检索和生成应分开诊断；细粒度断言可帮助定位问题。论文部分指标使用参考答案。 | 此处轨迹评分没有参考答案，只能标记“检索缺失或未观察到”，不能报告检索召回率或断定全历史没有答案。 |
+| [G-Eval，2303.16634v3](https://arxiv.org/abs/2303.16634v3) | 明确评价标准、结构化结果，并以人工判断验证评审有效性。 | 借鉴标准与表单设计；没有实现概率加权或索取隐藏推理。 |
+| [Judging LLM-as-a-Judge，2306.05685v4](https://arxiv.org/abs/2306.05685v4) | LLM 评审存在位置、冗长、自我偏好等偏差，需要检验人机一致性。 | 提示不奖励篇幅，输入去掉模型身份，并提供隐藏模型预测的人工复核导出；不声称偏差已消除。 |
+
+这些材料支持“明确标准、证据分解、独立复核”的方向，**不直接证明本项目的阈值、
+四个 QA 维度或修复规则已经最优**。以下分档及筛选是本项目的工程设计，须用实际样本检验。
+
+## 新的分档
+
+| 维度 | 4 | 3 | 2 | 1 |
+| --- | --- | --- | --- | --- |
+| faithfulness：事实依据 | 关键断言均由历史支持，或合理拒答 | 仅次要细节缺依据 | 关键断言缺依据、过度推断 | 直接违背关键历史 |
+| evidence_use：使用已有证据 | 使用了回答所需的已送达证据 | 轻微遗漏 | 漏掉决定性事实、错误聚合、有证据却拒答 | 忽略或颠倒决定性证据 |
+| temporal_consistency：时间一致性 | 正确处理相关日期、更新、顺序 | 轻微时间表述不准 | 混淆时间或使用旧状态 | 与明确的更新、先后关系相反 |
+| answer_relevance：回答相关性 | 回答目标和范围准确 | 次要范围遗漏 | 漏主要问题 | 回答了别的问题 |
+
+- `objective_quality` 单独衡量题目是否明确，不表示回答正确。
+- 无适用的时间要求时，该维度为 `null`，不自动给 3/4 分；没有可用历史时，
+  不能把检索缺失算成“没有读懂已有证据”。没有回答时，过程质量为未知。
+- 每个非空分数，包括高分，都须引用实际文本；关键断言另列支持、矛盾、无法验证。
+  关键断言检查不完整，不能给事实依据 4 分。
+- 引用须包含 `source` 和原文 `quote`，程序检查该句确实存在于对应来源。
+  这只验证引用来源，**不证明语义蕴含判断正确**；人工复核仍有必要。
+
+## 诊断输入和归因
+
+评分器只接收题目、实际回答、实际模型输入消息，以及由输入区间定位的已送达记忆。
+不接收任务得分、标准答案、后续轨迹、未送达完整历史、后端 native 元数据或隐藏推理。
+传入快照须与轨迹记录的模型输入一致，才能恢复记忆 ID。历史、示例和反思都不能冒充可编辑规则。
+
+归因分成 `procedural_memory`、`retrieval_gap_or_unobserved`、`generation`、`none`、`unknown`。
+仅低分不构成记忆归因。程序性记忆假设必须同时有：关键问题、实际回答引用、
+决定性已送达历史引用，以及一条可复用的改进建议。可区分两种假设：
+
+1. `bad_rule`：可见规则有误，须引用每个目标规则的 ID 与文本。
+2. `missing_rule`：缺少某种通用阅读或聚合方法，不能伪造现有规则 ID。
+
+两者都记录为 `hypothesis`，不能从一次轨迹宣称因果关系。建议仍须经过操作策略、
+历史状态复原、配对重放和原有任务得分验收。个人事实不能因此成为跨题程序记忆。
+
+## 分数和候选筛选
+
+`quality` 仍是非空维度分数除以 4 后的均值，只用于描述，不能解释为准确率或成功概率。
+另报 `critical_quality`（非空维度最低值）、`observed_dimensions`、具体问题及归因。
+
+旧标准要求平均分低于阈值。新标准要求有引用支持的关键问题（对应某维度 1/2 分），
+最低维度分低于阈值、有程序性记忆假设，且题目明确。例如 `1,4,4,4` 的均值为
+`0.8125`，但关键缺陷不会被均值掩盖。提高阈值也不会把没有关键问题的轨迹自动列入修复。
+
+**验收没有放宽**：原始输入须复现、任务初始状态一致、必要证据保留、两侧任务评分有效，
+所有配对种子不退步且总提升为正，才允许沉淀。只提高诊断分不能提交记忆。
+ReasoningBank 和 ExpeL 共用此诊断入口，保留各自的原生记忆操作约束。
+
+## 服务器先复核，随后再运行新实验
+
+先将本次代码同步到服务器的新工作目录，保持原始实验目录不变。以下以服务器原项目为例，
+若使用 worktree，`cd` 到新代码目录，并保留下面的原数据绝对路径。
+
+```bash
+cd ~/memory-harness
+PYTHONPATH=. .venv-run/bin/python -m memory_harness.maintenance_rescore \
+  --config ~/memory-harness/server-qwen-glm-output-v2.json \
+  --root ~/memory-harness/runs/local/lme-periodic-qwen-glm \
+  --out ~/memory-harness/runs/local/lme-qa-evidence-v2-audit \
+  --scorer-profile qa-evidence-v2 --limit 12
+```
+
+审计只调用现有配置中的轨迹模型 GLM，不需 Qwen 服务，不改旧数据，不运行记忆修改或重放。
+新审计输出目录须与原始数据分开；同目录仅允许完全相同的版本和输入续跑。
+不要用修改后的标准接着覆盖旧实验。
+
+```bash
+PYTHONPATH=. .venv-run/bin/python -m memory_harness.scorer_calibration export \
+  --audit runs/local/lme-qa-evidence-v2-audit \
+  --out runs/local/lme-qa-evidence-v2-review
+```
+
+独立复核者先阅读导出的 `rubric.json` 和 `cases.json`，复制 `labels-template.json` 为
+`human-labels.json` 并填写 1–4 分、归因和是否适合尝试程序修复；不确定的字段保留 null。
+先标注、后查看模型诊断，避免照抄模型分数。建议两位复核者独立标注后讨论分歧。
+
+```bash
+PYTHONPATH=. .venv-run/bin/python -m memory_harness.scorer_calibration report \
+  --review runs/local/lme-qa-evidence-v2-review \
+  --labels runs/local/lme-qa-evidence-v2-review/human-labels.json
+```
+
+报告包含各维度人机一致率、序数 MAE、可评分覆盖情况、归因一致率、修复候选的 precision/recall。
+没有标注时指标是 null；评分失败和缺失值不会被默认为满分或零分。
+首批 12 条属于定位问题的小样本，不能据此宣称已校准。应扩展到高低分、拒答、时间更新、
+证据缺失和两种记忆系统，冻结标准后在另一个未调参的样本集检验。
+
+标准冻结且复核通过后，在**新输出目录**启动完整实验：
+
+```bash
+HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
+  --config server-qwen-glm-output-v2.json \
+  --root runs/local/lme-periodic-qwen-glm-qa-v2 \
+  --memory-system reasoningbank --scorer-profile qa-evidence-v2 \
+  --maintenance-every 12
+```
+
+ExpeL 使用 `--memory-system expel` 并换新目录。任务 Qwen、辅助 GLM、embedding 的模型选择不变。
+答案正确率继续由独立 `AnswerJudge` 的原始 LongMemEval 提示计算。回放提升是验收条件，
+对后续题是否有效仍须比较三组原始任务成绩，不能用修复题上的回放提升代替。

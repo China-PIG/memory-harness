@@ -393,6 +393,8 @@ def main(argv=None):
     parser.add_argument("--data-dir", type=Path, default=data.DATA)
     parser.add_argument("--mode", choices=("periodic", "single"), default="periodic")
     parser.add_argument("--memory-system", choices=("reasoningbank", "expel"), default="reasoningbank")
+    parser.add_argument("--scorer-profile", choices=("agent-v1", "qa-evidence-v2"), default="qa-evidence-v2",
+                        help="Reference-free trajectory diagnosis; answer grading remains separate")
     parser.add_argument("--maintenance-every", "--learn-n", dest="interval", type=int, default=12,
                         help="Periodic maintenance interval; --learn-n is a compatibility alias")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43])
@@ -417,6 +419,7 @@ def main(argv=None):
     import tokenizers
     from memory_system import bounded_reasoningbank
     plan.update(mode=args.mode, memory_system=args.memory_system, backend_settings=backend_settings,
+                scorer_profile=args.scorer_profile,
                 task_seeds=args.seeds, replay_seeds=args.seeds, max_repairs=args.max_repairs,
                 threshold=args.threshold, config_ref=ref(config), source_ref=source_ref,
                 embedding_profile=dict(limit=bounded_reasoningbank.TOKEN_LIMIT,
@@ -440,7 +443,8 @@ def main(argv=None):
     harness_options = dict(threshold=args.threshold, max_repairs=args.max_repairs, replay_seeds=args.seeds)
     embedder = LengthBoundedBge(make_embedder(config.get("memory_embedding")))
     task_model = make_chat(config["task"], "task", 0)
-    scorer = TrajectoryQualityScorer(make_chat(config["trajectory_judge"], "trajectory_judge", 0))
+    scorer = TrajectoryQualityScorer(make_chat(config["trajectory_judge"], "trajectory_judge", 0),
+                                     profile=args.scorer_profile)
     decision_model = make_chat(config["decision"], "decision", 0)
     writer_model = make_chat(config["experience_writer"], "experience_writer", 0)
     if args.memory_system == "expel":
@@ -463,6 +467,7 @@ def main(argv=None):
     with bge_pacing(args.root):
         registration = dict(models=config, longmemeval_plan_ref=ref(plan), answer_judge=answer_config,
                             adapter_source=source_ref, memory_system=args.memory_system,
+                            scorer_profile=args.scorer_profile, scorer_version=getattr(scorer, "version", None),
                             backend_settings=backend_settings, history_top_n=runtime.top_n,
                             procedure_top_n=runtime.experience_top_n, procedure_chars=runtime.experience_chars)
         if args.mode == "periodic":

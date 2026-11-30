@@ -2,7 +2,9 @@
 
 新增离线维护入口：原生系统先运行 n 轮，再对轨迹评分、提出 memory operation、配对重放并写回通过验证的记忆，最后在后续任务上比较原生、额外重放和 Harness 三组。运行 `./run.sh offline --demo --out runs/local/offline-maintenance-v1` 可完成无需 API 的工具任务验证。[配置、真实模型运行与任务接入](assets/offline-maintenance-runbook.md)
 
-服务器全量 LongMemEval-S 默认持续学习，每 12 题维护一次：`bash run-longmemeval-full.sh --config server-qwen.json --maintenance-every 12`。任务模型用本地 Qwen，其他模型沿用原 DeepSeek/BGE 配置。[模型配置](assets/offline-maintenance-qwen.md) · [周期流程、依赖和启动步骤](assets/longmemeval-offline-full.md)
+服务器全量 LongMemEval-S 默认持续学习，每 12 题维护一次：`bash run-longmemeval-full.sh --config server-qwen.json --maintenance-every 12`。任务模型用本地 Qwen，其他模型沿用配置文件。[模型配置](assets/offline-maintenance-qwen.md) · [周期流程、依赖和启动步骤](assets/longmemeval-offline-full.md)
+
+LongMemEval 新实验默认使用 `qa-evidence-v2` 轨迹诊断：按实际证据评估事实依据、证据使用、时间一致性和回答相关性，关键缺陷单独筛选，保留原有配对重放验收。更换评分版本须使用新实验目录。[研究依据、分档标准与人工复核步骤](assets/trajectory-scorer-v2.md)
 
 Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 

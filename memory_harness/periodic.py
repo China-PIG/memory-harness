@@ -28,7 +28,7 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
     if len({t["id"] for t in tasks}) != len(tasks):
         raise ValueError("Task IDs must be unique in the task stream")
     root = harness.root
-    source_names = ("periodic.py", "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py",
+    source_names = ("periodic.py", "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py", "qa_quality.py",
                     "policies.py", "view.py", "context.py", "agents.py", "server_models.py", "model_output.py", "maintenance_audit.py",
                     "memory_operation_agent_p1.md")
     sources = {name: ref(Path(__file__).with_name(name).read_text(encoding="utf-8")) for name in source_names}
@@ -39,6 +39,8 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
             threshold=harness.threshold, objective_min=harness.objective_min,
             max_repairs_per_batch=harness.max_repairs, initial_ref=harness.archive.save(initial),
             sources=sources, configuration=registration,
+            scorer_profile=getattr(harness.scorer, "profile", None),
+            scorer_version=getattr(harness.scorer, "version", None),
             sequence="predict and score, write native experience, maintain after each complete batch"))
         rows, cycles, final_heads = [], [], {}
 

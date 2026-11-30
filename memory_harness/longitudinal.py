@@ -20,7 +20,7 @@ from .prompts import INSTRUCTIONS
 from .records import (ContextSeed, Query, binary_score, canonical, plain, publish_json,
                       ref, restore_decision, usage)
 from .stages import CandidateBatch, native_rank, retrieve_snapshot
-from .trajectory_quality import json_object, public_trajectory, repairable, skip_reason
+from .trajectory_quality import json_object, public_trajectory, repairable, score_result, skip_reason
 
 
 def qa_task(episode):
@@ -219,8 +219,8 @@ class LongitudinalHarness:
             prefix = f"{directory}/{index:04d}"
             historical = self.archive.read(episode["before_ref"])
             captured = stored_result(episode["result"])
-            diagnosis = self.artifact(prefix + "/diagnosis.json", lambda: self.scorer.score(
-                episode["task"]["question"], captured["trace"]))
+            diagnosis = self.artifact(prefix + "/diagnosis.json", lambda: score_result(
+                self.scorer, episode["task"]["question"], captured))
             receipt = dict(episode_id=episode["task"]["id"], diagnosis=diagnosis,
                            information_cutoff="completed episodes in this maintenance window; no later task execution", status="skipped")
             receipt["skip_reason"] = skip_reason(diagnosis, self.threshold, self.objective_min) or "attempt_limit"
@@ -277,7 +277,7 @@ class LongitudinalHarness:
             quality = {}
             for arm, result in (("original", left), ("modified", right)):
                 evaluated = self.artifact(prefix + f"/replay/{seed}/{arm}-diagnosis.json",
-                    lambda result=result: self.scorer.score(episode["task"]["question"], result["trace"]))
+                    lambda result=result: score_result(self.scorer, episode["task"]["question"], result))
                 quality[arm] = dict(status=evaluated["status"], quality=evaluated.get("quality"))
             pairs.append(dict(seed=seed, original=left["score"], modified=right["score"],
                               baseline_reproduced=reproduced, initial_state_equal=initial_equal,
@@ -316,7 +316,7 @@ class LongitudinalHarness:
             raise ValueError("Learning and future task groups overlap")
         with locked(self.root):
             sources = {name: ref(Path(__file__).with_name(name).read_text(encoding="utf-8")) for name in (
-                "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py", "maintenance_demo.py",
+                "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py", "qa_quality.py", "maintenance_demo.py",
                 "offline.py", "server_models.py", "model_output.py", "policies.py", "view.py", "context.py", "agents.py", "memory_operation_agent_p1.md")}
             base = Path(__file__).resolve().parents[1]
             for name in ("system.py", "retrieval.py"):
@@ -328,6 +328,8 @@ class LongitudinalHarness:
                 initial_ref=self.archive.save(initial), replay_seeds=list(self.replay_seeds),
                 threshold=self.threshold, objective_min=self.objective_min, max_repairs=self.max_repairs,
                 configuration=registration, sources=sources,
+                scorer_profile=getattr(self.scorer, "profile", None),
+                scorer_version=getattr(self.scorer, "version", None),
                 future_memory="frozen; no learning or maintenance during evaluation"))
             rows, cycles = [], []
             for seed in seeds:
