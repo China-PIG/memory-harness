@@ -1,8 +1,8 @@
-"""Full LongMemEval-S episodic learning, offline maintenance and three-arm transfer.
+"""Full LongMemEval-S continuous learning with offline maintenance every n tasks.
 
 Per-question factual histories are immutable and never enter the shared experience
-bank. Final answer grading uses the pinned original type-specific rubric with a
-separate local 120B judge, and is explicitly not the official GPT-4o result track.
+bank. Final answer grading uses the pinned original type-specific rubric with the
+configured answer judge, and is explicitly not the official GPT-4o result track.
 """
 
 import argparse
@@ -33,6 +33,17 @@ from .trajectory_quality import TrajectoryQualityScorer, json_object, public_tra
 from memory_system.reasoningbank.retrieval import retrieve
 
 
+ANSWER_TRACK = "original-rubric-custom-judge-not-official-gpt4o"
+
+
+def answer_judge_config(config):
+    """Keep the configured provider's options; do not inject GPT-OSS options into cloud calls."""
+    values = deepcopy(config.get("answer_judge", config["trajectory_judge"]))
+    if "gpt-oss" in values.get("model", "").lower() or "reasoning_effort" in values.get("request_options", {}):
+        values.setdefault("request_options", {})["reasoning_effort"] = "low"
+    return values
+
+
 def prepare_rubric(root, download):
     relative = "LongMemEval/src/evaluation/evaluate_qa.py"
     target = Path(root) / relative
@@ -60,7 +71,7 @@ def load_rubric(path):
     return namespace["get_anscheck_prompt"]
 
 
-def build_study(rows, members, learn_n, expected_count=500):
+def build_study(rows, members, learn_n, expected_count=500, *, periodic=False):
     episodes, references, keys = {}, {}, {}
     for row in rows:
         qid = row["question_id"]
@@ -70,10 +81,29 @@ def build_study(rows, members, learn_n, expected_count=500):
             question=f'Question date: {row["question_date"]}\n{row["question"]}', history=data._longmem_history(row))
         references[qid] = {k: row[k] for k in ("question_id", "question_type", "question", "answer")}
         keys[qid] = data._history_keys(row)
-    if len(episodes) != expected_count or not 0 < learn_n < expected_count:
+    if len(episodes) != expected_count or type(learn_n) is not int or learn_n < 1 or (not periodic and learn_n >= expected_count):
         raise ValueError(f"Expected {expected_count} questions and 0 < learn_n < {expected_count}")
     priority = {"dev": 0, "validation": 1, "quarantine": 2, "test": 3}
     ordered = sorted(episodes, key=lambda q: (priority[members[q]["split"]], ref(q)))
+    if periodic:
+        seen, new_history, shared_history = set(), [], []
+        for ordinal, qid in enumerate(ordered, 1):
+            overlap = bool(keys[qid] & seen)
+            scope = "shared-history" if overlap else "new-history"
+            episodes[qid].update(evaluation_scope=scope, stream_ordinal=ordinal)
+            (shared_history if overlap else new_history).append(qid)
+            seen.update(keys[qid])
+        plan = dict(protocol="periodic-maintenance-v1", dataset="LongMemEval-S cleaned", total=expected_count,
+            maintenance_every=learn_n, task_ids=ordered, maintenance_after=list(range(learn_n, expected_count + 1, learn_n)),
+            counts=dict(tasks=expected_count, full_batches=expected_count // learn_n, tail_tasks=expected_count % learn_n,
+                        new_history=len(new_history), shared_history=len(shared_history)),
+            new_history_ids=new_history, shared_history_ids=shared_history,
+            order="frozen dev, validation, quarantine, test; SHA256(case ID) within each split",
+            overlap_keys="Compare each question with ALL preceding questions: identity/text, source family and complete sessions",
+            coverage="All 500 tasks are scored before writing their own experience. All three arms continue learning.",
+            shared_memory="Procedural experience only; factual histories are isolated per question.",
+            source=data.SOURCES["longmemeval"], rubric_sha256=scoring.HASHES["LongMemEval/src/evaluation/evaluate_qa.py"])
+        return [episodes[q] for q in ordered], [], references, plan
     learning_ids = ordered[:learn_n]
     learning_keys = set().union(*(keys[q] for q in learning_ids))
     independent, related = [], []
@@ -120,7 +150,8 @@ class AnswerJudge:
                 except Exception as exc:
                     result = dict(status="judge_error", score=None, error=f"{type(exc).__name__}: {exc}")
                 result.update(input_ref=key, question_id=reference["question_id"],
-                    track="gpt-oss-original-rubric-not-official-gpt4o", calls=deepcopy(self.model.calls[start:]))
+                    track=ANSWER_TRACK, judge_model=self.model.config.model,
+                    calls=deepcopy(self.model.calls[start:]))
                 publish_json(path, result)
         if result["score"] is None:
             raise ValueError(result["error"])
@@ -223,7 +254,7 @@ class ProceduralWriter(ExperienceWriter):
         return json_object(raw)["memory_items"], deepcopy(self.model.calls[start:])
 
 
-def export_results(root, report, future):
+def export_results(root, report, future, judge_config=None):
     root = Path(root)
     scopes = {t["id"]: t["evaluation_scope"] for t in future}
     outputs = {}
@@ -254,14 +285,44 @@ def export_results(root, report, future):
             path = root / "predictions" / f"{arm}-{seed}.jsonl"
             write_predictions(path, predictions)
             outputs[f"{arm}:{seed}"] = str(path)
-    summary = dict(status=report["status"], track="gpt-oss-original-rubric-not-official-gpt4o",
+    summary = dict(status=report["status"], track=ANSWER_TRACK, judge_config=judge_config,
         all_future=report["summary"], independent_future=report["primary_summary"],
         by_scope={scope: summarize([r for r in report["future"] if scopes[r["id"]] == scope]) for scope in set(scopes.values())},
         learning_questions=report["n_learning"], future_questions=report["n_future"], learning=learning_rows,
         prediction_files=outputs,
         limitations=["Full coverage does not mean all 500 questions are independent held-out tests.",
-                     "Answer grading uses the original prompt with local 120B, not the official GPT-4o judge.",
+                     "Answer grading uses the original prompt with the configured judge, not the official GPT-4o judge.",
                      "Procedural-only memory is prompted and structural history isolation is enforced; semantic generality requires audit."])
+    bind(root / "longmemeval-summary.json", summary)
+    return summary
+
+
+def export_periodic_results(root, report, judge_config=None):
+    root = Path(root)
+    outputs = {}
+    for arm in ("native", "replay", "harness"):
+        for seed in report["seeds"]:
+            predictions = []
+            for row in report["rows"]:
+                if row["arm"] != arm or row["seed"] != seed:
+                    continue
+                raw = json.loads((root / row["artifact"]).read_text(encoding="utf-8"))
+                answer = raw.get("trace", {}).get("answer")
+                if answer is not None:
+                    predictions.append(dict(question_id=row["id"], hypothesis=answer))
+            path = root / "predictions" / f"{arm}-{seed}.jsonl"
+            write_predictions(path, predictions)
+            outputs[f"{arm}:{seed}"] = str(path)
+    summary = dict(status=report["status"], protocol=report["protocol"],
+        track=ANSWER_TRACK, judge_config=judge_config, maintenance_every=report["maintenance_every"],
+        task_count=report["task_count"], all_tasks=report["summary"],
+        after_first_maintenance=report["after_first_maintenance"], by_batch=report["by_batch"],
+        by_history_scope={scope: summarize([r for r in report["rows"] if r["evaluation_scope"] == scope])
+                          for scope in sorted({r["evaluation_scope"] for r in report["rows"]})},
+        prediction_files=outputs,
+        limitations=["Continuous prequential evaluation, not a frozen held-out test.",
+                     "Original stream scores are never replaced by repaired replay scores.",
+                     "The first batch is a shared prefix; all arms keep learning afterwards."])
     bind(root / "longmemeval-summary.json", summary)
     return summary
 
@@ -288,9 +349,11 @@ def write_predictions(path, predictions):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--root", type=Path, default=Path("runs/local/longmemeval-offline-full"))
+    parser.add_argument("--root", type=Path, default=Path("runs/local/longmemeval-periodic-full"))
     parser.add_argument("--data-dir", type=Path, default=data.DATA)
-    parser.add_argument("--learn-n", type=int, default=12)
+    parser.add_argument("--mode", choices=("periodic", "single"), default="periodic")
+    parser.add_argument("--maintenance-every", "--learn-n", dest="interval", type=int, default=12,
+                        help="Periodic maintenance interval; --learn-n is a compatibility alias")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43])
     parser.add_argument("--max-repairs", type=int, default=10)
     parser.add_argument("--threshold", type=float, default=0.75)
@@ -301,12 +364,13 @@ def main(argv=None):
     data._fetch(args.data_dir, "longmemeval")
     source = args.data_dir / data.SOURCES["longmemeval"]["filename"]
     members, _ = data._longmem_split(data._rows(source))
-    learning, future, references, plan = build_study(data._rows(source), members, args.learn_n)
+    learning, future, references, plan = build_study(data._rows(source), members, args.interval,
+                                                    periodic=args.mode == "periodic")
     config = json.loads(args.config.read_text(encoding="utf-8"))
     source_ref = ref(Path(__file__).read_text(encoding="utf-8"))
     import tokenizers
     from memory_system import bounded_reasoningbank
-    plan.update(task_seeds=args.seeds, replay_seeds=args.seeds, max_repairs=args.max_repairs,
+    plan.update(mode=args.mode, task_seeds=args.seeds, replay_seeds=args.seeds, max_repairs=args.max_repairs,
                 threshold=args.threshold, config_ref=ref(config), source_ref=source_ref,
                 embedding_profile=dict(limit=bounded_reasoningbank.TOKEN_LIMIT,
                     tokenizer_sha256=bounded_reasoningbank.TOKENIZER_SHA, tokenizer_version=tokenizers.__version__,
@@ -320,8 +384,7 @@ def main(argv=None):
         return
     from memory_system.bounded_reasoningbank import LengthBoundedBge
     from .benchmark_transport import bge_pacing
-    answer_config = deepcopy(config.get("answer_judge", config["trajectory_judge"]))
-    answer_config.setdefault("request_options", {})["reasoning_effort"] = "low"
+    answer_config = answer_judge_config(config)
     judge = AnswerJudge(make_chat(answer_config, "answer_judge", 0), rubric, args.root / "task-scores")
     task_factory = lambda episode: LongMemTask(episode, references[episode["question_id"]], judge)
     settings = config.get("baseline", {})
@@ -335,11 +398,16 @@ def main(argv=None):
     initial = MemoryVersion(MemoryState(), ContextPolicy(settings.get("context_strategy", "plain-fields-v1"),
                                                          settings.get("memory_chars", 12000)))
     with bge_pacing(args.root):
-        report = harness.run(learning, future, initial, seeds=args.seeds,
-            registration=dict(models=config, longmemeval_plan_ref=ref(plan), answer_judge=answer_config,
-                              adapter_source=source_ref, history_top_n=runtime.top_n,
-                              procedure_top_n=runtime.experience_top_n, procedure_chars=runtime.experience_chars))
-    summary = export_results(args.root, report, future)
+        registration = dict(models=config, longmemeval_plan_ref=ref(plan), answer_judge=answer_config,
+                            adapter_source=source_ref, history_top_n=runtime.top_n,
+                            procedure_top_n=runtime.experience_top_n, procedure_chars=runtime.experience_chars)
+        if args.mode == "periodic":
+            from .periodic import run_periodic
+            report = run_periodic(harness, learning, initial, every=args.interval, seeds=args.seeds, registration=registration)
+        else:
+            report = harness.run(learning, future, initial, seeds=args.seeds, registration=registration)
+    summary = (export_periodic_results(args.root, report, answer_config) if args.mode == "periodic"
+               else export_results(args.root, report, future, answer_config))
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     if report["status"] != "completed":
         raise SystemExit(1)

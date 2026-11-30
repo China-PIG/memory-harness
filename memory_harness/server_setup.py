@@ -58,6 +58,18 @@ def configure_dual(template, task, strong, task_key_env=None, strong_key_env=Non
     return config
 
 
+def configure_task(template, task, task_key_env=None):
+    """Override only the task role; keep all other configured providers and budgets."""
+    config = deepcopy(template)
+    config["task"].update(model=task["model"], endpoint=task["endpoint"])
+    if task_key_env:
+        config["task"]["api_key_env"] = task_key_env
+    context = task.get("max_model_len")
+    if context is not None and (type(context) is not int or context <= config["task"]["max_tokens"]):
+        raise ValueError("Task service context cannot fit its output budget")
+    return config
+
+
 def inspect_models(directory):
     root = Path(directory)
     if not root.is_dir():
@@ -171,7 +183,8 @@ def main(argv=None):
     check = commands.add_parser("check")
     check.add_argument("--config", type=Path, required=True)
     configure = commands.add_parser("configure")
-    configure.add_argument("--template", type=Path, default=Path(__file__).resolve().parents[1] / "assets/offline-maintenance-h800-dual.json")
+    configure.add_argument("--template", type=Path)
+    configure.add_argument("--task-only", action="store_true", help="Use local Qwen only; preserve the original cloud roles")
     configure.add_argument("--task-base-url", default="http://127.0.0.1:8000/v1")
     configure.add_argument("--strong-base-url", default="http://127.0.0.1:8001/v1")
     configure.add_argument("--task-model")
@@ -191,12 +204,19 @@ def main(argv=None):
     elif args.command == "configure":
         from .records import publish_json
         task = discover_model(args.task_base_url, args.task_model, args.task_api_key_env)
-        strong = discover_model(args.strong_base_url, args.strong_model, args.strong_api_key_env)
-        template = json.loads(args.template.read_text(encoding="utf-8"))
-        config = configure_dual(template, task, strong, args.task_api_key_env, args.strong_api_key_env)
+        default_template = "offline-maintenance-qwen.json" if args.task_only else "offline-maintenance-h800-dual.json"
+        template_path = args.template or Path(__file__).resolve().parents[1] / "assets" / default_template
+        template = json.loads(template_path.read_text(encoding="utf-8"))
+        if args.task_only:
+            config = configure_task(template, task, args.task_api_key_env)
+            services = dict(task=task)
+        else:
+            strong = discover_model(args.strong_base_url, args.strong_model, args.strong_api_key_env)
+            config = configure_dual(template, task, strong, args.task_api_key_env, args.strong_api_key_env)
+            services = config["deployment"]["discovered_services"]
         publish_json(args.out, config)
-        print(json.dumps(dict(config=str(args.out), services=config["deployment"]["discovered_services"]), indent=2))
-        if strong.get("max_model_len") is not None and strong["max_model_len"] < 32768:
+        print(json.dumps(dict(config=str(args.out), services=services), indent=2))
+        if not args.task_only and strong.get("max_model_len") is not None and strong["max_model_len"] < 32768:
             print("Strong service context is below 32768 tokens; only run short smoke tasks until full trajectory inputs fit.")
     else:
         results = check_services(json.loads(args.config.read_text(encoding="utf-8")))

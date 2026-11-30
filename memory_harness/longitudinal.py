@@ -211,7 +211,7 @@ class LongitudinalHarness:
             diagnosis = self.artifact(prefix + "/diagnosis.json", lambda: self.scorer.score(
                 episode["task"]["question"], captured["trace"]))
             receipt = dict(episode_id=episode["task"]["id"], diagnosis=diagnosis,
-                           information_cutoff="completed learning episode; no held-out tasks", status="skipped")
+                           information_cutoff="completed episodes in this maintenance window; no later task execution", status="skipped")
             if repairable(diagnosis, self.threshold, self.objective_min) and attempts < self.max_repairs:
                 attempts += 1
                 def repair():

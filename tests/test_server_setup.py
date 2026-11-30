@@ -65,6 +65,31 @@ class ServerModelTests(TestCase):
 
 
 class ServerSetupTests(TestCase):
+    def test_task_only_profile_preserves_every_original_non_task_field(self):
+        base = Path(__file__).resolve().parents[1] / "assets"
+        original = json.loads((base / "offline-maintenance-config.json").read_text())
+        profile = json.loads((base / "offline-maintenance-qwen.json").read_text())
+        self.assertEqual({k: v for k, v in original.items() if k != "task"},
+                         {k: v for k, v in profile.items() if k != "task"})
+        configured = server_setup.configure_task(profile, dict(model="actual-qwen", endpoint="http://task/v1/chat/completions"))
+        self.assertEqual(configured["task"]["model"], "actual-qwen")
+        self.assertEqual(configured["trajectory_judge"], original["trajectory_judge"])
+        self.assertEqual(configured["decision"], original["decision"])
+        self.assertEqual(configured["experience_writer"], original["experience_writer"])
+        self.assertNotIn("8001", json.dumps(configured))
+
+    def test_task_only_configuration_does_not_contact_strong_service(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "server-qwen.json"
+            with mock.patch.object(server_setup, "discover_model", return_value=dict(
+                model="actual-qwen", endpoint="http://task/v1/chat/completions", max_model_len=32768)) as discover:
+                server_setup.main(["configure", "--task-only", "--out", str(out)])
+            self.assertEqual(discover.call_count, 1)
+            self.assertEqual(discover.call_args.args[0], "http://127.0.0.1:8000/v1")
+            cfg = json.loads(out.read_text())
+            self.assertEqual(cfg["decision"]["model"], "deepseek-v4.1-flash")
+            self.assertEqual(cfg["task"]["model"], "actual-qwen")
+
     def test_discovery_uses_real_id_and_rejects_ambiguous_listing(self):
         response = mock.MagicMock()
         response.__enter__.return_value.read.return_value = json.dumps(dict(data=[dict(

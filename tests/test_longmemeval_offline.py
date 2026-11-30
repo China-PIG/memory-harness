@@ -9,8 +9,10 @@ import subprocess
 
 from memory_harness.agents import ModelConfig
 from memory_harness.longmemeval_offline import (AnswerJudge, LongMemRuntime, LongMemTask,
-                                               ProceduralPolicy, ProceduralWriter, build_study, export_results)
+                                               ProceduralPolicy, ProceduralWriter, build_study,
+                                               export_results, export_periodic_results, answer_judge_config, ANSWER_TRACK)
 from memory_harness.longitudinal import LongitudinalHarness
+from memory_harness.periodic import run_periodic
 from memory_harness.maintenance_memory import MemoryVersion, from_bank
 from memory_harness.core import MemoryState
 from memory_harness.records import plain
@@ -46,6 +48,16 @@ class JudgeModel:
 
 
 class LongMemEvalOfflineTests(TestCase):
+    def test_cloud_judge_preserves_original_options_and_is_not_labeled_gptoss(self):
+        path = Path(__file__).resolve().parents[1] / "assets/offline-maintenance-qwen.json"
+        cfg = json.loads(path.read_text())
+        self.assertEqual(answer_judge_config(cfg), cfg["trajectory_judge"])
+        self.assertNotIn("gpt-oss", ANSWER_TRACK)
+        self.assertNotIn("reasoning_effort", json.dumps(answer_judge_config(cfg)))
+        dual = dict(trajectory_judge=dict(model="harness-strong", request_options=dict(reasoning_effort="medium")))
+        self.assertEqual(answer_judge_config(dual)["request_options"]["reasoning_effort"], "low")
+        self.assertEqual(dual["trajectory_judge"]["request_options"]["reasoning_effort"], "medium")
+
     def test_complete_longmem_lifecycle_and_export(self):
         rows = [row("a", "source-a", "Cedar Gate"), row("b", "source-a", "Another turn"),
                 row("c", "source-c", "East Gate"), row("d", "source-d", "West Gate")]
@@ -83,6 +95,19 @@ class LongMemEvalOfflineTests(TestCase):
             frozen = harness.archive.read(report["cycles"][0]["frozen"]["harness"])
             self.assertNotIn("Cedar Gate", json.dumps(plain(frozen)))
             self.assertEqual(len(writer.model.calls), 1)
+            periodic_root = root / "periodic"
+            periodic_judge = AnswerJudge(JudgeModel(), prompt, periodic_root / "task-scores")
+            periodic_runtime = LongMemRuntime(Embedder(), TaskModel(),
+                lambda t: LongMemTask(t, references[t["question_id"]], periodic_judge),
+                cache_path=periodic_root / "vectors.sqlite")
+            periodic_writer = ProceduralWriter(JudgeModel('{"memory_items":["Check source applicability."]}'))
+            periodic_harness = LongitudinalHarness(periodic_runtime, Scorer(), None, periodic_writer, periodic_root)
+            stream, _, _, _ = build_study(rows, members, 2, expected_count=4, periodic=True)
+            online = run_periodic(periodic_harness, stream, MemoryVersion(MemoryState()), every=2, seeds=(42,))
+            exported = export_periodic_results(periodic_root, online)
+            self.assertEqual(exported["all_tasks"]["arms"]["harness"]["planned"], 4)
+            self.assertEqual(len((periodic_root / "predictions/harness-42.jsonl").read_text().splitlines()), 4)
+            self.assertEqual(len(periodic_writer.model.calls), 8)  # shared prefix 2 + 2 tasks x 3 arms
 
     def test_launch_script_forwards_resume_directory_and_learning_count(self):
         root = Path(__file__).resolve().parents[1]
@@ -100,7 +125,7 @@ class LongMemEvalOfflineTests(TestCase):
                 env=env, capture_output=True, text=True, check=True)
             args = recorded.read_text().splitlines()
             self.assertIn("memory_harness.longmemeval_offline", args)
-            self.assertEqual(args[args.index("--learn-n") + 1], "20")
+            self.assertEqual(args[args.index("--maintenance-every") + 1], "20")
             self.assertIn("--prepare-only", args)
             self.assertEqual(args[args.index("--root") + 1], str(directory / "run"))
 
@@ -180,3 +205,16 @@ class LongMemEvalOfflineTests(TestCase):
         members = dict(a=dict(split="dev"), b=dict(split="test"))
         with self.assertRaisesRegex(ValueError, "No history-disjoint"):
             build_study(rows, members, 1, expected_count=2)
+
+    def test_periodic_plan_keeps_all_tasks_and_audits_history_against_entire_prefix(self):
+        rows = [row("a", "source-a", "one"), row("b", "source-b", "two"),
+                row("c", "source-b", "three"), row("d", "source-d", "four")]
+        members = dict(a=dict(split="dev"), b=dict(split="validation"),
+                       c=dict(split="quarantine"), d=dict(split="test"))
+        tasks, future, _, plan = build_study(rows, members, 2, expected_count=4, periodic=True)
+        self.assertEqual([t["id"] for t in tasks], ["a", "b", "c", "d"])
+        self.assertEqual(future, [])
+        self.assertEqual(plan["maintenance_after"], [2, 4])
+        self.assertEqual(tasks[2]["evaluation_scope"], "shared-history")
+        self.assertEqual(tasks[3]["evaluation_scope"], "new-history")
+        self.assertEqual(plan["counts"]["full_batches"], 2)
