@@ -143,6 +143,19 @@ HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
 如果没有候选，先检查诊断理由、可观察过程维度及记忆归因；在开发样本上校准筛选协议，
 另立实验验证，不能把“没有修改”直接解释为“修改无效”。
 
+修复后优先重评旧实验前 12 条已保存的轨迹，检验诊断输出是否稳定，避免立即重跑 500 题：
+
+```bash
+PYTHONPATH=. /path/to/existing/.venv-run/bin/python -m memory_harness.maintenance_rescore \
+  --config /path/to/server-qwen-glm-output-v2.json \
+  --root /path/to/old/lme-periodic-qwen-glm \
+  --out /path/to/separate/lme-glm-diagnosis-check-v2 --limit 12
+```
+
+此命令只调用轨迹评分模型，无需 Qwen、BGE、评分规则下载或重新执行原题。
+原实验目录只读，输出必须位于独立目录。相同配置与输入可复用已完成的审计，
+不同配置或输入不能覆盖同一审计目录。它是诊断校准审计，不产生记忆修改或新的任务准确率。
+
 ## 记录和续跑
 
 - study-plan.json：500 题顺序、维护边界、动态历史重叠检查、数据和配置引用。

@@ -1,0 +1,97 @@
+"""Re-diagnose saved maintenance trajectories into a separate audit directory.
+
+Calls only the trajectory judge; never executes task models, grades answers,
+changes memory, rewrites old receipts, or treats this audit as a new experiment.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from .benchmark_native import bind, locked
+from .records import plain, publish_json, ref
+from .server_models import make_chat
+from .trajectory_quality import TrajectoryQualityScorer, repairable
+from .maintenance_audit import maintenance_counts
+
+
+def saved_episodes(root, limit):
+    if type(limit) is not int or limit < 1:
+        raise ValueError("limit must be a positive integer")
+    records = []
+    for path in sorted(Path(root).glob("seed-*/batches/*/checkpoint.json")):
+        cycle = json.loads(path.read_text())
+        if not cycle.get("maintenance"):
+            continue
+        for repair in cycle["repairs"]:
+            ordinal = cycle["start"] + cycle["ids"].index(repair["episode_id"])
+            arm = "common" if cycle["batch"] == 1 else "harness"
+            run_path = Path(root) / f"seed-{cycle['seed']}/stream/{ordinal:04d}/{arm}/run.json"
+            run = json.loads(run_path.read_text())
+            records.append(dict(seed=cycle["seed"], ordinal=ordinal, episode_id=repair["episode_id"],
+                question=run["snapshot"]["retrieval"]["query"]["text"], trace=run["trace"],
+                original_diagnosis=repair["diagnosis"], source=str(run_path)))
+            if len(records) == limit:
+                return records
+    return records
+
+
+def rescore(root, out, config, limit=12, *, model=None):
+    root, out = Path(root).resolve(), Path(out).resolve()
+    if root == out or root in out.parents or out in root.parents:
+        raise ValueError("Rescore audit requires an output directory separate from the original run")
+    records = saved_episodes(root, limit)
+    if not records:
+        raise ValueError("No completed maintenance episodes found")
+    model = model or make_chat(config["trajectory_judge"], "trajectory_judge", 0)
+    scorer = TrajectoryQualityScorer(model)
+    with locked(out):
+        bind(out / "registration.json", dict(protocol="maintenance-rescore-audit-v1", root=str(root), limit=limit,
+            inputs_ref=ref(records), model=plain(model.config), options=model.request_options,
+            output_retry=getattr(model, "output_retry", None), rubric=scorer.version,
+            source_ref=ref(Path(__file__).read_text()),
+            helper_ref=ref(Path(__file__).with_name("model_output.py").read_text())))
+        rows = []
+        for record in records:
+            key = ref([record["seed"], record["ordinal"], record["episode_id"]])
+            path = out / "diagnoses" / (key + ".json")
+            if path.exists():
+                diagnosis = json.loads(path.read_text())
+            else:
+                diagnosis = scorer.score(record["question"], record["trace"])
+                publish_json(path, diagnosis)
+            rows.append(dict(episode_id=record["episode_id"], seed=record["seed"], ordinal=record["ordinal"],
+                before=record["original_diagnosis"], after=diagnosis, artifact=str(path)))
+            print(f"{record['episode_id']}: {record['original_diagnosis'].get('status')} -> "
+                  f"{diagnosis['status']}; quality={diagnosis.get('quality')}; "
+                  f"memory_related={diagnosis.get('memory_related')}", flush=True)
+        registration = root / "registration.json"
+        settings = json.loads(registration.read_text()) if registration.exists() else {}
+        threshold, objective_min = settings.get("threshold", 0.75), settings.get("objective_min", 3)
+        def describe(side):
+            counts = maintenance_counts([dict(status="skipped", diagnosis=r[side]) for r in rows], threshold, objective_min)
+            return dict(diagnoses=counts["diagnoses"], output_failures=counts["output_failures"],
+                        eligible=sum(repairable(r[side], threshold, objective_min) for r in rows))
+        summary = dict(protocol="maintenance-rescore-audit-v1", episodes=len(rows),
+            before=describe("before"), after=describe("after"),
+            status="completed_with_errors" if any(r["after"]["status"] != "scored" for r in rows) else "completed",
+            warning="Saved-trajectory diagnostic audit only; no memory edits, replay or task accuracy experiment.")
+        bind(out / "summary.json", summary)
+        return summary
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--limit", type=int, default=12)
+    args = parser.parse_args(argv)
+    summary = rescore(args.root, args.out, json.loads(args.config.read_text()), args.limit)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    if summary["status"] != "completed":
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

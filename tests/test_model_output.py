@@ -8,6 +8,7 @@ from unittest import TestCase
 from memory_harness.agents import ModelConfig
 from memory_harness.longmemeval_offline import AnswerJudge
 from memory_harness.maintenance_audit import audit, maintenance_counts
+from memory_harness.maintenance_rescore import rescore
 from memory_harness.model_output import OutputValidationError, validated_completion
 from memory_harness.server_models import make_chat
 from memory_harness.trajectory_quality import DIMENSIONS, TrajectoryQualityScorer, repairable
@@ -117,6 +118,30 @@ class ModelOutputTests(TestCase):
 
 
 class MaintenanceAuditTests(TestCase):
+    def test_saved_trajectory_rescore_is_isolated_read_only_and_resumable(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "original"
+            checkpoint = root / "seed-42/batches/0001/checkpoint.json"
+            checkpoint.parent.mkdir(parents=True)
+            checkpoint.write_text(json.dumps(dict(seed=42, batch=1, start=1, maintenance=True, ids=["q"],
+                repairs=[dict(episode_id="q", status="skipped", diagnosis=dict(status="judge_error", error="empty"))])))
+            run = root / "seed-42/stream/0001/common/run.json"
+            run.parent.mkdir(parents=True)
+            run.write_text(json.dumps(dict(snapshot=dict(retrieval=dict(query=dict(text="QUESTION"))),
+                trace=dict(status="completed", events=[dict(type="completed")], criteria=dict(ground_truth="PRIVATE GOLD")))))
+            before = {str(p): p.read_bytes() for p in root.rglob("*.json")}
+            model = Model([(json.dumps(diagnosis()), "stop")])
+            out = base / "audit"
+            summary = rescore(root, out, {}, limit=1, model=model)
+            self.assertEqual(summary["after"]["diagnoses"], dict(scored=1))
+            self.assertEqual(rescore(root, out, {}, limit=1, model=model), summary)
+            self.assertEqual(len(model.calls), 1)
+            self.assertNotIn("PRIVATE GOLD", json.dumps(model.calls))
+            self.assertEqual(before, {str(p): p.read_bytes() for p in root.rglob("*.json")})
+            with self.assertRaisesRegex(ValueError, "separate"):
+                rescore(root, root / "audit", {}, limit=1, model=model)
+
     def test_old_receipts_distinguish_no_candidate_from_replay_rejection(self):
         repairs = [dict(status="skipped", diagnosis=dict(status="judge_error", error="empty content",
                     calls=[dict(finish_reason="length")])) for _ in range(7)]
