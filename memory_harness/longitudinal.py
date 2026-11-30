@@ -189,9 +189,8 @@ class LongitudinalHarness:
             model = getattr(self.writer, "model", None)
             offset = len(model.calls) if model else 0
             try:
-                items, calls = self.writer.learn(episode, result)
-                after = append_experience(version, episode["id"], episode["question"], items, ref(result["trace"]))
-                return dict(binding=binding, status="learned", memory_ref=self.archive.save(after), memory_items=items, calls=calls)
+                after, details = self.update_memory(version, episode, result, path)
+                return dict(binding=binding, status="learned", memory_ref=self.archive.save(after), **details)
             except Exception as exc:
                 return dict(binding=binding, status="writer_error", error=f"{type(exc).__name__}: {exc}",
                             calls=deepcopy(model.calls[offset:]) if model else [])
@@ -201,6 +200,18 @@ class LongitudinalHarness:
         if record.get("status") == "writer_error":
             raise RuntimeError(record["error"])
         return self.archive.read(record["memory_ref"])
+
+    def update_memory(self, version, episode, result, path):
+        """Backend hook: retain native learning instead of forcing append-only memory."""
+        items, calls = self.writer.learn(episode, result)
+        after = append_experience(version, episode["id"], episode["question"], items, ref(result["trace"]))
+        return after, dict(memory_items=items, calls=calls)
+
+    def parse_decision(self, raw):
+        return parse(raw, require_rationale=True)
+
+    def apply_decision(self, version, snapshot, decision):
+        return apply_decision(version, snapshot, decision)
 
     def maintain(self, episodes, current, directory):
         repairs, attempts = [], 0
@@ -242,10 +253,10 @@ class LongitudinalHarness:
         proposal = self.artifact(prefix + "/proposal.json", propose)
         if "error" in proposal:
             raise RuntimeError(proposal["error"])
-        decision = parse(proposal["raw"], require_rationale=True)
+        decision = self.parse_decision(proposal["raw"])
         if decision["decision"] == "NOOP":
             return dict(status="noop", proposal=proposal)
-        candidate = apply_decision(historical, captured["snapshot"], decision)
+        candidate = self.apply_decision(historical, captured["snapshot"], decision)
         if candidate == historical:
             return dict(status="unchanged", proposal=proposal)
         # Reject conflicts before spending replay calls, but commit only after validation.
@@ -309,6 +320,7 @@ class LongitudinalHarness:
             for name in ("system.py", "retrieval.py"):
                 path = base / "memory_system/reasoningbank" / name
                 sources["reasoningbank/" + name] = ref(path.read_text(encoding="utf-8"))
+            sources.update(self.source_bindings() if hasattr(self, "source_bindings") else {})
             bind(self.root / "registration.json", dict(
                 version=1, learning=learning, future=future, seeds=list(seeds),
                 initial_ref=self.archive.save(initial), replay_seeds=list(self.replay_seeds),
@@ -354,6 +366,8 @@ class LongitudinalHarness:
                                          memory_ref=frozen[arm], artifact=path,
                                          evaluation_scope=task.get("evaluation_scope", "independent"), **row))
             report = dict(status="completed_with_errors" if any(r["score"] is None for r in rows) else "completed",
+                          memory_system=getattr(self, "memory_system", "reasoningbank"),
+                          backend_limitations=getattr(self, "backend_limitations", []),
                           n_learning=len(learning), n_future=len(future),
                           seeds=list(seeds), cycles=cycles, future=rows, summary=summarize(rows),
                           primary_summary=summarize([r for r in rows if r["evaluation_scope"] == "independent"]),
@@ -390,18 +404,30 @@ def study_cost(root):
     """Count call ledgers once from execution, experience, diagnosis and proposal receipts."""
     import json
     buckets = {}
+    seen_calls = set()
+
+    def count(call, default_role="unassigned"):
+        # Native ExpeL calls also have nested resumable receipts. Count their UUID
+        # once even when learning is interrupted or the outer receipt is an error.
+        key = call.get("id")
+        if key is not None:
+            if key in seen_calls:
+                return
+            seen_calls.add(key)
+        buckets.setdefault(call.get("role", default_role), []).append(call)
+
     for path in Path(root).rglob("*.json"):
         if path.parent.name == "task-scores":
             value = json.loads(path.read_text(encoding="utf-8"))
             for call in value.get("calls", []):
-                buckets.setdefault(call.get("role", "answer_judge"), []).append(call)
+                count(call, "answer_judge")
             continue
         if path.name not in {"run.json", "original.json", "modified.json", "native.json", "replay.json",
                              "harness.json", "experience.json", "diagnosis.json", "proposal.json",
-                             "original-diagnosis.json", "modified-diagnosis.json"}:
+                             "original-diagnosis.json", "modified-diagnosis.json"} and not any(
+                                 part.endswith(".expel") for part in path.parts):
             continue
         value = json.loads(path.read_text(encoding="utf-8"))
         for call in value.get("calls", []) + value.get("trace", {}).get("calls", []) + value.get("memory_calls", []):
-            role = call.get("role", "unassigned")
-            buckets.setdefault(role, []).append(call)
+            count(call)
     return {role: usage(calls) for role, calls in buckets.items()}

@@ -199,6 +199,19 @@ class LongMemRuntime(ReasoningBankRuntime):
                                 top_k=self.top_n)
         factual = [Unit(hit["task_id"], dict(Content=hit["memory_items"][0]),
                         dict(retrieval_score=hit["score"], immutable_history=True)) for hit in factual_hits]
+        procedures = self.guidance(version, query, episode)
+        # Bound procedural guidance so it cannot fill the entire factual memory budget.
+        prepared = ContextPipeline().prepare(MemoryState(tuple(procedures)), ContextSeed("", ""),
+            replace(version.policy, memory_chars=min(self.experience_chars, version.policy.memory_chars)))
+        units = tuple([*prepared.visible.U, *factual])
+        batch = CandidateBatch(query, units, ref([version, episode["history"]]))
+        retrieval = retrieve_snapshot(batch, units, max(self.top_n + self.experience_top_n, len(units)))
+        ids = {u.id for u in units}
+        retrieval = replace(retrieval, view=replace(retrieval.view,
+            R=tuple(e for e in version.state.R if {e.source, e.target} <= ids)))
+        return ContextPipeline().capture(retrieval, task.context_seed(query), version.policy)
+
+    def guidance(self, version, query, episode):
         procedures = []
         if version.state.U:
             rows = [dict(task_id=u.id, query=u.native["query"], memory_items=[str(u.fields.get("Content", ""))])
@@ -207,16 +220,28 @@ class LongMemRuntime(ReasoningBankRuntime):
                             top_k=self.experience_top_n)
             by_id = {u.id: u for u in version.state.U}
             procedures = [by_id[hit["task_id"]] for hit in hits]
-        # Bound procedural guidance so it cannot fill the entire factual memory budget.
-        prepared = ContextPipeline().prepare(MemoryState(tuple(procedures)), ContextSeed("", ""),
-            replace(version.policy, memory_chars=min(self.experience_chars, version.policy.memory_chars)))
-        units = tuple([*prepared.visible.U, *factual])
-        batch = CandidateBatch(query, units, ref([version, episode["history"]]))
-        retrieval = retrieve_snapshot(batch, units, self.top_n + self.experience_top_n)
-        ids = {u.id for u in units}
-        retrieval = replace(retrieval, view=replace(retrieval.view,
-            R=tuple(e for e in version.state.R if {e.source, e.target} <= ids)))
-        return ContextPipeline().capture(retrieval, task.context_seed(query), version.policy)
+        return procedures
+
+
+class ExpeLLongMemRuntime(LongMemRuntime):
+    def __init__(self, *args, pool, **kwargs):
+        from memory_system.expel import ExpeLSystem
+
+        super().__init__(*args, **kwargs)
+        self.system = ExpeLSystem(pool, self.embedder, self.cache_path,
+                                  demonstration_top_n=self.experience_top_n)
+
+    def guidance(self, version, query, episode):
+        from .expel import task_key
+
+        units = self.system.recall(version.state, query.text)
+        reflection = version.state.native.get("active_reflections")
+        if reflection:
+            if reflection["task_key"] != task_key(episode):
+                raise ValueError("Retry reflection belongs to another task context")
+            units.insert(0, Unit("expel:reflection", dict(Content="\n".join(reflection["texts"])),
+                                 dict(kind="reflection", immutable=True)))
+        return units
 
 
 class ProceduralPolicy(OfflineOperationPolicy):
@@ -286,6 +311,7 @@ def export_results(root, report, future, judge_config=None):
             write_predictions(path, predictions)
             outputs[f"{arm}:{seed}"] = str(path)
     summary = dict(status=report["status"], track=ANSWER_TRACK, judge_config=judge_config,
+        memory_system=report.get("memory_system", "reasoningbank"),
         all_future=report["summary"], independent_future=report["primary_summary"],
         by_scope={scope: summarize([r for r in report["future"] if scopes[r["id"]] == scope]) for scope in set(scopes.values())},
         learning_questions=report["n_learning"], future_questions=report["n_future"], learning=learning_rows,
@@ -314,6 +340,7 @@ def export_periodic_results(root, report, judge_config=None):
             write_predictions(path, predictions)
             outputs[f"{arm}:{seed}"] = str(path)
     summary = dict(status=report["status"], protocol=report["protocol"],
+        memory_system=report.get("memory_system", "reasoningbank"),
         track=ANSWER_TRACK, judge_config=judge_config, maintenance_every=report["maintenance_every"],
         task_count=report["task_count"], all_tasks=report["summary"],
         after_first_maintenance=report["after_first_maintenance"], by_batch=report["by_batch"],
@@ -322,7 +349,8 @@ def export_periodic_results(root, report, judge_config=None):
         prediction_files=outputs,
         limitations=["Continuous prequential evaluation, not a frozen held-out test.",
                      "Original stream scores are never replaced by repaired replay scores.",
-                     "The first batch is a shared prefix; all arms keep learning afterwards."])
+                     "The first batch is a shared prefix; all arms keep learning afterwards.",
+                     *report.get("backend_limitations", [])])
     bind(root / "longmemeval-summary.json", summary)
     return summary
 
@@ -352,6 +380,7 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path("runs/local/longmemeval-periodic-full"))
     parser.add_argument("--data-dir", type=Path, default=data.DATA)
     parser.add_argument("--mode", choices=("periodic", "single"), default="periodic")
+    parser.add_argument("--memory-system", choices=("reasoningbank", "expel"), default="reasoningbank")
     parser.add_argument("--maintenance-every", "--learn-n", dest="interval", type=int, default=12,
                         help="Periodic maintenance interval; --learn-n is a compatibility alias")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43])
@@ -359,6 +388,12 @@ def main(argv=None):
     parser.add_argument("--threshold", type=float, default=0.75)
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args(argv)
+    config = json.loads(args.config.read_text(encoding="utf-8"))
+    if args.memory_system == "expel":
+        from .expel import configuration
+        backend_settings = configuration(config.get("expel", {}))
+    else:
+        backend_settings = {}
     args.root.mkdir(parents=True, exist_ok=True)
     args.data_dir.mkdir(parents=True, exist_ok=True)
     data._fetch(args.data_dir, "longmemeval")
@@ -366,11 +401,11 @@ def main(argv=None):
     members, _ = data._longmem_split(data._rows(source))
     learning, future, references, plan = build_study(data._rows(source), members, args.interval,
                                                     periodic=args.mode == "periodic")
-    config = json.loads(args.config.read_text(encoding="utf-8"))
     source_ref = ref(Path(__file__).read_text(encoding="utf-8"))
     import tokenizers
     from memory_system import bounded_reasoningbank
-    plan.update(mode=args.mode, task_seeds=args.seeds, replay_seeds=args.seeds, max_repairs=args.max_repairs,
+    plan.update(mode=args.mode, memory_system=args.memory_system, backend_settings=backend_settings,
+                task_seeds=args.seeds, replay_seeds=args.seeds, max_repairs=args.max_repairs,
                 threshold=args.threshold, config_ref=ref(config), source_ref=source_ref,
                 embedding_profile=dict(limit=bounded_reasoningbank.TOKEN_LIMIT,
                     tokenizer_sha256=bounded_reasoningbank.TOKENIZER_SHA, tokenizer_version=tokenizers.__version__,
@@ -388,18 +423,35 @@ def main(argv=None):
     judge = AnswerJudge(make_chat(answer_config, "answer_judge", 0), rubric, args.root / "task-scores")
     task_factory = lambda episode: LongMemTask(episode, references[episode["question_id"]], judge)
     settings = config.get("baseline", {})
-    runtime = LongMemRuntime(LengthBoundedBge(make_embedder(config.get("memory_embedding"))),
-        make_chat(config["task"], "task", 0), task_factory, top_n=settings.get("top_n", 5),
-        max_calls=1, cache_path=args.root / "embedding-cache.sqlite")
-    harness = LongitudinalHarness(runtime, TrajectoryQualityScorer(make_chat(config["trajectory_judge"], "trajectory_judge", 0)),
-        ProceduralPolicy(make_chat(config["decision"], "decision", 0)),
-        ProceduralWriter(make_chat(config["experience_writer"], "experience_writer", 0)), args.root,
-        threshold=args.threshold, max_repairs=args.max_repairs, replay_seeds=args.seeds)
-    initial = MemoryVersion(MemoryState(), ContextPolicy(settings.get("context_strategy", "plain-fields-v1"),
-                                                         settings.get("memory_chars", 12000)))
+    runtime_options = dict(top_n=settings.get("top_n", 5), max_calls=1,
+                           cache_path=args.root / "embedding-cache.sqlite")
+    harness_options = dict(threshold=args.threshold, max_repairs=args.max_repairs, replay_seeds=args.seeds)
+    embedder = LengthBoundedBge(make_embedder(config.get("memory_embedding")))
+    task_model = make_chat(config["task"], "task", 0)
+    scorer = TrajectoryQualityScorer(make_chat(config["trajectory_judge"], "trajectory_judge", 0))
+    decision_model = make_chat(config["decision"], "decision", 0)
+    writer_model = make_chat(config["experience_writer"], "experience_writer", 0)
+    if args.memory_system == "expel":
+        from memory_system.expel import TrajectoryPool, empty_state
+        from .expel import ExpeLHarness, ExpeLOperationPolicy, ExpeLWriter
+
+        pool = TrajectoryPool(args.root / "expel-trajectories")
+        runtime = ExpeLLongMemRuntime(embedder, task_model, task_factory, pool=pool, **runtime_options)
+        writer = ExpeLWriter(writer_model, pool, success_batch_size=backend_settings.get("success_batch_size", 4))
+        harness = ExpeLHarness(runtime, scorer, ExpeLOperationPolicy(decision_model), writer, args.root,
+            native_retries=backend_settings.get("native_retries", 1), **harness_options)
+        state = empty_state()
+    else:
+        runtime = LongMemRuntime(embedder, task_model, task_factory, **runtime_options)
+        harness = LongitudinalHarness(runtime, scorer, ProceduralPolicy(decision_model),
+            ProceduralWriter(writer_model), args.root, **harness_options)
+        state = MemoryState()
+    initial = MemoryVersion(state, ContextPolicy(settings.get("context_strategy", "plain-fields-v1"),
+                                                settings.get("memory_chars", 12000)))
     with bge_pacing(args.root):
         registration = dict(models=config, longmemeval_plan_ref=ref(plan), answer_judge=answer_config,
-                            adapter_source=source_ref, history_top_n=runtime.top_n,
+                            adapter_source=source_ref, memory_system=args.memory_system,
+                            backend_settings=backend_settings, history_top_n=runtime.top_n,
                             procedure_top_n=runtime.experience_top_n, procedure_chars=runtime.experience_chars)
         if args.mode == "periodic":
             from .periodic import run_periodic

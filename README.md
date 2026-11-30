@@ -196,6 +196,10 @@ LongMemEval 的历史会话在本实验中对应一条历史经验。用会话�
 
 ## 代码与验证
 
+周期性 LongMemEval 对照现支持 `--memory-system reasoningbank|expel`。
+ExpeL 保留规则投票、成败轨迹对比和有界反思重试，Harness 在历史快照上提出规则修改，
+配对重放验收后提交。[ExpeL 接入、协议差异和服务器命令](assets/longmemeval-expel.md)
+
 | 位置 | 用途 |
 | --- | --- |
 | [run.sh](run.sh) · [launcher.py](memory_harness/launcher.py) · [cli.py](memory_harness/cli.py) | 选择系统、读取配置、调度批次和保存报告。 |

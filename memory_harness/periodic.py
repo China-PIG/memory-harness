@@ -31,6 +31,7 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
                     "policies.py", "view.py", "context.py", "agents.py", "server_models.py",
                     "memory_operation_agent_p1.md")
     sources = {name: ref(Path(__file__).with_name(name).read_text(encoding="utf-8")) for name in source_names}
+    sources.update(harness.source_bindings() if hasattr(harness, "source_bindings") else {})
     with locked(root):
         bind(root / "registration.json", dict(protocol="periodic-maintenance-v1", tasks=tasks,
             maintenance_every=every, task_seeds=list(seeds), replay_seeds=list(harness.replay_seeds),
@@ -112,6 +113,8 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
         errors |= any(r["score"] is None or r["learning_status"] == "writer_error"
                       for cycle in cycles for r in cycle.get("replay_control", []))
         report = dict(protocol="periodic-maintenance-v1", status="completed_with_errors" if errors else "completed",
+            memory_system=getattr(harness, "memory_system", "reasoningbank"),
+            backend_limitations=getattr(harness, "backend_limitations", []),
             maintenance_every=every, task_count=len(tasks), seeds=list(seeds), rows=rows, cycles=cycles,
             final_heads=final_heads, summary=summarize(rows),
             after_first_maintenance=summarize([r for r in rows if r["ordinal"] > every]),
