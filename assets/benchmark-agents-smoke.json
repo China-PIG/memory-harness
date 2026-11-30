@@ -1,0 +1,38 @@
+{
+  "benchmark": "swebench",
+  "task_id": "pallets__flask-5014",
+  "mode": "saved-prediction recovery",
+  "source_agent_status": "agent_error",
+  "source_model_calls": 24,
+  "feedback": {
+    "track": "local-pytest",
+    "status": "passed",
+    "baseline": {
+      "returncode": 1,
+      "collected": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "patched": {
+      "returncode": 0,
+      "collected": 60,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "official_score": null,
+    "note": "Task regression tests in a local environment; not the official container evaluator"
+  },
+  "memory_readback": "verified",
+  "report_path": "runs/local/official-bench/agent-swebench-flask-5014-final/report.json",
+  "patch_sha256": "1b30e0ba85daa3a3b95b3c3c3be717389fdf5d94e5d7b7d80dd688b96207dae1",
+  "experience_model": "glm-5.3",
+  "webarena": {
+    "tasks": 812,
+    "status": "prepared; execution blocked by missing website URLs"
+  },
+  "project_tests": {
+    "passed": 128
+  }
+}

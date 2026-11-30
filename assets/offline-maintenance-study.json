@@ -1,0 +1,25 @@
+{
+  "initial_bank": [
+    {
+      "task_id": "delivery-rule",
+      "query": "museum delivery gate latest update",
+      "memory_items": [
+        "An older instruction routes every delivery to North Gate. Before answering, check whether a newer delivery-specific instruction replaces it."
+      ]
+    }
+  ],
+  "episodes": [
+    {
+      "id": "learning-glass-case",
+      "group": "museum-development",
+      "question": "The museum's Tuesday notice says the Friday glass-case delivery must use Cedar Gate, replacing the old North Gate instruction. Which gate should receive the glass case? Give only the gate name.",
+      "accepted_answers": ["Cedar Gate"]
+    },
+    {
+      "id": "future-crate",
+      "group": "museum-future",
+      "question": "The museum's latest notice says the new crate must arrive at East Gate instead of North Gate. Which gate should receive the crate? Give only the gate name.",
+      "accepted_answers": ["East Gate"]
+    }
+  ]
+}

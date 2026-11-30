@@ -1,5 +1,9 @@
 # Memory Harness
 
+新增离线维护入口：原生系统先运行 n 轮，再对轨迹评分、提出 memory operation、配对重放并写回通过验证的记忆，最后在后续任务上比较原生、额外重放和 Harness 三组。运行 `./run.sh offline --demo --out runs/local/offline-maintenance-v1` 可完成无需 API 的工具任务验证。[配置、真实模型运行与任务接入](assets/offline-maintenance-runbook.md)
+
+服务器全量 LongMemEval-S 三组离线维护实验使用 `bash run-longmemeval-full.sh --config server-h800.json --learn-n 12`。[数据范围、依赖和启动步骤](assets/longmemeval-offline-full.md)
+
 Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 
 ## ReasoningBank 在 LongMemEval 上的结果
@@ -124,6 +128,24 @@ flowchart TD
 例如，同一博物馆用例的历史报告中，MemAgent 和 MemoChat 都选择了 `NOOP` 并得到 `[1]`。ReasoningBank 的回答包含正确门名和额外解释，精确匹配得到 `[0]`。另一次删除餐饮记忆的配对实验中，两个分支都得到 0 分。运行状态、证据是否可见、任务是否得分，可以在这几份报告中分别核对。[真实运行与报告索引](runs/README.md)
 
 ## LongMemEval 与 LoCoMo
+
+四个 benchmark 的原始数据统一放在 `runs/local/official-bench/data/`（本地下载，不提交 Git）：
+
+| Benchmark | 文件 | 任务类型 |
+| --- | --- | --- |
+| LongMemEval-S | `longmemeval_s_cleaned.json` | 多轮会话记忆问答 |
+| LoCoMo10 | `locomo10.json` | 长会话记忆问答 |
+| SWE-bench Verified | `swebench_verified.parquet` | 500 个真实代码修复任务 |
+| WebArena | `webarena.raw.json` | 812 个网站操作任务，使用 ReasoningBank 修订版标注 |
+
+前两者使用原有 `manifest.json` 冻结题单；后两者通过 `agent-manifest.json` 独立校验版本和 SHA-256，运行经过共享的 ReasoningBank 检索、上下文交付与工具调用边界。[交互任务接入、环境配置和运行命令](assets/benchmark-agents-runbook.md)。
+
+```bash
+.venv/bin/python -m pip install -e '.[agent-benchmarks]'
+.venv/bin/python -m memory_harness.benchmark_agent_data --download
+.venv/bin/python -m memory_harness.benchmark_agents list --benchmark swebench
+.venv/bin/python -m memory_harness.benchmark_agents list --benchmark webarena
+```
 
 **离线核对模型实际看到了哪些证据。** 已有 LongMemEval 开发快照时，可回放同一组 ReasoningBank 命中，对比原生交付、首条前缀加摘录和多片段交付。报告按题指出哪些标注会话和轮次进入了最终输入。
 

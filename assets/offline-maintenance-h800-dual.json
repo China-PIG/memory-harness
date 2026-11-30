@@ -1,0 +1,64 @@
+{
+  "task": {
+    "model": "qwen-task",
+    "endpoint": "http://127.0.0.1:8000/v1/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 3072,
+    "timeout": 300,
+    "request_options": {"chat_template_kwargs": {"enable_thinking": false}}
+  },
+  "trajectory_judge": {
+    "model": "harness-strong",
+    "endpoint": "http://127.0.0.1:8001/v1/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 8192,
+    "timeout": 600,
+    "request_options": {"reasoning_effort": "medium"}
+  },
+  "decision": {
+    "model": "harness-strong",
+    "endpoint": "http://127.0.0.1:8001/v1/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 8192,
+    "timeout": 600,
+    "request_options": {"reasoning_effort": "medium"}
+  },
+  "experience_writer": {
+    "model": "harness-strong",
+    "endpoint": "http://127.0.0.1:8001/v1/chat/completions",
+    "protocol": "openai",
+    "temperature": 0,
+    "max_tokens": 8192,
+    "timeout": 600,
+    "request_options": {"reasoning_effort": "medium"}
+  },
+  "memory_embedding": {"provider": "maas", "timeout": 120},
+  "baseline": {"top_n": 5, "memory_chars": 12000, "context_strategy": "plain-fields-v1"},
+  "task_calls": 4,
+  "max_tools": 8,
+  "wall_time_s": 1200,
+  "deployment": {
+    "name": "h800-dual-qwen9b-gptoss120b",
+    "task": {
+      "gpu": "0",
+      "model_path": "/mnt/models/f2228bbd-dcff-4645-b90b-2fbc8b25dbf5",
+      "model_family": "Qwen3.5-9B",
+      "recommended_context_tokens": 32768
+    },
+    "strong": {
+      "gpu": "1",
+      "model_path": "/mnt/models/2ecb4acb-3fa9-47fb-b649-776748a707be",
+      "model_family": "gpt-oss-120b",
+      "recommended_context_tokens": 32768
+    },
+    "notes": [
+      "GPU indices and single-GPU fit must be verified inside the allocated container.",
+      "All three study arms share the same experience writer; only the harness arm receives offline edits.",
+      "Final task scoring is Task.score, not the trajectory judge.",
+      "The embedding service remains Huawei BGE-M3 and requires MAAS_API_KEY. No third local GPU service is assumed."
+    ]
+  }
+}

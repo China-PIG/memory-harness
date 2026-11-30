@@ -24,6 +24,10 @@ DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "runs" / "local"
 
 
 def main(argv=None):
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["offline"]:
+        from .offline import main as offline_main
+        return offline_main(arguments[1:])
     parser = build_parser(batch=True)
     parser.formatter_class = argparse.RawDescriptionHelpFormatter
     parser.epilog = """示例
