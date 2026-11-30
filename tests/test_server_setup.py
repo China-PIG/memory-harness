@@ -155,3 +155,17 @@ class ServerSetupTests(TestCase):
             rows = server_setup.check_services(cfg)
             self.assertEqual(rows[0]["status"], "error")
             self.assertTrue(all(row["status"] == "ok" for row in rows[1:]))
+
+    def test_qa_probe_does_not_require_tool_parser_but_keeps_other_checks(self):
+        model = mock.Mock(calls=[dict(actual_model="fixture")])
+        model.complete.side_effect = ["OK", '{"ok":true}', '{"ok":true}', '{"ok":true}']
+        embedder = mock.Mock()
+        embedder.embed.return_value = [[1, 0]]
+        with mock.patch.object(server_models, "make_chat", return_value=model), \
+             mock.patch.object(server_models, "make_embedder", return_value=embedder):
+            cfg = {role: CHAT for role in ("task", "trajectory_judge", "decision", "experience_writer")}
+            rows = server_setup.check_services(cfg, task_mode="qa")
+        self.assertTrue(all(row["status"] == "ok" for row in rows))
+        model.invoke.assert_not_called()
+        self.assertEqual(model.complete.call_args_list[0].kwargs, dict(max_tokens=32))
+        self.assertEqual(model.complete.call_count, 4)

@@ -129,6 +129,24 @@ class LongMemEvalOfflineTests(TestCase):
             self.assertIn("--prepare-only", args)
             self.assertEqual(args[args.index("--root") + 1], str(directory / "run"))
 
+    def test_launch_script_uses_qa_preflight_for_longmemeval(self):
+        root = Path(__file__).resolve().parents[1]
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            python = directory / "python"
+            recorded = directory / "commands.txt"
+            python.write_text('#!/bin/bash\nif [[ "$1" == "-c" ]]; then exit 0; fi\nprintf "%s\\n" "$*" >> "$ARGUMENT_FILE"\n')
+            python.chmod(0o755)
+            cfg = directory / "config.json"
+            cfg.write_text("{}")
+            env = dict(os.environ, HARNESS_PYTHON=str(python), ARGUMENT_FILE=str(recorded))
+            subprocess.run(["bash", str(root / "run-longmemeval-full.sh"), "--config", str(cfg),
+                "--root", str(directory / "run")], env=env, capture_output=True, text=True, check=True)
+            commands = recorded.read_text().splitlines()
+            self.assertIn("server_setup check", commands[0])
+            self.assertIn("--task-mode qa", commands[0])
+            self.assertIn("longmemeval_offline", commands[1])
+
     def test_full_coverage_and_shared_history_scope_without_gold_leakage(self):
         rows = [row("a", "source-a", "Cedar Gate"), row("b", "source-a", "Another turn"),
                 row("c", "source-c", "East Gate"), row("d_abs", "source-d", "No gate")]

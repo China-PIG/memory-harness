@@ -133,14 +133,20 @@ def serve_command(role, model_dir, tp, port, max_len=32768, tool_parser=None):
     return command
 
 
-def check_services(config):
+def check_services(config, task_mode="tools"):
     from .server_models import make_chat, make_embedder
     from .trajectory_quality import json_object
+    if task_mode not in {"qa", "tools"}:
+        raise ValueError("Task preflight mode must be qa or tools")
     results = []
     for role in ("task", "trajectory_judge", "decision", "experience_writer"):
         try:
             model = make_chat(config[role], role, 0)
-            if role == "task":
+            if role == "task" and task_mode == "qa":
+                # LongMemEval does not expose task tools. Check the API surface
+                # actually used, rather than requiring an unrelated tool parser.
+                model.complete([dict(role="user", content="Reply with OK.")], max_tokens=32)
+            elif role == "task":
                 message = model.invoke(dict(messages=[dict(role="user", content="Call check_service with value 1.")],
                     tools=[dict(type="function", function=dict(name="check_service", description="Synthetic API test only",
                         parameters=dict(type="object", properties=dict(value=dict(type="integer")), required=["value"])))],
@@ -182,6 +188,8 @@ def main(argv=None):
     serve.add_argument("--dry-run", action="store_true")
     check = commands.add_parser("check")
     check.add_argument("--config", type=Path, required=True)
+    check.add_argument("--task-mode", choices=("qa", "tools"), default="tools",
+                       help="qa tests text generation; tools also requires structured tool calls")
     configure = commands.add_parser("configure")
     configure.add_argument("--template", type=Path)
     configure.add_argument("--task-only", action="store_true", help="Use local Qwen only; preserve the original cloud roles")
@@ -219,7 +227,7 @@ def main(argv=None):
         if not args.task_only and strong.get("max_model_len") is not None and strong["max_model_len"] < 32768:
             print("Strong service context is below 32768 tokens; only run short smoke tasks until full trajectory inputs fit.")
     else:
-        results = check_services(json.loads(args.config.read_text(encoding="utf-8")))
+        results = check_services(json.loads(args.config.read_text(encoding="utf-8")), task_mode=args.task_mode)
         print(json.dumps(results, ensure_ascii=False, indent=2))
         if any(r["status"] != "ok" for r in results):
             raise SystemExit(1)

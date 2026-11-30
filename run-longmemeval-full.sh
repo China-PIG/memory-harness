@@ -67,6 +67,6 @@ if [[ "$prepare_only" -eq 1 ]]; then
     exec "$python" -m memory_harness.longmemeval_offline "${args[@]}" --prepare-only
 fi
 if [[ "$preflight" -eq 1 ]]; then
-    "$python" -m memory_harness.server_setup check --config "$config"
+    "$python" -m memory_harness.server_setup check --config "$config" --task-mode qa
 fi
 exec "$python" -m memory_harness.longmemeval_offline "${args[@]}"

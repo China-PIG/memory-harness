@@ -26,7 +26,7 @@ DeepSeek 与 BGE 需要服务器环境中的 MAAS_API_KEY；不要将密钥写�
   --task-only --out server-qwen.json
 
 # 检查 Qwen、原 DeepSeek 和 BGE 接口。需要 MAAS_API_KEY。
-.venv-run/bin/python -m memory_harness.server_setup check --config server-qwen.json
+.venv-run/bin/python -m memory_harness.server_setup check --config server-qwen.json --task-mode qa
 
 # 持续学习，每 12 题离线维护一次。
 HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
