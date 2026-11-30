@@ -15,6 +15,19 @@ def task_stream():
 
 
 class PeriodicTests(TestCase):
+    def test_diagnosis_failures_are_visible_in_funnel_and_overall_status(self):
+        initial, tasks = task_stream()
+        with TemporaryDirectory() as tmp:
+            harness = components(tmp, replay_seeds=(42,))
+            harness.scorer.model.complete = lambda messages: "invalid JSON"
+            report = run_periodic(harness, tasks[:2], initial, every=2, seeds=(42,))
+            self.assertEqual(report["status"], "completed_with_errors")
+            stats = report["maintenance_summary"]
+            self.assertEqual(stats["diagnoses"], dict(judge_error=2))
+            self.assertEqual(stats["candidate_attempts"], 0)
+            self.assertEqual(stats["replayed_candidates"], 0)
+            self.assertEqual(stats["skip_reasons"], dict(diagnosis_error=2))
+
     def test_two_maintenance_boundaries_continuous_learning_and_tail(self):
         initial, tasks = task_stream()
         with TemporaryDirectory() as tmp:

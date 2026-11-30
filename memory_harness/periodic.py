@@ -5,6 +5,7 @@ from pathlib import Path
 from .benchmark_native import bind, locked
 from .longitudinal import summarize, study_cost
 from .records import plain, ref
+from .maintenance_audit import maintenance_counts
 
 
 ARMS = ("native", "replay", "harness")
@@ -28,7 +29,7 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
         raise ValueError("Task IDs must be unique in the task stream")
     root = harness.root
     source_names = ("periodic.py", "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py",
-                    "policies.py", "view.py", "context.py", "agents.py", "server_models.py",
+                    "policies.py", "view.py", "context.py", "agents.py", "server_models.py", "model_output.py", "maintenance_audit.py",
                     "memory_operation_agent_p1.md")
     sources = {name: ref(Path(__file__).with_name(name).read_text(encoding="utf-8")) for name in source_names}
     sources.update(harness.source_bindings() if hasattr(harness, "source_bindings") else {})
@@ -102,19 +103,29 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
                                 heads["replay"], _, replay_row = step(heads["replay"], replay_task, pair["seed"], path)
                                 cycle.setdefault("replay_control", []).append(replay_row)
                 cycle["after"] = {arm: harness.archive.save(v) for arm, v in heads.items()}
+                cycle["maintenance_summary"] = maintenance_counts(cycle["repairs"], harness.threshold, harness.objective_min)
                 cycle["affects_later_scored_tasks"] = cycle["end"] < len(tasks)
                 bind(root / f"seed-{seed}/batches/{batch_index + 1:04d}/checkpoint.json", cycle)
                 cycles.append(cycle)
                 print(f"Completed batch {batch_index + 1}: tasks {cycle['start']}..{cycle['end']}; "
                       f"maintenance={cycle['maintenance']}; accepted="
                       f"{sum(r['status'] == 'accepted' for r in cycle['repairs'])}", flush=True)
+                if cycle["maintenance"]:
+                    m = cycle["maintenance_summary"]
+                    print(f"Maintenance: diagnoses={m['diagnoses']}; candidates={m['candidate_attempts']}; "
+                          f"replayed={m['replayed_candidates']}; skipped={m['skip_reasons']}; "
+                          f"outcomes={m['outcomes']}", flush=True)
             final_heads[str(seed)] = {arm: harness.archive.save(v) for arm, v in heads.items()}
         errors = any(r["score"] is None or r["learning_status"] == "writer_error" for r in rows)
         errors |= any(r["score"] is None or r["learning_status"] == "writer_error"
                       for cycle in cycles for r in cycle.get("replay_control", []))
+        errors |= any(r.get("diagnosis", {}).get("status") == "judge_error" or r["status"] == "repair_error"
+                      for cycle in cycles for r in cycle["repairs"])
         report = dict(protocol="periodic-maintenance-v1", status="completed_with_errors" if errors else "completed",
             memory_system=getattr(harness, "memory_system", "reasoningbank"),
             backend_limitations=getattr(harness, "backend_limitations", []),
+            maintenance_summary=maintenance_counts([r for cycle in cycles for r in cycle["repairs"]],
+                                                  harness.threshold, harness.objective_min),
             maintenance_every=every, task_count=len(tasks), seeds=list(seeds), rows=rows, cycles=cycles,
             final_heads=final_heads, summary=summarize(rows),
             after_first_maintenance=summarize([r for r in rows if r["ordinal"] > every]),

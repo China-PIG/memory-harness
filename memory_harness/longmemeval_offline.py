@@ -30,6 +30,7 @@ from .records import ContextPolicy, ContextSeed, Query, canonical, plain, publis
 from .server_models import make_chat, make_embedder
 from .stages import CandidateBatch, retrieve_snapshot
 from .trajectory_quality import TrajectoryQualityScorer, json_object, public_trajectory
+from .model_output import VERSION as OUTPUT_VERSION, OutputValidationError, validated_completion
 from memory_system.reasoningbank.retrieval import retrieve
 
 
@@ -135,7 +136,9 @@ class AnswerJudge:
         prompt = load_rubric(str(self.rubric_path))(reference["question_type"], reference["question"],
             reference["answer"], answer, abstention="_abs" in reference["question_id"])
         key = ref(dict(prompt=prompt, model=plain(self.model.config),
-                       options=self.model.request_options, rubric=scoring.HASHES["LongMemEval/src/evaluation/evaluate_qa.py"]))
+                       options=self.model.request_options, output_version=OUTPUT_VERSION,
+                       output_retry=getattr(self.model, "output_retry", None),
+                       rubric=scoring.HASHES["LongMemEval/src/evaluation/evaluate_qa.py"]))
         path = self.root / (key + ".json")
         with locked(self.root):
             if path.exists():
@@ -143,10 +146,18 @@ class AnswerJudge:
             else:
                 start = len(self.model.calls)
                 try:
-                    output = self.model.complete([dict(role="user", content=prompt)]).strip().lower()
-                    if output not in {"yes", "no"}:
-                        raise ValueError("Answer judge must return exactly yes or no")
-                    result = dict(status="scored", score=int(output == "yes"), response=output)
+                    def validate(output):
+                        output = output.strip().lower()
+                        if output not in {"yes", "no"}:
+                            raise ValueError("Answer judge must return exactly yes or no")
+                        return output
+                    output, _, attempts = validated_completion(self.model,
+                        [dict(role="user", content=prompt)], validate)
+                    result = dict(status="scored", score=int(output == "yes"), response=output,
+                                  output_attempts=attempts)
+                except OutputValidationError as exc:
+                    result = dict(status="judge_error", score=None, error=str(exc),
+                                  failure_type=exc.failure_type, output_attempts=exc.attempts)
                 except Exception as exc:
                     result = dict(status="judge_error", score=None, error=f"{type(exc).__name__}: {exc}")
                 result.update(input_ref=key, question_id=reference["question_id"],
@@ -341,6 +352,7 @@ def export_periodic_results(root, report, judge_config=None):
             outputs[f"{arm}:{seed}"] = str(path)
     summary = dict(status=report["status"], protocol=report["protocol"],
         memory_system=report.get("memory_system", "reasoningbank"),
+        maintenance_summary=report.get("maintenance_summary"),
         track=ANSWER_TRACK, judge_config=judge_config, maintenance_every=report["maintenance_every"],
         task_count=report["task_count"], all_tasks=report["summary"],
         after_first_maintenance=report["after_first_maintenance"], by_batch=report["by_batch"],

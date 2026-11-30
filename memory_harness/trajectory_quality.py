@@ -9,6 +9,7 @@ import math
 from copy import deepcopy
 
 from .records import canonical, ref
+from .model_output import OutputValidationError, validated_completion
 
 
 DIMENSIONS = ("backtrack_and_explore", "task_decomposition", "observation_reading", "self_verification")
@@ -25,7 +26,10 @@ is supported by this episode. Low quality alone does not establish a memory caus
 Output JSON only: {"objective_quality":{...},"process":{"backtrack_and_explore":{...},
 "task_decomposition":{...},"observation_reading":{...},"self_verification":{...}},
 "memory_related":true or false,"memory_diagnosis":"specific evidence and a possible correction"}.
-Task success is evaluated separately, and no reference answer is provided here."""
+Task success is evaluated separately, and no reference answer is provided here.
+Keep each justification within 160 characters, memory_diagnosis within 400 characters,
+and each evidence list within three indices. Emit compact valid JSON without Markdown.
+Return all required fields; do not copy the trajectory into the output."""
 
 
 def public_trajectory(question, trace):
@@ -82,9 +86,14 @@ class TrajectoryQualityScorer:
         offset = len(self.model.calls)
         raw = None
         try:
-            raw = self.model.complete([dict(role="system", content=RUBRIC),
-                                       dict(role="user", content=canonical(data))])
-            result = validate_diagnosis(raw, len(data["events"]))
+            result, raw, attempts = validated_completion(self.model,
+                [dict(role="system", content=RUBRIC), dict(role="user", content=canonical(data))],
+                lambda output: validate_diagnosis(output, len(data["events"])))
+            result["output_attempts"] = attempts
+        except OutputValidationError as exc:
+            raw = exc.raw
+            result = dict(status="judge_error", quality=None, memory_related=False,
+                          error=str(exc), failure_type=exc.failure_type, output_attempts=exc.attempts)
         except Exception as exc:
             result = dict(status="judge_error", quality=None, memory_related=False, error=str(exc))
         return dict(result, rubric_ref=self.version, input_ref=ref(data), raw_response=raw,
@@ -92,8 +101,20 @@ class TrajectoryQualityScorer:
 
 
 def repairable(diagnosis, threshold=0.75, objective_min=3):
+    return skip_reason(diagnosis, threshold, objective_min) is None
+
+
+def skip_reason(diagnosis, threshold=0.75, objective_min=3):
     if not math.isfinite(threshold) or not 0 <= threshold <= 1:
         raise ValueError("Quality threshold must be in [0, 1]")
-    return (diagnosis.get("status") == "scored" and diagnosis.get("quality") is not None
-            and diagnosis["quality"] < threshold and diagnosis.get("memory_related") is True
-            and (diagnosis.get("objective_quality", {}).get("score") or 0) >= objective_min)
+    if diagnosis.get("status") != "scored":
+        return "diagnosis_error"
+    if diagnosis.get("quality") is None:
+        return "process_unobservable"
+    if diagnosis["quality"] >= threshold:
+        return "quality_not_below_threshold"
+    if diagnosis.get("memory_related") is not True:
+        return "no_memory_attribution"
+    if (diagnosis.get("objective_quality", {}).get("score") or 0) < objective_min:
+        return "objective_unclear"
+    return None

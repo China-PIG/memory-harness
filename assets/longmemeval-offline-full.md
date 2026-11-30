@@ -89,6 +89,73 @@ HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
 若要重现旧的单次维护/冻结评测流程，必须显式指定 --mode single。
 默认新协议输出目录与旧实验不同，不应混用或用新代码续跑旧单次维护结果。
 
+## GLM-5.3 输出截断与维护诊断
+
+遇到 `Model returned empty content` 或 JSON 不完整时，先检查诊断记录中每次调用的
+`finish_reason`、`output_tokens` 和请求预算。`finish_reason=length` 表示输出被截断；
+`stop` 加 JSON 解析错误则是另一类格式失败，不能通过拼接残缺 JSON 或从思维链中
+提取答案来伪造成功。[华为云 GLM-5.3 输出预算和思考强度说明](https://support.huaweicloud.com/model-call-maas/model-call-019.html)
+
+GLM-5.3 的 max_tokens 同时限制思考与最终内容。客户端支持为诊断和答案裁判配置：
+
+```json
+"output_retry": {"attempts": 2, "max_tokens": 32768}
+```
+
+这是客户端输出校验重试策略，不作为参数发给服务端。attempts 包含第一次请求，最多 3 次。
+首次使用角色配置的 max_tokens，格式/空内容/截断失败后按倍数增加，且不超过显式上限；
+重试使用相同输入和验证标准。HTTP、鉴权和网络错误不进入格式重试循环。默认仍只请求一次。
+所有实际调用保留账本；重试耗尽仍记 judge_error/未知分数，不记为正确或低质量轨迹。
+已缓存的终态不通过删除文件自动重跑，新的输出策略使用新的结果目录。
+
+在部署了这次代码的独立 checkout 中，使用已验证的服务器配置创建新文件：
+
+```bash
+.venv-run/bin/python scripts/configure-glm-output.py \
+  --config server-qwen-glm.json --out server-qwen-glm-output-v2.json
+```
+
+这将保留任务 Qwen 和嵌入配置，GLM 辅助角色初始预算改为 16384、超时至少 600 秒；
+诊断/决策/写入使用 high，单独的答案裁判使用 low 思考强度；诊断与答案裁判最多两次，
+第二次预算 32768。决策和经验写入提高预算，但不通过此策略自动重放修改操作。
+配置生成器拒绝覆盖已有文件。更大的预算和格式重试并不保证会产生有效的记忆候选。
+
+对新目录安装离线评分源后，沿用原先的启动入口。例如：
+
+```bash
+PYTHONPATH=. .venv-run/bin/python longmemeval-offline-assets/install.py \
+  --root runs/local/lme-periodic-qwen-glm-output-v2
+HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
+  --config server-qwen-glm-output-v2.json \
+  --root runs/local/lme-periodic-qwen-glm-output-v2 --maintenance-every 12
+```
+
+新增的每批维护日志和报告区分诊断成功、诊断失败、候选数量、实际重放数量与提交数量。
+诊断/修正错误会使总报告标记 completed_with_errors；普通的无候选或验收拒绝不属于工程错误。
+质量阈值、记忆相关性要求和重放验收标准保持原有配置，没有为提高接受率自动放宽。
+对已有旧结果，可在新 checkout 中只读审计，不会发起 API 请求或修改旧文件：
+
+```bash
+.venv-run/bin/python -m memory_harness.maintenance_audit \
+  --root /path/to/old/lme-periodic-qwen-glm
+```
+
+如果没有候选，先检查诊断理由、可观察过程维度及记忆归因；在开发样本上校准筛选协议，
+另立实验验证，不能把“没有修改”直接解释为“修改无效”。
+
+修复后优先重评旧实验前 12 条已保存的轨迹，检验诊断输出是否稳定，避免立即重跑 500 题：
+
+```bash
+PYTHONPATH=. /path/to/existing/.venv-run/bin/python -m memory_harness.maintenance_rescore \
+  --config /path/to/server-qwen-glm-output-v2.json \
+  --root /path/to/old/lme-periodic-qwen-glm \
+  --out /path/to/separate/lme-glm-diagnosis-check-v2 --limit 12
+```
+
+此命令只调用轨迹评分模型，无需 Qwen、BGE、评分规则下载或重新执行原题。
+原实验目录只读，输出必须位于独立目录。相同配置与输入可复用已完成的审计，
+不同配置或输入不能覆盖同一审计目录。它是诊断校准审计，不产生记忆修改或新的任务准确率。
+
 ## 记录和续跑
 
 - study-plan.json：500 题顺序、维护边界、动态历史重叠检查、数据和配置引用。
