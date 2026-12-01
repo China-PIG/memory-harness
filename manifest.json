@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "filename": "longmemeval-offline-assets.zip",
+  "size": 81813937,
+  "sha256": "06a62d1b203ec23cd96207ff3d062c0df7ac992d46ce58afec14e5d5a377d5a5",
+  "parts": [
+    {
+      "path": "chunks/part-000",
+      "size": 2097152,
+      "sha256": "1b1e635ada7aa081478cc7b8d474645c993fbee76e36312d08f4c71ad0a1c7f4"
+    },
+    {
+      "path": "chunks/part-001",
+      "size": 2097152,
+      "sha256": "c9609ac784852f380e2285dc4396a30e8faa9d1e9ba4c069c70f975342b42115"
+    },
+    {
+      "path": "chunks/part-002",
+      "size": 2097152,
+      "sha256": "ff8f8b3f2856b83ee148c116cae480bb49b4495d8af59bf6098501b14d7cc452"
+    },
+    {
+      "path": "chunks/part-003",
+      "size": 2097152,
+      "sha256": "3f18815ce5bc45d3067cfbbf8707bad8f4c467b7a8d23bbebbfb3f450a259f85"
+    },
+    {
+      "path": "chunks/part-004",
+      "size": 2097152,
+      "sha256": "aa7e16a4bceba8d988f6474eaeb13517b35b125593517181574af5af25a39b66"
+    },
+    {
+      "path": "chunks/part-005",
+      "size": 2097152,
+      "sha256": "e79e9e41a7f849e75824d482b953921d78ff9b1c173db18948c96ad94f6fec65"
+    },
+    {
+      "path": "chunks/part-006",
+      "size": 2097152,
+      "sha256": "9cbce15d76e32f5d859965f66e885d084a71e188c05d2bfae894281de44f6d8d"
+    },
+    {
+      "path": "chunks/part-007",
+      "size": 2097152,
+      "sha256": "b91816e768c7d56dd6f900dd7ed909f71b9d5ed3a67c61e38613d40673578401"
+    },
+    {
+      "path": "chunks/part-008",
+      "size": 2097152,
+      "sha256": "38afee41063d2d88f51c0136efe11d511a7d0b7916640c844e503ba913c68642"
+    },
+    {
+      "path": "chunks/part-009",
+      "size": 2097152,
+      "sha256": "50e49a19c30e35043e8445d4af11dee418b3c5f55d1c555c0275f6577f36c0ee"
+    },
+    {
+      "path": "chunks/part-010",
+      "size": 2097152,
+      "sha256": "3c82669a9004548294823527b3d0f8f400fda427730fe5085a1f193afd23a951"
+    },
+    {
+      "path": "chunks/part-011",
+      "size": 2097152,
+      "sha256": "33f69907c0006f7e4e73040802d5f87e47dd0576c1a4e7ebc20c4f110550cf44"
+    },
+    {
+      "path": "chunks/part-012",
+      "size": 2097152,
+      "sha256": "a833b428582cc2592de040a74ee13d0c0fa127f50151cdcdfb5a756ba4a129f1"
+    },
+    {
+      "path": "chunks/part-013",
+      "size": 2097152,
+      "sha256": "6025d82f115ddf9fc5045ad82eb24bd2eaa628150817337f4df958565dbeb734"
+    },
+    {
+      "path": "chunks/part-014",
+      "size": 2097152,
+      "sha256": "552c6aabc2858adea0de4ae1a92f7a861cebcb50f0ce264a9e0c4992d12358e5"
+    },
+    {
+      "path": "chunks/part-015",
+      "size": 2097152,
+      "sha256": "dce4406064555f43ed38833bff1ebeda0489e09261b3a3a42fee47ac5bd201ee"
+    },
+    {
+      "path": "chunks/part-016",
+      "size": 2097152,
+      "sha256": "01708a13d32f59dcb512eff1471d29f272f5633dcd1fef5cc6ffdd510ed6a849"
+    },
+    {
+      "path": "chunks/part-017",
+      "size": 2097152,
+      "sha256": "b36a13be1c11ed5a8b80b1cd722ba6a56e9cd69baa1e1c6d36eb0af88d63e15d"
+    },
+    {
+      "path": "chunks/part-018",
+      "size": 2097152,
+      "sha256": "95e921b3ed4b1c161cdd5ed7f6658d34dd50afeb339b6e8eead4f770f4adce35"
+    },
+    {
+      "path": "chunks/part-019",
+      "size": 2097152,
+      "sha256": "1050b445880d9cd871cc0e7dd7cbc6c2cd1b7c2d49115d66d5a5efa6470f83ef"
+    },
+    {
+      "path": "chunks/part-020",
+      "size": 2097152,
+      "sha256": "da0c9a53c038d6beb69a039f282156139c6519f35e498b337ee71b3db110b26a"
+    },
+    {
+      "path": "chunks/part-021",
+      "size": 2097152,
+      "sha256": "4da9a3f8ce7dc38dc4eac813cd6a19b5632527d642ce1366d82367a0b1fe0683"
+    },
+    {
+      "path": "chunks/part-022",
+      "size": 2097152,
+      "sha256": "fe6411cf97660371d3626e5ce967bbf1a30debfb6c2a72b1e8291e851f041ffb"
+    },
+    {
+      "path": "chunks/part-023",
+      "size": 2097152,
+      "sha256": "f04d51a0774d9b665441589cc25d0b7ffe15a21931b97818e75ed45b18cfbed9"
+    },
+    {
+      "path": "chunks/part-024",
+      "size": 2097152,
+      "sha256": "9d074e2d3d7944f8a0f413bd27fdd97af7f693aeac1614ef18a6b4c989a3b944"
+    },
+    {
+      "path": "chunks/part-025",
+      "size": 2097152,
+      "sha256": "6ad5e93b9b56820acb1cf6505028d47352617bb7038fe2eff793267e75b115b1"
+    },
+    {
+      "path": "chunks/part-026",
+      "size": 2097152,
+      "sha256": "bd787457453b92411a27eca08d7b229a0ee586e1c1d49cb7d53fc8f8c83158cd"
+    },
+    {
+      "path": "chunks/part-027",
+      "size": 2097152,
+      "sha256": "5cd7398c340d06ff4c1b9376cc1cd6963a32336a0d3f0a21fb9bf2eca5663647"
+    },
+    {
+      "path": "chunks/part-028",
+      "size": 2097152,
+      "sha256": "82039cdcf855bba442efb950c858167356779d1c4a30bd27e75e721d2889dd2b"
+    },
+    {
+      "path": "chunks/part-029",
+      "size": 2097152,
+      "sha256": "3d79437aa6ecc96014ef19efb715e693dcb7ad72a69a3565a8ec6328f81cc11f"
+    },
+    {
+      "path": "chunks/part-030",
+      "size": 2097152,
+      "sha256": "c87e8d43561f4bf9eba271fcb0d2c154a994ef6fcd578b70c4dc075bbd606005"
+    },
+    {
+      "path": "chunks/part-031",
+      "size": 2097152,
+      "sha256": "4125a8c10ac7cb8033fc98aa39b616d15a9c4dbb3e747272af4fec55aa5a4d76"
+    },
+    {
+      "path": "chunks/part-032",
+      "size": 2097152,
+      "sha256": "24b6f067ccaa0413ab26321887290861547b9e0276478f57ff051c9294b28860"
+    },
+    {
+      "path": "chunks/part-033",
+      "size": 2097152,
+      "sha256": "89340d8989cbed4a622b1b5c87368d0aa15b0afe20d8aa63105f0c6b52f79a2b"
+    },
+    {
+      "path": "chunks/part-034",
+      "size": 2097152,
+      "sha256": "a2dc14aee821929afb529d43aead7f4639be93bda850637ae4edece9c4b0f23b"
+    },
+    {
+      "path": "chunks/part-035",
+      "size": 2097152,
+      "sha256": "1b929ec32fb62071e4dc14ea864d6e6a43b9bf979bbe228c73e15a34c2b5fd7b"
+    },
+    {
+      "path": "chunks/part-036",
+      "size": 2097152,
+      "sha256": "4c6e21482eca8b4c2f7f84e0ac82ad4f4cd0b64d7f79657fc42f6819ac454e15"
+    },
+    {
+      "path": "chunks/part-037",
+      "size": 2097152,
+      "sha256": "d7efbc66b0ae1cfefe597682e69a13dec403823ac940ffda438e7b8d9c56ae54"
+    },
+    {
+      "path": "chunks/part-038",
+      "size": 2097152,
+      "sha256": "0d1533f3a760cee9b60688b741e121625fb12f6884876510105de28a97a813b3"
+    },
+    {
+      "path": "chunks/part-039",
+      "size": 25009,
+      "sha256": "6cb4ef35cfbf5b4d82e9b9f9a409ec8e8d1eb4db593337b7a37b9fb60dbaa6a6"
+    }
+  ]
+}
