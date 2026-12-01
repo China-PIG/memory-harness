@@ -220,6 +220,9 @@ class LongMemRuntime(ReasoningBankRuntime):
         ids = {u.id for u in units}
         retrieval = replace(retrieval, view=replace(retrieval.view,
             R=tuple(e for e in version.state.R if {e.source, e.target} <= ids)))
+        if any(u.id.startswith("expel:") for u in procedures):
+            retrieval = replace(retrieval, view=replace(retrieval.view, native={
+                **retrieval.view.native, "expel_retrieved": plain(procedures)}))
         return ContextPipeline().capture(retrieval, task.context_seed(query), version.policy)
 
     def guidance(self, version, query, episode):
@@ -391,7 +394,7 @@ def main(argv=None):
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--root", type=Path, default=Path("runs/local/longmemeval-periodic-full"))
     parser.add_argument("--data-dir", type=Path, default=data.DATA)
-    parser.add_argument("--mode", choices=("periodic", "single"), default="periodic")
+    parser.add_argument("--mode", choices=("periodic", "single", "harness-guided-batch"), default="periodic")
     parser.add_argument("--memory-system", choices=("reasoningbank", "expel"), default="reasoningbank")
     parser.add_argument("--scorer-profile", choices=PROFILES, default="trajectory-quality-v3",
                         help="Trajectory quality screening; operation decisions and answer grading remain separate")
@@ -401,8 +404,21 @@ def main(argv=None):
     parser.add_argument("--max-repairs", type=int, default=10)
     parser.add_argument("--threshold", type=float, default=0.75,
                         help="v3 candidate cutoff is inclusive: quality <= threshold (default: overall 1/2/3)")
+    parser.add_argument("--learning-size", type=int)
+    parser.add_argument("--bootstrap-size", type=int, default=10)
+    parser.add_argument("--batch-size", type=int, default=10)
+    parser.add_argument("--quality-weight", type=float, default=1.0)
+    parser.add_argument("--initial-memory-pool", type=Path, help="Trajectory pool accompanying imported memory")
+    parser.add_argument("--initial-memory", type=Path, help="Serialized MemoryVersion JSON; skips bootstrap")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args(argv)
+    hgel = args.mode == "harness-guided-batch"
+    if hgel and (args.memory_system != "expel" or args.learning_size is None):
+        parser.error("harness-guided-batch requires --memory-system expel and explicit --learning-size")
+    if hgel and (args.batch_size < 2 or args.bootstrap_size < 0 or args.learning_size <= (0 if args.initial_memory else args.bootstrap_size)):
+        parser.error("HGEL requires batch-size >= 2 and learning-size greater than bootstrap-size")
+    if not hgel and args.initial_memory:
+        parser.error("--initial-memory is supported by harness-guided-batch")
     config = json.loads(args.config.read_text(encoding="utf-8"))
     if args.memory_system == "expel":
         from .expel import configuration
@@ -414,8 +430,15 @@ def main(argv=None):
     data._fetch(args.data_dir, "longmemeval")
     source = args.data_dir / data.SOURCES["longmemeval"]["filename"]
     members, _ = data._longmem_split(data._rows(source))
-    learning, future, references, plan = build_study(data._rows(source), members, args.interval,
+    learning, future, references, plan = build_study(data._rows(source), members, args.learning_size if hgel else args.interval,
                                                     periodic=args.mode == "periodic")
+    if hgel:
+        future = [task for task in future if task["evaluation_scope"] == "independent"]
+        plan.update(protocol="hgel-batch-v1", learning_size=args.learning_size,
+            bootstrap_size=args.bootstrap_size, batch_size=args.batch_size, quality_weight=args.quality_weight,
+            initial_memory_ref=ref(json.loads(args.initial_memory.read_text())) if args.initial_memory else None,
+            future_ids=[t["id"] for t in future],
+            coverage="Learning includes bootstrap; only history-disjoint future tasks are evaluated")
     source_ref = ref(Path(__file__).read_text(encoding="utf-8"))
     import tokenizers
     from memory_system import bounded_reasoningbank
@@ -455,7 +478,12 @@ def main(argv=None):
         pool = TrajectoryPool(args.root / "expel-trajectories")
         runtime = ExpeLLongMemRuntime(embedder, task_model, task_factory, pool=pool, **runtime_options)
         writer = ExpeLWriter(writer_model, pool, success_batch_size=backend_settings.get("success_batch_size", 4))
-        harness = ExpeLHarness(runtime, scorer, ExpeLOperationPolicy(decision_model), writer, args.root,
+        if hgel:
+            from .expel_batch import HGELHarness
+            from .expel_intervention import OperationPolicy
+        harness_class = HGELHarness if hgel else ExpeLHarness
+        policy_class = OperationPolicy if hgel else ExpeLOperationPolicy
+        harness = harness_class(runtime, scorer, policy_class(decision_model), writer, args.root,
             native_retries=backend_settings.get("native_retries", 1), **harness_options)
         state = empty_state()
     else:
@@ -465,17 +493,41 @@ def main(argv=None):
         state = MemoryState()
     initial = MemoryVersion(state, ContextPolicy(settings.get("context_strategy", "plain-fields-v1"),
                                                 settings.get("memory_chars", 12000)))
+    if args.initial_memory:
+        from .records import restore_state
+        raw = json.loads(args.initial_memory.read_text())
+        initial = MemoryVersion(restore_state(raw["state"]), ContextPolicy(**raw["policy"]))
+        from memory_system.expel import validate_state
+        validate_state(initial.state)
+        # Imported demonstration ledgers must already exist in this run's pool.
+        for key in initial.state.native["attempts"]:
+            if args.initial_memory_pool:
+                imported = TrajectoryPool(args.initial_memory_pool).read(key)
+                if pool.save(imported) != key:
+                    raise ValueError("Imported trajectory content differs from its reference")
+            else:
+                pool.read(key)
     with bge_pacing(args.root):
         registration = dict(models=config, longmemeval_plan_ref=ref(plan), answer_judge=answer_config,
                             adapter_source=source_ref, memory_system=args.memory_system,
                             scorer_profile=args.scorer_profile, scorer_version=getattr(scorer, "version", None),
                             backend_settings=backend_settings, history_top_n=runtime.top_n,
                             procedure_top_n=runtime.experience_top_n, procedure_chars=runtime.experience_chars)
-        if args.mode == "periodic":
+        if hgel:
+            from .expel_batch import run_hgel
+            report = run_hgel(harness, learning, future, initial, learning_size=args.learning_size,
+                bootstrap_size=args.bootstrap_size, batch_size=args.batch_size, seeds=args.seeds,
+                quality_weight=args.quality_weight, registration=registration, initialized=bool(args.initial_memory))
+        elif args.mode == "periodic":
             from .periodic import run_periodic
             report = run_periodic(harness, learning, initial, every=args.interval, seeds=args.seeds, registration=registration)
         else:
             report = harness.run(learning, future, initial, seeds=args.seeds, registration=registration)
+    if hgel:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if report["status"] != "completed":
+            raise SystemExit(1)
+        return report
     summary = (export_periodic_results(args.root, report, answer_config) if args.mode == "periodic"
                else export_results(args.root, report, future, answer_config))
     print(json.dumps(summary, ensure_ascii=False, indent=2))

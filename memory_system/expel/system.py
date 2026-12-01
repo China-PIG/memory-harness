@@ -137,4 +137,5 @@ class ExpeLSystem:
                       dict(kind="demonstration", immutable=True, retrieval_score=hit["score"])) for hit in hits]
         # ExpeL delivers all insights in insertion order, not importance-ranked retrieval.
         # The task adapter applies the common procedural context budget afterwards.
-        return [*state.U, *demos]
+        return [replace(u, native={**u.native, "retrieval_rank": index, "full_content": u.fields["Content"]})
+                for index, u in enumerate([*state.U, *demos], 1)]

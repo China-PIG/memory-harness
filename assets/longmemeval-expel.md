@@ -92,3 +92,109 @@ HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
 `experience.json` 记录首次得分、原生重试次数和规则更新，
 `experience.json.expel/` 保存反思、原生重试和提炼的可恢复记录；
 `batches/*/maintenance/` 保存 Harness 提议、重放和验收记录。
+
+## HGEL：冻结批次、干预验证与经验反馈
+
+新增 `--mode harness-guided-batch --memory-system expel`，不替换上述 periodic/single 协议。
+
+```bash
+.venv/bin/python -m memory_harness.longmemeval_offline \
+  --config assets/offline-maintenance-expel.json \
+  --mode harness-guided-batch --memory-system expel \
+  --root runs/local/hgel-batch \
+  --learning-size 100 --bootstrap-size 10 --batch-size 10 \
+  --seeds 42 43 --quality-weight 1.0
+```
+
+`learning-size` 包含 Bootstrap，必须显式设置。示例为 10 个 Bootstrap 加 90 个学习任务。
+Future 仅使用与整个 learning split 历史不重叠的任务；原有 single 中的探索性重叠任务
+不会进入 HGEL 的 Future 评估。三个实验组分别为 `native`、`without_feedback`、`full`。
+每个任务种子先运行一次共享的 Bootstrap，然后分叉独立 MemoryVersion。
+
+执行顺序：
+
+1. Bootstrap 复用原生反思、重试、Writer；保存 `seed-*/bootstrap/M0.json`。
+   若未产生任何规则或成功示例则明确失败，不能悄悄把空 Memory 当成 M0。
+2. 每组每批深拷贝并冻结 MemoryVersion，完整收集所有首次任务结果，再开始诊断或学习。
+3. v3 轨迹评分只做质量诊断。独立 OperationPolicy 判断记忆因果假设或 NOOP。
+4. Harness 只支持 ADD/EDIT/DELETE；原生 ADD/EDIT/UPVOTE/DOWNVOTE 保留。
+   DELETE 直接删除规则并记录旧内容、原因、来源轨迹及版本，不模拟 DOWNVOTE。
+5. 候选从同一冻结版本独立验证。每个种子重新执行原版和修改版，分别进行答案和轨迹评分。
+6. 确认原始实际模型输入复现、初始状态一致、完整保留原版已交付的 history 证据及
+   must_preserve。每种子 ΔS、ΔQ 均非负且 Σ(ΔS+λΔQ)>0 才接受；λ 在 registration 固定。
+7. 按固定任务顺序合并，通过版本冲突、重复 ADD 和额外规则语义兼容检查筛除冲突。
+   合并结果对整批所有任务、所有 Replay 种子做非退化回归；失败则放弃整个组合。
+8. 所有组学习原始经验；without_feedback 先提交有效补丁，full 额外学习保留补丁的
+   配对干预经验。Rejected、合并冲突和组合回归失败的 Replay 均不进入有效反馈集。
+9. Writer 更新完成后，下一批才使用新 Memory。尾部不足 batch_size 的任务只进行
+   冻结采集和原生批次学习，不提前触发 Harness。
+10. 冻结各组最终 Memory，在独立 Future Split 执行及评分，禁止学习和操作。
+
+`--initial-memory /path/to/version.json` 接受序列化的完整 MemoryVersion，跳过 Bootstrap。
+若其中引用成功示例，需同时提供 `--initial-memory-pool /path/to/expel-trajectories`，
+或提前将对应内容寻址轨迹放入新 run 的 `expel-trajectories/`。
+
+轨迹记录使用 `trajectory_v3.trajectory_input()` 的公开事件投影，加上 task_id、task_key、
+trajectory_id、MemoryVersion 引用与逐条 `expel_items`：id、完整原内容、Insight/Demonstration、
+检索 rank/score、实际 delivered、完整 complete、输入事件/message/字符区间。
+检索与交付分别记录；没有 model_input 证据时不能授权 EDIT/DELETE。双重预算前检索到的
+示例也被保留在 snapshot 的 `expel_retrieved` 中，即使最终没有交付。
+History 与 ExpeL 项使用不同命名空间，操作权限只来自完整实际交付的 Insight。
+答案得分留在 evaluator 的 run.json，不交给 Operation Agent。隐藏推理不进入投影。
+
+`ExpeLWriter.learn_batch()` 将同任务原始与修改结果组织成配对经验，保留原生学习协议，
+增加固定的 intervention-aware 对比提示。成功示例仍须 completed 且外部答案裁判 score=1；
+仅提高过程质量的失败轨迹可以参与干预对比，不能生成成功示例。Replay 变体不会作为
+新的独立任务加入 pending_successes 队列，避免人为放大成功批次计数。
+
+主要代码：`expel_batch.py` 中的 HGELHarness/run_hgel，`expel_intervention.py` 中的
+OperationPolicy、record/apply/parse，以及 `expel.py` 中的 ExpeLWriter.learn_batch。
+原 `longitudinal.py` 的 v3 Replay 两个分支现在均保存质量诊断；旧模式仍使用原任务得分
+验收标准，HGEL 采用新的任务与质量联合验收。`transplant()` 修复了合并不相关历史补丁
+时还原先前有效修改的问题。
+
+输出结构：
+
+```text
+registration.json
+memory-versions/                 # 内容寻址的不可变完整版本
+expel-trajectories/              # 原生经验与成功示例池
+seed-42/bootstrap/              # 原生 Bootstrap 与 M0
+seed-42/{arm}/batches/0001/
+  frozen-memory.json
+  original-trajectories/*/{run,trajectory}.json
+  candidates/*/{diagnosis,proposal,candidate,validation}.json
+  candidates/*/replay/{42,43}/
+  merge/                        # 不同目标操作的语义兼容检查
+  merged-memory/                # 整批配对回归与最终选取结果
+  experience-feedback/experience.json
+  experience.json.expel/        # 单次 Writer 成功调用缓存
+  checkpoint.json
+seed-42/final-memory.json
+seed-42/{arm}/final-memory-audit/ # 只读规则冗余与冲突估计
+future-evaluation/
+report.json
+```
+
+registration 绑定任务/拆分、初始记忆、模型/参数、运行预算、Bootstrap/Batch 大小、种子、
+评分版本、规则协议、验收权重和源码内容哈希。配置变化不能静默复用同目录。
+单次执行、诊断、提案及 Writer 调用均落盘；恢复不会重复已有成功缓存调用。
+report 分开报告答案准确率、任务成功率、轨迹各维度、规则/示例数量、实际提交的
+Harness 操作数量、精确重复率、模型估计的语义冗余/冲突率、按角色及阶段的调用与 Token。
+语义审计失败时为 unscored/null，不能理解为零冲突；模型估计不是真值。
+服务未返回 Token 用量时保留 partial/null，不能伪造成本。
+
+无需模型服务的完整模拟实验：
+
+```bash
+.venv/bin/python -m memory_harness.expel_batch_demo --root runs/local/hgel-batch-mock
+# 相同命令可恢复，所有已成功缓存调用应被复用。
+.venv/bin/python -m unittest tests.test_expel_batch tests.test_expel tests.test_periodic tests.test_trajectory_v3
+.venv/bin/python -m unittest discover -s tests
+```
+
+模拟实验使用 10 个 Bootstrap、两个 10 任务批次、任务与 Replay 种子 42/43、三组、
+两个独立未来任务；其质量和答案结果均来自合成 oracle，仅验证流程，不证明泛化效果。
+真实 Qwen3.5-9B / GLM-5.3 / BGE-M3 实验需要配置可用服务并独立运行。
+规则对个人事实、姓名和任务答案的语义排除仍依赖固定提示与后续审计；代码额外拒绝
+含具体数字/日期的 HGEL 新规则，但不能声称已实现完美的语义脱敏。

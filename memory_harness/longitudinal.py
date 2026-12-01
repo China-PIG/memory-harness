@@ -284,7 +284,7 @@ class LongitudinalHarness:
             preserved = all(row["status"] == "pass" for row in verify(visible, [
                 dict(kind="evidence_present", text=text) for text in decision["must_preserve"]]))
             quality = {}
-            replay_diagnoses = () if getattr(self.scorer, "profile", None) == "trajectory-quality-v3" else (("original", left), ("modified", right))
+            replay_diagnoses = (("original", left), ("modified", right))
             for arm, result in replay_diagnoses:
                 evaluated = self.artifact(prefix + f"/replay/{seed}/{arm}-diagnosis.json",
                     lambda result=result: score_result(self.scorer, episode["task"]["question"], result))

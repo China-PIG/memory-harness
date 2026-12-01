@@ -243,12 +243,12 @@ class RoleSeparationTests(TestCase):
                 report = harness.run(learning, future, initial, seeds=(42,))
                 repair = report["cycles"][0]["repairs"][0]
                 self.assertEqual(repair["status"], "accepted" if accepted else "rejected")
-                self.assertEqual(len(harness.scorer.model.calls), 1)  # Scoring is for selection, not replay acceptance.
+                self.assertEqual(len(harness.scorer.model.calls), 5)  # Selection plus both replay branches per seed.
                 self.assertEqual(len(repair["pairs"]), 2)
                 for pair in repair["pairs"]:
                     self.assertTrue(pair["baseline_reproduced"] and pair["initial_state_equal"] and pair["evidence_preserved"])
                     self.assertEqual(pair["modified"] - pair["original"], int(accepted))
-                self.assertFalse(list(Path(tmp).rglob("*-diagnosis.json")))
+                self.assertEqual(len(list(Path(tmp).rglob("*-diagnosis.json"))), 4)
 
     def test_cross_seed_regression_still_rejects_v3_candidate(self):
         initial, learning, future = demo_study()
@@ -276,7 +276,7 @@ class RoleSeparationTests(TestCase):
             repair = report["cycles"][0]["repairs"][0]
             self.assertEqual(repair["status"], "accepted")
             self.assertEqual([(p["original"], p["modified"]) for p in repair["pairs"]], [(0, 1)])
-            self.assertEqual(len(harness.scorer.model.calls), 1)
+            self.assertEqual(len(harness.scorer.model.calls), 3)
             request = json.loads(harness.policy.model.calls[0]["request"][-1]["content"])
             self.assertIn("objective", request["trajectory"])
             self.assertNotIn("memory_related", request["diagnosis"])

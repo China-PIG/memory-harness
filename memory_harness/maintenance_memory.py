@@ -91,7 +91,8 @@ def transplant(before, after, current):
             raise ValueError(f"Memory structure changed since capture: {field}")
     if before.policy != after.policy and current.policy != before.policy:
         raise ValueError("Delivery policy changed since capture")
-    units = [new.get(u.id, u) for u in current.state.U if u.id not in changed or u.id in new]
+    units = [new[u.id] if u.id in changed else u for u in current.state.U
+             if u.id not in changed or u.id in new]
     # Preserve insertion anchors, including when newer unrelated episodes have
     # since been appended to the current bank (native score ties use this order).
     for index, unit in enumerate(after.state.U):

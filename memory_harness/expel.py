@@ -65,7 +65,7 @@ class ExpeLWriter:
             dict(role="user", content=canonical(dict(trajectory=public_trajectory(episode["question"], result["trace"]),
                                                      previous_reflections=previous)))])
 
-    def update(self, version, episode, attempts, *, complete=None):
+    def update(self, version, episode, attempts, *, complete=None, enqueue_successes=True):
         state = validate_state(version.state)
         native = deepcopy(state.native)
         if "active_reflections" in native:
@@ -87,7 +87,8 @@ class ExpeLWriter:
                 continue  # Unknown feedback is neither success nor failure.
             trajectory = public_trajectory(episode["question"], result["trace"])
             item = dict(episode_id=episode["id"], task_key=task_key(episode), question=episode["question"],
-                        seed=result["seed"], attempt=index, memory_before_ref=ref(version),
+                        seed=result["seed"], attempt=index, memory_before_ref=result.get("binding", {}).get("memory_ref", ref(version)),
+                        trajectory_ref=ref(result["trace"]),
                         score=score, trajectory=trajectory, demonstration=None)
             if score == 1:
                 response = ask(f"demonstration-{index}", [
@@ -104,7 +105,7 @@ class ExpeLWriter:
             key = self.pool.save(item)
             if key not in native["attempts"]:
                 native["attempts"].append(key)
-                if score == 1:
+                if score == 1 and enqueue_successes:
                     native["pending_successes"].append(key)
                 ledgers.append(key)
 
@@ -138,6 +139,61 @@ class ExpeLWriter:
         validate_state(state)
         return replace(version, state=state), dict(calls=calls, native_operations=receipts,
             attempt_refs=ledgers, success_batch_size=self.success_batch_size, memory_system=VERSION)
+
+
+    def learn_batch(self, version, experiences, *, interventions=(), complete=None):
+        """Learn originals and accepted SAME-task replay pairs after collection ends."""
+        from .expel_intervention import general_rule
+        current, reports, pairs = version, [], []
+        accepted = [i for i in interventions if i.get("status") == "accepted"]
+        by_task = {e["task"]["id"]: e for e in experiences}
+        for i in accepted:
+            if i["task_id"] not in by_task:
+                raise ValueError("Intervention has no original task")
+        for index, experience in enumerate(experiences):
+            task, original = experience["task"], experience["result"]
+            attempts = [original]
+            cached = (lambda label, messages, index=index: complete(f"task-{index}/" + label, messages)) if complete else None
+            current, details = self.update(current, task, attempts, complete=cached)
+            reports.append(details)
+            replay_attempts = [stored for i in accepted if i["task_id"] == task["id"] for stored in i["modified_results"]]
+            if replay_attempts:
+                from .longitudinal import stored_result
+                replay_attempts = [stored_result(r) for r in replay_attempts]
+                replay_complete = (lambda label, messages, index=index: complete(f"task-{index}/validated-" + label, messages)) if complete else None
+                current, replay_details = self.update(current, task, replay_attempts,
+                    complete=replay_complete, enqueue_successes=False)
+                reports.append(replay_details)
+        for index, intervention in enumerate(accepted):
+            pair = dict(task_id=intervention["task_id"], original=intervention["original_trajectory"],
+                modified=intervention["modified_trajectories"], operation=intervention["decision"],
+                validation=dict(status="accepted", process_quality=[p["quality"] for p in intervention["pairs"]]),
+                memory_before=intervention["before_ref"], memory_after=intervention["candidate_ref"])
+            messages = [dict(role="system", content=RULE_INSTRUCTIONS +
+                "\nIntervention-aware learning: compare paired attempts of this ONE task. "
+                "Identify the old rule defect, effective operation, observed behavior change and transferable "
+                "method. Discard task-specific lessons. Quality improvement need not mean task success. "
+                "Do not copy trajectories as rules; only emit supported native rule operations."),
+                dict(role="user", content=canonical(dict(pair=pair, rules=rule_list(current.state))))]
+            if complete:
+                response = complete(f"intervention-{index}", messages)
+            else:
+                offset = len(self.model.calls)
+                response = dict(raw=self.model.complete(messages), calls=deepcopy(self.model.calls[offset:]))
+            operations = json_object(response["raw"]).get("operations")
+            validate_operations(operations)
+            for op in operations:
+                if "content" in op:
+                    general_rule(op["content"])
+            state, receipts = apply_operations(current.state, operations, ref(pair))
+            current = replace(current, state=state)
+            pairs.append(dict(pair=pair, native_operations=receipts, calls=response["calls"]))
+        previous = {u.id: u.fields["Content"] for u in version.state.U}
+        for unit in current.state.U:
+            if previous.get(unit.id) != unit.fields["Content"]:
+                general_rule(unit.fields["Content"])
+        return current, dict(original_tasks=len(experiences), accepted_interventions=len(accepted),
+                             native_learning=reports, intervention_learning=pairs)
 
 
 def parse_decision(raw):
