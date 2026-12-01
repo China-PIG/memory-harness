@@ -84,6 +84,70 @@ def catalog_diagnosis(data):
 
 
 class QAQualityTests(TestCase):
+    def test_missing_evidence_field_reports_its_path_even_for_high_scores(self):
+        data, _, _ = fixture()
+        raw = catalog_diagnosis(data)
+        raw["process"]["answer_relevance"].pop("evidence")
+        before = deepcopy(raw)
+        with self.assertRaisesRegex(ValueError, "process.answer_relevance.evidence: missing required field"):
+            validate_qa(raw, data)
+        self.assertEqual(raw, before)  # No fabricated evidence or rating changes.
+        raw["process"]["answer_relevance"]["evidence"] = []
+        with self.assertRaisesRegex(ValueError, "requires exact evidence"):
+            validate_qa(raw, data)
+
+    def test_nested_schema_errors_do_not_escape_as_bare_key_errors(self):
+        data, _, _ = fixture()
+        for section, field, path in (("objective_quality", "score", "objective_quality.score"),
+                                     ("attribution", "evidence", "attribution.evidence")):
+            raw = catalog_diagnosis(data)
+            raw[section].pop(field)
+            with self.assertRaisesRegex(ValueError, path + ": missing required field"):
+                validate_qa(raw, data)
+        raw = catalog_diagnosis(data)
+        raw["claims"][0].pop("evidence")
+        with self.assertRaisesRegex(ValueError, r"claims\[0\].evidence: missing required field"):
+            validate_qa(raw, data)
+
+    def test_question_date_arithmetic_has_a_separate_explicit_evidence_basis(self):
+        data, _, _ = fixture(answer="March 15, 2023")
+        data["question"] = "As of 2023/03/20, what did I do 5 days ago?"
+        raw = diagnosis(data, cause="none")
+        raw["objective_quality"]["evidence"] = [quote("question", "2023/03/20")]
+        raw["process"]["faithfulness"]["score"] = 4
+        raw["issues"] = []
+        raw["claims"] = [dict(text="March 15, 2023", basis="question_derivation", verdict="supported",
+                              evidence=[quote("question", "2023/03/20"), quote("question", "5 days ago")])]
+        result = validate_qa(raw, data)
+        self.assertEqual(result["claims"][0]["basis"], "question_derivation")
+        self.assertFalse(result["memory_related"])
+        # The same question is not evidence of what the user actually did.
+        raw["claims"][0]["basis"] = "history"
+        with self.assertRaisesRegex(ValueError, r"claims\[0\].evidence.*requires delivered factual evidence"):
+            validate_qa(raw, data)
+        raw["claims"][0]["basis"] = "delivered_context"
+        with self.assertRaisesRegex(ValueError, "requires delivered factual evidence"):
+            validate_qa(raw, data)
+        raw["claims"][0]["basis"] = "question_derivation"
+        raw["claims"][0]["evidence"] = [quote("memory:history:q:1", "Friday")]
+        with self.assertRaisesRegex(ValueError, "requires question evidence"):
+            validate_qa(raw, data)
+
+    def test_missing_field_feedback_corrects_output_without_filling_it_in(self):
+        data, trace, snapshot = fixture()
+        invalid = catalog_diagnosis(data)
+        invalid["process"]["answer_relevance"].pop("evidence")
+        class RetryModel(Model):
+            def complete(self, messages, **options):
+                self.output = invalid if not self.calls else catalog_diagnosis(data)
+                return super().complete(messages, **options)
+        model = RetryModel(None)
+        model.output_retry = dict(attempts=2, max_tokens=32768)
+        result = TrajectoryQualityScorer(model, profile="qa-evidence-v2").score(data["question"], trace, snapshot)
+        self.assertEqual(result["status"], "scored")
+        self.assertIn("process.answer_relevance.evidence", model.calls[1]["request"][-1]["content"])
+        self.assertNotIn("evidence", invalid["process"]["answer_relevance"])
+
     def test_catalog_round_trip_keeps_exact_source_offsets_and_does_not_mutate_output(self):
         data, _, _ = fixture()
         raw = catalog_diagnosis(data)

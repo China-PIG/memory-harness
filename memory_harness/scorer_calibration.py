@@ -28,7 +28,7 @@ def export_review(audit, out):
     original = Path(registration["root"]).resolve()
     if any(out == p or p in out.parents or out in p.parents for p in (audit, original)):
         raise ValueError("Blind review output must be separate from original data and scorer audit")
-    records = saved_episodes(original, registration["limit"])
+    records = saved_episodes(original, registration["limit"], registration.get("episode_id"))
     if ref(records) != registration["inputs_ref"]:
         raise ValueError("Source episodes changed after the audit")
     cases, labels = [], []

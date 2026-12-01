@@ -37,6 +37,15 @@
   保存过的 `source/quote` 格式仍须严格匹配才能通过，不会自动“纠正”为另一个来源。
   这只验证引用来源，**不证明语义蕴含判断正确**；人工复核仍有必要。
 
+2026-12-01 补充断言来源类型 `claims[].basis`：`history` 表示个人历史事实，
+`question_derivation` 表示由题目直接推导的日期、算术或逻辑约束，
+`delivered_context` 表示仅对已送达材料内容的描述。前者须引用历史事实证据，
+题目推导须引用题目，后者不能扩大为“整个历史没有这件事”。
+例如，题目日期 2023/03/20 减 5 天可以得到 3 月 15 日；这不证明用户当天做了什么。
+来源类别及推导是否正确仍由模型判断，代码只检查结构、引用来源及评分一致性。
+所有维度即使为 null 也须显式提供 `score/justification/evidence`；数值评分必须有证据。
+缺字段会报告完整路径，如 `process.answer_relevance.evidence`，不会自动补造证据或改成低分。
+
 ## 诊断输入和归因
 
 评分器只接收题目、实际回答、实际模型输入消息，以及由输入区间定位的已送达记忆。
@@ -89,6 +98,19 @@ PYTHONPATH=. .venv-run/bin/python -m memory_harness.maintenance_rescore \
 `judge_error` 或 `stopped_on_error` 时保留输出中的具体错误，不继续扩大样本。
 本地契约测试覆盖引用协议、错误和重试；服务器 GLM 的有效率需用真实调用验证。
 单条成功仍不表示人机校准通过。随后用下面的新目录复核 12 条。
+
+如果需要检查特定失败题，使用 `--episode-id`，避免重新评分前面的记录：
+
+```bash
+PYTHONPATH=. .venv-run/bin/python -m memory_harness.maintenance_rescore \
+  --config server-qwen-glm-output-v2.json \
+  --root runs/local/lme-periodic-qwen-glm \
+  --out runs/local/lme-qa-schema-smoke-v1 \
+  --episode-id gpt4_68e94288 \
+  --scorer-profile qa-evidence-v2 --limit 1 --stop-on-error
+```
+
+每次改变代码或配置均须换新输出目录，原始回答和既有失败记录继续保留。
 
 先将本次代码同步到服务器的新工作目录，保持原始实验目录不变。以下以服务器原项目为例，
 若使用 worktree，`cd` 到新代码目录，并保留下面的原数据绝对路径。

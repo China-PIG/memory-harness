@@ -16,7 +16,7 @@ from .trajectory_quality import PROFILES, TrajectoryQualityScorer, repairable, s
 from .maintenance_audit import maintenance_counts
 
 
-def saved_episodes(root, limit):
+def saved_episodes(root, limit, episode_id=None):
     if type(limit) is not int or limit < 1:
         raise ValueError("limit must be a positive integer")
     records = []
@@ -25,6 +25,8 @@ def saved_episodes(root, limit):
         if not cycle.get("maintenance"):
             continue
         for repair in cycle["repairs"]:
+            if episode_id is not None and repair["episode_id"] != episode_id:
+                continue
             ordinal = cycle["start"] + cycle["ids"].index(repair["episode_id"])
             arm = "common" if cycle["batch"] == 1 else "harness"
             run_path = Path(root) / f"seed-{cycle['seed']}/stream/{ordinal:04d}/{arm}/run.json"
@@ -37,17 +39,18 @@ def saved_episodes(root, limit):
     return records
 
 
-def rescore(root, out, config, limit=12, *, model=None, profile="agent-v1", stop_on_error=False):
+def rescore(root, out, config, limit=12, *, model=None, profile="agent-v1", stop_on_error=False, episode_id=None):
     root, out = Path(root).resolve(), Path(out).resolve()
     if root == out or root in out.parents or out in root.parents:
         raise ValueError("Rescore audit requires an output directory separate from the original run")
-    records = saved_episodes(root, limit)
+    records = saved_episodes(root, limit, episode_id)
     if not records:
         raise ValueError("No completed maintenance episodes found")
     model = model or make_chat(config["trajectory_judge"], "trajectory_judge", 0)
     scorer = TrajectoryQualityScorer(model, profile=profile)
     with locked(out):
         bind(out / "registration.json", dict(protocol="maintenance-rescore-audit-v1", root=str(root), limit=limit,
+            episode_id=episode_id,
             inputs_ref=ref(records), model=plain(model.config), options=model.request_options,
             output_retry=getattr(model, "output_retry", None), rubric=scorer.version, scorer_profile=profile,
             source_ref=ref(Path(__file__).read_text()),
@@ -101,11 +104,12 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=12)
+    parser.add_argument("--episode-id", help="Select a recorded question without scoring the preceding episodes again")
     parser.add_argument("--scorer-profile", choices=PROFILES, default="qa-evidence-v2")
     parser.add_argument("--stop-on-error", action="store_true", help="Stop after the first failed diagnosis, preserving its receipt")
     args = parser.parse_args(argv)
     summary = rescore(args.root, args.out, json.loads(args.config.read_text()), args.limit,
-                      profile=args.scorer_profile, stop_on_error=args.stop_on_error)
+                      profile=args.scorer_profile, stop_on_error=args.stop_on_error, episode_id=args.episode_id)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     if summary["status"] != "completed":
         raise SystemExit(1)

@@ -143,6 +143,15 @@ class MaintenanceAuditTests(TestCase):
             self.assertEqual(finished["status"], "completed_with_errors")
             self.assertEqual(len(model.calls), 2)
             self.assertEqual(len(list((out / "diagnoses").glob("*.json"))), 2)
+            # Select the failed question directly, without paying for the prefix.
+            focused = Path(tmp) / "focused"
+            focused_model = Model([(json.dumps(diagnosis()), "stop")])
+            summary = rescore(root, focused, {}, 1, model=focused_model, episode_id="q2")
+            self.assertEqual(summary["episodes"], 1)
+            self.assertEqual(summary["after"]["diagnoses"], {"scored": 1})
+            self.assertEqual(len(focused_model.calls), 1)
+            stopped = json.loads((focused / "registration.json").read_text())
+            self.assertEqual(stopped["episode_id"], "q2")
 
     def test_saved_trajectory_rescore_is_isolated_read_only_and_resumable(self):
         with TemporaryDirectory() as tmp:

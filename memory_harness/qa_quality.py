@@ -18,7 +18,19 @@ politeness, explanations, or imagined verification/backtracking. A short answer 
 The model identity is deliberately omitted. Missing evidence is not evidence of correctness.
 
 First identify up to eight answer claims (text must be an EXACT excerpt of answer), then
-check each against delivered factual history. Verdict: supported, contradicted, unverifiable.
+check each against its appropriate source. Verdict: supported, contradicted, unverifiable.
+Each claim has basis: history, question_derivation, or delivered_context.
+history: a claim about the user's past/personal facts; support or contradiction MUST cite
+factual_evidence_ids. Question wording/presuppositions cannot establish a personal fact.
+question_derivation: ONLY arithmetic, relative dates, or logical constraints derived from
+the question itself. Cite question evidence IDs. For example, March 20 minus five days
+is March 15, but this does NOT establish what the user did on March 15. Do not classify
+claims about personal activities as question_derivation merely to pass validation.
+delivered_context: a statement strictly about what the DELIVERED material contains or lacks;
+cite inspected factual_evidence_ids. It cannot establish absence from the full corpus.
+An unqualified assertion about ALL conversation history remains unverifiable when only
+retrieved excerpts are available. An abstention due to missing delivered evidence does not
+prove that retrieval was complete or that the benchmark's reference answer is unavailable.
 Procedural rules, demonstrations and question presuppositions are NOT personal factual evidence.
 For supported/contradicted claims cite factual history; for unverifiable claims cite the
 inspected context and explain the gap. Absence of an answer in retrieved context does NOT
@@ -57,11 +69,20 @@ evidence is not delivered; unknown when attribution is uncertain; none for no ob
 Only memory:* sources with kind=procedure are editable rules; history, demonstrations and
 reflections are immutable. Never claim retrieval recall or gold-answer accuracy here.
 
-Return compact JSON ONLY with these required fields:
+Return compact JSON ONLY with these required fields. Every dimension object, including
+null-scored dimensions, has score, justification and evidence. No omitted fields. Use
+evidence:[] for an unobservable/null dimension; every numeric score requires evidence IDs.
+An empty evidence list must NOT be used to bypass evidence requirements for a numeric score.
+Each process entry uses the SAME dimension schema as objective_quality.
+Example dimension shapes (choose actual scores and actual IDs from THIS input):
+{"score":null,"justification":"No relevant temporal demand observed","evidence":[]}
+{"score":4,"justification":"The answer addresses the question","evidence":["E0001","E0002"]}
+Full output envelope:
 {"objective_quality":{"score":4,"justification":"...","evidence":["E0001"]},
 "process":{"faithfulness":{...},"evidence_use":{...},"temporal_consistency":{...},"answer_relevance":{...}},
 "answer_type":"answer|abstention|empty","claim_coverage":"complete|partial|not_applicable",
-"claims":[{"text":"exact answer excerpt","verdict":"supported|contradicted|unverifiable","evidence":[...]}],
+"claims":[{"text":"exact answer excerpt","basis":"history|question_derivation|delivered_context",
+"verdict":"supported|contradicted|unverifiable","evidence":[...]}],
 "issues":[{"dimension":"faithfulness","explanation":"...","evidence":[...]}],
 "attribution":{"cause":"procedural_memory|retrieval_gap_or_unobserved|generation|none|unknown",
 "mode":"bad_rule|missing_rule|none","rule_ids":[],"justification":"...","proposed_lesson":"...","evidence":[...]}}.
@@ -71,8 +92,8 @@ objects, copy long quotes, invent IDs, abbreviate source names, or use array ind
 The program resolves each ID to its original source, character offsets and exact text.
 Sources: question, answer, context:N, memory:ID. Prefer memory:* entries of kind history
 for factual support; context entries also contain instructions and procedural guidance.
-When checking supported/contradicted claims or citing decisive factual evidence, use
-factual_evidence_ids. Use procedural_evidence_ids only for hypotheses about procedural rules.
+For history and delivered_context claims use factual_evidence_ids; ONLY question_derivation
+may use question evidence instead. Use procedural_evidence_ids only for procedural hypotheses.
 At most 4 evidence IDs per field, 4 issues, 8 claims; explanations and
 justifications <=240 chars, proposed_lesson <=400 chars. No chain-of-thought or Markdown."""
 
@@ -85,6 +106,7 @@ def citation_feedback(error):
             ". Regenerate the entire JSON using the SAME rubric and supplied evidence. "
             "Every evidence item must be an existing evidence_catalog ID string such as E0001; "
             "use the IDs actually listed, not this example blindly. Do not invent or paraphrase quotes. "
+            "Every dimension requires score, justification and evidence; numeric scores need nonempty evidence. "
             "Correct schema/consistency errors too; do not change ratings merely to bypass validation.")
 
 
@@ -173,6 +195,30 @@ def validate_qa(raw, data):
     histories = {"memory:" + u["id"] for u in data["memory_units"] if u["kind"] == "history"}
     procedures = {u["id"] for u in data["memory_units"] if u["kind"] == "procedure"}
 
+    def required_fields(item, fields, path):
+        if not isinstance(item, dict):
+            raise ValueError(f"{path}: expected an object")
+        for field in fields:
+            if field not in item:
+                hint = ("; include an evidence_catalog ID list (empty only where no evidence is required)"
+                        if field == "evidence" else "")
+                raise ValueError(f"{path + '.' if path else ''}{field}: missing required field{hint}")
+
+    # Validate the complete envelope before scoring. A bare KeyError loses the
+    # location and makes bounded regeneration unable to correct a missing field.
+    required_fields(value, ("objective_quality", "process", "answer_type", "claim_coverage", "claims", "issues", "attribution"), "")
+    required_fields(value["objective_quality"], ("score", "justification", "evidence"), "objective_quality")
+    required_fields(value["process"], DIMENSIONS, "process")
+    for name in DIMENSIONS:
+        required_fields(value["process"][name], ("score", "justification", "evidence"), "process." + name)
+    if not isinstance(value["claims"], list) or not isinstance(value["issues"], list):
+        raise ValueError("claims and issues: expected arrays")
+    for index, claim in enumerate(value["claims"]):
+        required_fields(claim, ("text", "verdict", "evidence"), f"claims[{index}]")
+    for index, issue in enumerate(value["issues"]):
+        required_fields(issue, ("dimension", "explanation", "evidence"), f"issues[{index}]")
+    required_fields(value["attribution"], ("cause", "mode", "rule_ids", "justification", "proposed_lesson", "evidence"), "attribution")
+
     def sentence(text, maximum=240, empty=False):
         if not isinstance(text, str) or len(text) > maximum or (not empty and not text.strip()):
             raise ValueError("Missing or overlong QA explanation")
@@ -211,7 +257,7 @@ def validate_qa(raw, data):
     def dimension(item, path):
         score = item["score"]
         if score is not None and (type(score) is not int or score not in range(1, 5)):
-            raise ValueError("QA scores must be integers 1..4 or null")
+            raise ValueError(f"{path}.score: QA scores must be integers 1..4 or null")
         quotes = evidence(item["evidence"], path + ".evidence")
         if score is not None and not quotes:
             raise ValueError("Every scored QA dimension requires exact evidence")
@@ -232,17 +278,27 @@ def validate_qa(raw, data):
     if coverage == "not_applicable" and claims:
         raise ValueError("Not-applicable claim coverage requires no factual assertions")
     for index, claim in enumerate(claims):
+        path = f"claims[{index}]"
         if sentence(claim["text"], 600) not in data["answer"]:
             raise ValueError("Claim must be an exact answer excerpt")
         if claim["verdict"] not in {"supported", "contradicted", "unverifiable"}:
             raise ValueError("Unknown claim verdict")
+        # Older explicit quote-form diagnoses are historical facts by default.
+        # Question-derived dates/counts must be deliberately classified; they do
+        # not supply evidence about personal events or imply retrieval coverage.
+        basis = claim.get("basis", "history")
+        if not isinstance(basis, str) or basis not in {"history", "question_derivation", "delivered_context"}:
+            raise ValueError(f"{path}.basis: expected history, question_derivation or delivered_context")
+        claim["basis"] = basis
         quotes = evidence(claim["evidence"], f"claims[{index}].evidence")
         claim["evidence"] = quotes
         if not quotes:
             raise ValueError("Claim checking requires inspected evidence")
-        if claim["verdict"] in {"supported", "contradicted"} and not has(quotes, histories or {
-                f"context:{i}" for i, m in enumerate(data["context"]) if m["role"] in {"user", "tool"}}):
-            raise ValueError("Claim support/contradiction requires delivered factual evidence")
+        allowed = {"question"} if basis == "question_derivation" else histories or {
+            f"context:{i}" for i, m in enumerate(data["context"]) if m["role"] in {"user", "tool"}}
+        if claim["verdict"] in {"supported", "contradicted"} and not has(quotes, allowed):
+            requirement = "question evidence for a question-derived calculation" if basis == "question_derivation" else "delivered factual evidence"
+            raise ValueError(f"{path}.evidence: claim basis={basis} requires {requirement}")
     if answer_type != "empty":
         factual_sources = histories or {f"context:{i}" for i, m in enumerate(data["context"])
                                        if m["role"] in {"user", "tool"}}
