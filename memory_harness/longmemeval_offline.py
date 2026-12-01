@@ -370,6 +370,34 @@ def export_periodic_results(root, report, judge_config=None):
     return summary
 
 
+def export_hgel_stream_results(root, report, judge_config=None):
+    """Export first stream answers for all controls, including the shared bootstrap."""
+    root = Path(root)
+    outputs = {}
+    for arm in report["arms"]:
+        for seed in report["seeds"]:
+            predictions = []
+            for row in report["rows"]:
+                if row["arm"] != arm or row["seed"] != seed:
+                    continue
+                result = json.loads((root / row["artifact"]).read_text())
+                answer = result.get("trace", {}).get("answer")
+                if answer is not None:
+                    predictions.append(dict(question_id=row["id"], hypothesis=answer))
+            path = root / "predictions" / f"{arm}-{seed}.jsonl"
+            write_predictions(path, predictions)
+            outputs[f"{arm}:{seed}"] = str(path)
+    summary = dict(status=report["status"], protocol=report["protocol"], memory_system="expel",
+        track=ANSWER_TRACK, judge_config=judge_config, task_count=report["task_count"],
+        bootstrap_size=report["bootstrap_size"], learning_task_count=report["learning_task_count"],
+        batch_size=report["batch_size"], primary_after_bootstrap=report["summary"], all_tasks=report["all_tasks"],
+        after_first_maintenance=report["after_first_maintenance"], by_batch=report["by_batch"],
+        by_history_scope=report["by_history_scope"], prediction_files=outputs,
+        limitations=report["limitations"])
+    bind(root / "longmemeval-summary.json", summary)
+    return summary
+
+
 def write_predictions(path, predictions):
     from tempfile import NamedTemporaryFile
     import os
@@ -394,7 +422,7 @@ def main(argv=None):
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--root", type=Path, default=Path("runs/local/longmemeval-periodic-full"))
     parser.add_argument("--data-dir", type=Path, default=data.DATA)
-    parser.add_argument("--mode", choices=("periodic", "single", "harness-guided-batch"), default="periodic")
+    parser.add_argument("--mode", choices=("periodic", "single", "harness-guided-batch", "harness-guided-stream"), default="periodic")
     parser.add_argument("--memory-system", choices=("reasoningbank", "expel"), default="reasoningbank")
     parser.add_argument("--scorer-profile", choices=PROFILES, default="trajectory-quality-v3",
                         help="Trajectory quality screening; operation decisions and answer grading remain separate")
@@ -412,13 +440,19 @@ def main(argv=None):
     parser.add_argument("--initial-memory", type=Path, help="Serialized MemoryVersion JSON; skips bootstrap")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args(argv)
-    hgel = args.mode == "harness-guided-batch"
-    if hgel and (args.memory_system != "expel" or args.learning_size is None):
-        parser.error("harness-guided-batch requires --memory-system expel and explicit --learning-size")
-    if hgel and (args.batch_size < 2 or args.bootstrap_size < 0 or args.learning_size <= (0 if args.initial_memory else args.bootstrap_size)):
+    stream = args.mode == "harness-guided-stream"
+    hgel = args.mode in ("harness-guided-batch", "harness-guided-stream")
+    if hgel and args.memory_system != "expel":
+        parser.error("HGEL requires --memory-system expel")
+    if hgel and not stream and args.learning_size is None:
+        parser.error("harness-guided-batch requires explicit --learning-size")
+    if stream and args.learning_size is not None:
+        parser.error("harness-guided-stream runs all tasks; omit --learning-size")
+    if hgel and (args.batch_size < 2 or args.bootstrap_size < 0 or
+                 (not stream and args.learning_size <= (0 if args.initial_memory else args.bootstrap_size))):
         parser.error("HGEL requires batch-size >= 2 and learning-size greater than bootstrap-size")
     if not hgel and args.initial_memory:
-        parser.error("--initial-memory is supported by harness-guided-batch")
+        parser.error("--initial-memory is supported by HGEL modes")
     config = json.loads(args.config.read_text(encoding="utf-8"))
     if args.memory_system == "expel":
         from .expel import configuration
@@ -430,9 +464,23 @@ def main(argv=None):
     data._fetch(args.data_dir, "longmemeval")
     source = args.data_dir / data.SOURCES["longmemeval"]["filename"]
     members, _ = data._longmem_split(data._rows(source))
-    learning, future, references, plan = build_study(data._rows(source), members, args.learning_size if hgel else args.interval,
-                                                    periodic=args.mode == "periodic")
-    if hgel:
+    learning, future, references, plan = build_study(data._rows(source), members, args.batch_size if stream else args.learning_size if hgel else args.interval,
+                                                    periodic=args.mode == "periodic" or stream)
+    if stream:
+        effective_bootstrap = 0 if args.initial_memory else args.bootstrap_size
+        if effective_bootstrap >= len(learning):
+            parser.error("Bootstrap must leave at least one task in the stream")
+        plan.update(protocol="hgel-stream-v1", bootstrap_size=args.bootstrap_size,
+            effective_bootstrap_size=effective_bootstrap, batch_size=args.batch_size, quality_weight=args.quality_weight,
+            initial_memory_ref=ref(json.loads(args.initial_memory.read_text())) if args.initial_memory else None,
+            arms=["native", "replay", "without_feedback", "harness"],
+            maintenance_every=args.batch_size,
+            maintenance_after=list(range(effective_bootstrap+args.batch_size, len(learning)+1, args.batch_size)),
+            coverage="All 500 tasks scored on first execution; shared bootstrap, then frozen batches with ongoing learning; no frozen Future split")
+        plan["counts"].update(bootstrap=effective_bootstrap, learning=len(learning)-effective_bootstrap,
+            full_batches=(len(learning)-effective_bootstrap)//args.batch_size,
+            tail_tasks=(len(learning)-effective_bootstrap)%args.batch_size)
+    elif hgel:
         future = [task for task in future if task["evaluation_scope"] == "independent"]
         plan.update(protocol="hgel-batch-v1", learning_size=args.learning_size,
             bootstrap_size=args.bootstrap_size, batch_size=args.batch_size, quality_weight=args.quality_weight,
@@ -513,7 +561,12 @@ def main(argv=None):
                             scorer_profile=args.scorer_profile, scorer_version=getattr(scorer, "version", None),
                             backend_settings=backend_settings, history_top_n=runtime.top_n,
                             procedure_top_n=runtime.experience_top_n, procedure_chars=runtime.experience_chars)
-        if hgel:
+        if stream:
+            from .expel_stream import run_hgel_stream
+            report = run_hgel_stream(harness, learning, initial, bootstrap_size=args.bootstrap_size,
+                batch_size=args.batch_size, seeds=args.seeds, quality_weight=args.quality_weight,
+                registration=registration, initialized=bool(args.initial_memory))
+        elif hgel:
             from .expel_batch import run_hgel
             report = run_hgel(harness, learning, future, initial, learning_size=args.learning_size,
                 bootstrap_size=args.bootstrap_size, batch_size=args.batch_size, seeds=args.seeds,
@@ -524,7 +577,8 @@ def main(argv=None):
         else:
             report = harness.run(learning, future, initial, seeds=args.seeds, registration=registration)
     if hgel:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        summary = export_hgel_stream_results(args.root, report, answer_config) if stream else report
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
         if report["status"] != "completed":
             raise SystemExit(1)
         return report

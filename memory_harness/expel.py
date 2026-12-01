@@ -141,8 +141,8 @@ class ExpeLWriter:
             attempt_refs=ledgers, success_batch_size=self.success_batch_size, memory_system=VERSION)
 
 
-    def learn_batch(self, version, experiences, *, interventions=(), complete=None):
-        """Learn originals and accepted SAME-task replay pairs after collection ends."""
+    def learn_batch(self, version, experiences, *, interventions=(), control_experiences=(), complete=None):
+        """Learn originals, accepted same-task interventions and native replay controls."""
         from .expel_intervention import general_rule
         current, reports, pairs = version, [], []
         accepted = [i for i in interventions if i.get("status") == "accepted"]
@@ -150,6 +150,9 @@ class ExpeLWriter:
         for i in accepted:
             if i["task_id"] not in by_task:
                 raise ValueError("Intervention has no original task")
+        for replay in control_experiences:
+            if replay["task"]["id"] not in by_task or task_key(replay["task"]) != task_key(by_task[replay["task"]["id"]]["task"]):
+                raise ValueError("Replay control must belong to an original task in this batch")
         for index, experience in enumerate(experiences):
             task, original = experience["task"], experience["result"]
             attempts = [original]
@@ -164,6 +167,12 @@ class ExpeLWriter:
                 current, replay_details = self.update(current, task, replay_attempts,
                     complete=replay_complete, enqueue_successes=False)
                 reports.append(replay_details)
+            controls = [e["result"] for e in control_experiences if e["task"]["id"] == task["id"]]
+            if controls:
+                control_complete = (lambda label, messages, index=index: complete(f"task-{index}/control-" + label, messages)) if complete else None
+                current, control_details = self.update(current, task, controls,
+                    complete=control_complete, enqueue_successes=False)
+                reports.append(control_details)
         for index, intervention in enumerate(accepted):
             pair = dict(task_id=intervention["task_id"], original=intervention["original_trajectory"],
                 modified=intervention["modified_trajectories"], operation=intervention["decision"],
@@ -193,6 +202,7 @@ class ExpeLWriter:
             if previous.get(unit.id) != unit.fields["Content"]:
                 general_rule(unit.fields["Content"])
         return current, dict(original_tasks=len(experiences), accepted_interventions=len(accepted),
+                             control_attempts=len(control_experiences),
                              native_learning=reports, intervention_learning=pairs)
 
 

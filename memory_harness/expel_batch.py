@@ -63,15 +63,21 @@ class HGELHarness(ExpeLHarness):
                 completed=left['trace']['status'] == right['trace']['status'] == 'completed',
                 evidence_preserved=right_actual is not None and all(f in new_facts for f in old_facts) and all(t in text for t in must_preserve),
                 original_ref=ref(left), modified_ref=ref(right)))
+            bind(self.root / (base + '/pair.json'), dict(task_id=task['id'], seed=seed,
+                original_artifact=base + '/original.json', modified_artifact=base + '/modified.json',
+                original_ref=ref(left), modified_ref=ref(right)))
             modified.append(right)
         return dict(accepted=validate_pairs(pairs, weight, strict=strict), pairs=pairs,
                     modified_results=plain(modified), modified_trajectories=[record(after, task, r) for r in modified])
 
-    def intervene(self, prefix, frozen, experiences, *, weight):
+    def intervene(self, prefix, frozen, experiences, *, weight, diagnoses=None):
         proposals, validated = [], []
         for index, e in enumerate(experiences):
             base = f'{prefix}/candidates/{index:04d}'
-            diagnosis = self.diagnose(base + '/diagnosis.json', e['task'], e['result'])
+            diagnosis = (self.diagnose(base + '/diagnosis.json', e['task'], e['result'])
+                         if diagnoses is None else diagnoses[index])
+            if diagnoses is not None:
+                bind(self.root / (base + '/diagnosis.json'), diagnosis)
             if diagnosis.get('status') != 'scored' or diagnosis.get('quality') is None or diagnosis['quality'] > self.threshold:
                 proposals.append(dict(task_id=e['task']['id'], status='skipped', diagnosis=diagnosis))
                 continue
@@ -177,18 +183,19 @@ class HGELHarness(ExpeLHarness):
                             calls=deepcopy(self.policy.model.calls[offset:]))
         return self.artifact(prefix + '/proposal.json', audit)
 
-    def batch_learn(self, prefix, version, experiences, interventions):
+    def batch_learn(self, prefix, version, experiences, interventions, *, control_experiences=()):
         def complete(label, messages):
             def call():
                 offset = len(self.writer.model.calls)
                 return dict(raw=self.writer.model.complete(messages), calls=deepcopy(self.writer.model.calls[offset:]))
             return self.artifact(prefix + '/experience.json.expel/' + label + '.json', call)
         def learn():
-            after, details = self.writer.learn_batch(version, experiences, interventions=interventions, complete=complete)
+            after, details = self.writer.learn_batch(version, experiences, interventions=interventions,
+                control_experiences=control_experiences, complete=complete)
             return dict(memory_ref=self.archive.save(after), details=details,
                 originals=[dict(task_id=e['task']['id'], trajectory_ref=ref(e['result']),
                     memory_ref=e['result']['binding']['memory_ref']) for e in experiences],
-                interventions=interventions)
+                interventions=interventions, control_experiences=plain(control_experiences))
         receipt = self.artifact(prefix + '/experience-feedback/experience.json', learn)
         return self.archive.read(receipt['memory_ref'])
 
@@ -363,6 +370,7 @@ def stage_cost(root):
             'future' if 'future-evaluation' in relative.parts else
             'memory_audit' if 'final-memory-audit' in relative.parts else
             'learning' if any(p.endswith('.expel') for p in relative.parts) else
+            'replay_control' if 'replay-control' in relative.parts else
             'replay' if 'replay' in relative.parts else
             'operation' if path.name == 'proposal.json' else
             'diagnosis' if path.name == 'diagnosis.json' else 'collection')

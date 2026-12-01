@@ -82,6 +82,7 @@ class MockQuality:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mode', choices=('batch', 'stream'), default='batch')
     parser.add_argument('--root', type=Path, default=Path('runs/local/hgel-batch-mock'))
     args = parser.parse_args(argv)
     pool = TrajectoryPool(args.root / 'expel-trajectories')
@@ -93,12 +94,20 @@ def main(argv=None):
         return dict(id=f'synthetic-{index}', question_id=f'synthetic-{index}',
                     question='Which statement applies?', history=[f'Isolated synthetic context {index}'],
                     evaluation_scope='independent')
-    report = run_hgel(harness, [task(i) for i in range(30)], [task(i) for i in range(100, 102)],
-        MemoryVersion(empty_state()), learning_size=30, seeds=(42, 43),
-        registration=dict(synthetic=True, purpose='pipeline validation; not evidence of generalization'))
+    registration = dict(synthetic=True, purpose='pipeline validation; not evidence of generalization')
+    if args.mode == 'stream':
+        from .expel_stream import run_hgel_stream
+        report = run_hgel_stream(harness, [task(i) for i in range(30)], MemoryVersion(empty_state()),
+            seeds=(42, 43), registration=registration)
+        summary = dict(stream_tasks=report['task_count'],
+            replay_control_attempts=sum(c['replay_control_attempts'] for c in report['cycles']))
+    else:
+        report = run_hgel(harness, [task(i) for i in range(30)], [task(i) for i in range(100, 102)],
+            MemoryVersion(empty_state()), learning_size=30, seeds=(42, 43), registration=registration)
+        summary = dict(future_rows=len(report['future']))
     print(json.dumps(dict(status=report['status'], synthetic=True, cycles=len(report['cycles']),
-        future_rows=len(report['future']), feedback_tasks=sum(len(c['feedback_tasks']) for c in report['cycles']),
-        report=str(args.root/'report.json')), indent=2))
+        feedback_tasks=sum(len(c['feedback_tasks']) for c in report['cycles']),
+        report=str(args.root/'report.json'), **summary), indent=2))
     return report
 
 

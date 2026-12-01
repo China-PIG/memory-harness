@@ -102,11 +102,11 @@ HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
   --config assets/offline-maintenance-expel.json \
   --mode harness-guided-batch --memory-system expel \
   --root runs/local/hgel-batch \
-  --learning-size 100 --bootstrap-size 10 --batch-size 10 \
+  --learning-size 30 --bootstrap-size 10 --batch-size 10 \
   --seeds 42 43 --quality-weight 1.0
 ```
 
-`learning-size` 包含 Bootstrap，必须显式设置。示例为 10 个 Bootstrap 加 90 个学习任务。
+`learning-size` 包含 Bootstrap，必须显式设置。示例为 10 个 Bootstrap 加 20 个学习任务。当前固定题序下 learning-size=100 没有独立 Future 题目，不能用于此冻结模式。
 Future 仅使用与整个 learning split 历史不重叠的任务；原有 single 中的探索性重叠任务
 不会进入 HGEL 的 Future 评估。三个实验组分别为 `native`、`without_feedback`、`full`。
 每个任务种子先运行一次共享的 Bootstrap，然后分叉独立 MemoryVersion。
@@ -198,3 +198,74 @@ Harness 操作数量、精确重复率、模型估计的语义冗余/冲突率�
 真实 Qwen3.5-9B / GLM-5.3 / BGE-M3 实验需要配置可用服务并独立运行。
 规则对个人事实、姓名和任务答案的语义排除仍依赖固定提示与后续审计；代码额外拒绝
 含具体数字/日期的 HGEL 新规则，但不能声称已实现完美的语义脱敏。
+
+
+## 当前推荐：HGEL 全任务流与 ReasoningBank 对照
+
+`--mode harness-guided-stream --memory-system expel` 使用固定题序的全部 500 题，
+不划分冻结 Future，不排除 shared-history 题目。每题先完成首次答案评分，之后才允许学习。
+原 `harness-guided-batch` 冻结 Future 协议和原 periodic/single 均保留。
+
+默认 10 题 Bootstrap 只做原生学习，其首次答案和得分由四组共享。
+余下 490 题分成 49 批，每批 10 题：四组全部完成冻结采集，然后评分、干预、重放、批次学习。
+在第 20、30…500 题后维护；到最后一批仍继续学习，没有切换到冻结测试阶段。
+最后一批的更新会保存，但没有后续题目时不应宣称测到了它的下游收益。
+
+| 组 | Harness 规则补丁 | Writer 学习来源 |
+|---|---|---|
+| native | 无 | 本批原始轨迹 |
+| replay | 无 | 本批原始轨迹＋本组记忆重新执行的额外轨迹 |
+| without_feedback | 验证并提交 | 本批原始轨迹 |
+| harness | 验证并提交 | 本批原始轨迹＋有效干预配对经验 |
+
+前三项中的 native/replay 与第四项 harness 沿用 ReasoningBank 的对照含义；
+without_feedback 是保留的额外消融组，用于分析干预经验反馈的增量。
+所有组均使用 ExpeL，批次内记忆冻结。这里没有把原 ReasoningBank 的逐题更新方式带入。
+
+replay 组匹配 harness 组所有**已完成配对**的任务重放，包括拒绝候选和合并后的整批回归。
+每个原/改配对匹配两次额外任务调用；只匹配 harness，不叠加 without_feedback 的重放。
+额外任务使用 replay 组自身的冻结记忆，不导入 Harness 补丁、修改后的轨迹或验证标签。
+这些额外轨迹在批次末尾通过原生 Writer 学习，保留原任务身份，不能充当新的独立任务
+放大成功批次计数。未形成完整配对的中断/失败调用不保证被匹配。
+匹配的是任务调用次数，GLM 判断/提炼和总 Token 成本并不相等，不能声称全部计算量已匹配。
+
+运行命令（使用已配置好的服务和已安装的离线数据）：
+
+```bash
+cd /home/labuser/memory-harness
+/home/labuser/.conda/envs/memory-harness-expel/bin/python \
+  -u -m memory_harness.longmemeval_offline \
+  --config server-hgel.json \
+  --mode harness-guided-stream --memory-system expel \
+  --root runs/local/hgel-stream-001 \
+  --bootstrap-size 10 --batch-size 10 --seeds 42 43 \
+  --scorer-profile trajectory-quality-v3 --threshold 0.75 --quality-weight 1.0
+```
+
+不要传 `--learning-size`；新模式明确运行整个任务流。原失败目录 hgel-expel-001 留作审计，
+新协议必须使用新结果目录。已有离线数据和 BGE 分词器可以共用，但评分规则位于输出根目录下，
+先对新根执行离线资源包安装器 `install.py --root runs/local/hgel-stream-001`。
+本次没有新增 Python 依赖，仍只需 `pip install -e '.[longmemeval]'`。
+
+`registration.json` 冻结协议、完整题单、模型、参数、种子、源码及验收条件。
+`seed-*/stream/{ordinal}/{arm}/run.json` 永久保存每题首次执行；同目录 diagnosis/trajectory
+保存诊断和交付证据。`seed-*/batches/*/checkpoint.json` 保存四组版本与反馈结果，
+`harness/**/replay/*/pair.json` 保存用于匹配重做对照的完整配对回执，
+`replay-control/schedule.json` 保存每次额外执行的来源。
+单次 Writer 调用仍单独缓存，中断后用同一配置和根目录恢复。
+
+`report.json` 的 summary 是排除共享 Bootstrap 的主要统计；all_tasks 包含全部 500 题。
+after_first_maintenance 排除 Bootstrap 和第一个尚未受维护影响的主批次。
+by_batch、by_history_scope 分别展示批次和历史重叠分组效果。
+答案准确率全部来自原始首次执行；修复后的 Replay 不会替换原始错题得分。
+`longmemeval-summary.json` 与 `predictions/{native,replay,without_feedback,harness}-{seed}.jsonl`
+便于沿用原 ReasoningBank 结果分析。预测导出包含共享 Bootstrap，正常全量运行每份 500 行。
+
+无模型服务的流程验证：
+
+```bash
+python -m memory_harness.expel_batch_demo --mode stream --root runs/local/hgel-stream-mock
+python -m unittest tests.test_expel_stream tests.test_expel_batch tests.test_expel tests.test_periodic tests.test_trajectory_v3
+```
+
+模拟结果只证明调度、反馈和恢复逻辑可运行；真实 500 题运行结果才用于持续学习效果分析。
