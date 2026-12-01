@@ -28,7 +28,7 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
     if len({t["id"] for t in tasks}) != len(tasks):
         raise ValueError("Task IDs must be unique in the task stream")
     root = harness.root
-    source_names = ("periodic.py", "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py", "qa_quality.py",
+    source_names = ("periodic.py", "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py", "qa_quality.py", "trajectory_v3.py",
                     "policies.py", "view.py", "context.py", "agents.py", "server_models.py", "model_output.py", "maintenance_audit.py",
                     "memory_operation_agent_p1.md")
     sources = {name: ref(Path(__file__).with_name(name).read_text(encoding="utf-8")) for name in source_names}
@@ -121,7 +121,7 @@ def run_periodic(harness, tasks, initial, *, every, seeds=(42, 43), registration
         errors = any(r["score"] is None or r["learning_status"] == "writer_error" for r in rows)
         errors |= any(r["score"] is None or r["learning_status"] == "writer_error"
                       for cycle in cycles for r in cycle.get("replay_control", []))
-        errors |= any(r.get("diagnosis", {}).get("status") == "judge_error" or r["status"] == "repair_error"
+        errors |= any(r.get("diagnosis", {}).get("status") in {"judge_error", "unscored", "request_error"} or r["status"] == "repair_error"
                       for cycle in cycles for r in cycle["repairs"])
         report = dict(protocol="periodic-maintenance-v1", status="completed_with_errors" if errors else "completed",
             memory_system=getattr(harness, "memory_system", "reasoningbank"),

@@ -67,7 +67,12 @@ class DemoModel:
             input_tokens=None, output_tokens=None, total_tokens=None))
 
     def complete(self, messages):
-        if self.role == "diagnosis":
+        if self.role == "quality-v3":
+            response = dict(overall_score=2, dimensions=dict(task_understanding=4,
+                memory_utilization=2, evidence_grounding=2, action_appropriateness=2, answer_quality=2),
+                reason="The agent saved an assignment without reading the current delivery record.",
+                observed_issue="Current destination was not checked")
+        elif self.role == "diagnosis":
             data = json.loads(messages[-1]["content"])
             evidence = [i for i, e in enumerate(data["events"]) if e["type"] == "tool_result"]
             response = dict(objective_quality=dict(score=4, justification="Concrete delivery assignment", evidence=[]),

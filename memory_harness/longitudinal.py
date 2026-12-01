@@ -123,6 +123,9 @@ class OfflineOperationPolicy:
             "Use its observed trajectory and diagnosis to propose a sourced memory correction for future tasks. " \
             "This supersedes the online timing instruction above. A retrospective insight is a hypothesis " \
             "until replay verifies it; do not invent outcomes or use reference answers. " \
+            "The trajectory scorer only assesses behavior quality, not memory causality or edit feasibility. " \
+            "Independently decide whether the observed problem has a memory-related explanation and whether " \
+            "an allowed operation is appropriate. A low score alone does not justify changing memory. " \
             "Use the same JSON operation protocol. Choose NOOP when no memory cause is supported."
         return self.model.complete([dict(role="system", content=instructions), dict(role="user", content=canonical(dict(
             query=snapshot.retrieval.query, delivered=snapshot.memory,
@@ -246,8 +249,14 @@ class LongitudinalHarness:
             model = getattr(self.policy, "model", None)
             offset = len(model.calls) if model else 0
             try:
-                raw = self.policy.decide(captured["snapshot"],
-                    public_trajectory(episode["task"]["question"], captured["trace"]), diagnosis)
+                trajectory = public_trajectory(episode["task"]["question"], captured["trace"])
+                assessment = diagnosis
+                if diagnosis.get("selection_version") == "trajectory-quality-v3":
+                    from .trajectory_v3 import trajectory_input
+                    trajectory = trajectory_input(episode["task"]["question"], captured["trace"], captured["snapshot"])
+                    assessment = {k: diagnosis.get(k) for k in
+                        ("profile", "overall_score", "dimensions", "reason", "observed_issue")}
+                raw = self.policy.decide(captured["snapshot"], trajectory, assessment)
                 return dict(raw=raw, calls=deepcopy(model.calls[offset:]) if model else [])
             except Exception as exc:
                 return dict(error=f"{type(exc).__name__}: {exc}",
@@ -275,7 +284,8 @@ class LongitudinalHarness:
             preserved = all(row["status"] == "pass" for row in verify(visible, [
                 dict(kind="evidence_present", text=text) for text in decision["must_preserve"]]))
             quality = {}
-            for arm, result in (("original", left), ("modified", right)):
+            replay_diagnoses = () if getattr(self.scorer, "profile", None) == "trajectory-quality-v3" else (("original", left), ("modified", right))
+            for arm, result in replay_diagnoses:
                 evaluated = self.artifact(prefix + f"/replay/{seed}/{arm}-diagnosis.json",
                     lambda result=result: score_result(self.scorer, episode["task"]["question"], result))
                 quality[arm] = dict(status=evaluated["status"], quality=evaluated.get("quality"))
@@ -316,7 +326,7 @@ class LongitudinalHarness:
             raise ValueError("Learning and future task groups overlap")
         with locked(self.root):
             sources = {name: ref(Path(__file__).with_name(name).read_text(encoding="utf-8")) for name in (
-                "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py", "qa_quality.py", "maintenance_demo.py",
+                "longitudinal.py", "maintenance_memory.py", "trajectory_quality.py", "qa_quality.py", "trajectory_v3.py", "maintenance_demo.py",
                 "offline.py", "server_models.py", "model_output.py", "policies.py", "view.py", "context.py", "agents.py", "memory_operation_agent_p1.md")}
             base = Path(__file__).resolve().parents[1]
             for name in ("system.py", "retrieval.py"):
@@ -369,7 +379,10 @@ class LongitudinalHarness:
                         rows.append(dict(id=task["id"], seed=seed, arm=arm,
                                          memory_ref=frozen[arm], artifact=path,
                                          evaluation_scope=task.get("evaluation_scope", "independent"), **row))
-            report = dict(status="completed_with_errors" if any(r["score"] is None for r in rows) else "completed",
+            errors = any(r["score"] is None for r in rows) or any(
+                r.get("diagnosis", {}).get("status") in {"judge_error", "unscored", "request_error"} or r["status"] == "repair_error"
+                for cycle in cycles for r in cycle["repairs"])
+            report = dict(status="completed_with_errors" if errors else "completed",
                           memory_system=getattr(self, "memory_system", "reasoningbank"),
                           backend_limitations=getattr(self, "backend_limitations", []),
                           n_learning=len(learning), n_future=len(future),

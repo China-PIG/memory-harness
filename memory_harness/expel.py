@@ -178,6 +178,8 @@ class ExpeLOperationPolicy:
     def decide(self, snapshot, trajectory, diagnosis):
         instructions = RULE_INSTRUCTIONS + "\nYou are the additional offline Harness, not the native learner. " \
             "Use only the observed episode and diagnosis to propose a memory hypothesis, or NOOP. " \
+            "The scorer only rates behavior quality; independently assess memory relevance and operation feasibility. " \
+            "A low score alone is not evidence that a memory edit is needed. " \
             "Only edit complete delivered expel:rule:* rules. Demonstrations and history:* evidence " \
             "are immutable. Do not change retrieval settings or budgets. Do not use reference answers. " \
             "For maintenance, replace the native operations-only output schema with this envelope: " \

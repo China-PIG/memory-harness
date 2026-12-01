@@ -9,7 +9,7 @@ from .longitudinal import (ExperienceWriter, LongitudinalHarness, OfflineOperati
                            ReasoningBankRuntime, qa_task)
 from .maintenance_memory import from_bank
 from .records import ContextPolicy
-from .trajectory_quality import TrajectoryQualityScorer
+from .trajectory_quality import PROFILES, TrajectoryQualityScorer
 
 
 def main(argv=None):
@@ -25,6 +25,7 @@ def main(argv=None):
     parser.add_argument("--threshold", type=float, default=0.75)
     parser.add_argument("--objective-min", type=int, default=3)
     parser.add_argument("--max-repairs", type=int, default=10)
+    parser.add_argument("--scorer-profile", choices=PROFILES, default="trajectory-quality-v3")
     args = parser.parse_args(argv)
     if args.demo:
         if args.study or args.config or args.task_factory or args.n is not None:
@@ -32,7 +33,10 @@ def main(argv=None):
         from .maintenance_demo import DemoModel, DeliveryTask, demo_study
         initial, learning, future = demo_study()
         runtime = ReasoningBankRuntime(None, DemoModel(), DeliveryTask, recall="query-overlap-v1")
-        scorer = TrajectoryQualityScorer(DemoModel("diagnosis"))
+        if args.scorer_profile not in {"agent-v1", "trajectory-quality-v3"}:
+            parser.error("--demo supports agent-v1 and trajectory-quality-v3 fixtures")
+        scorer = TrajectoryQualityScorer(DemoModel("quality-v3" if args.scorer_profile == "trajectory-quality-v3" else "diagnosis"),
+                                         profile=args.scorer_profile)
         policy, writer = OfflineOperationPolicy(DemoModel("decision")), ExperienceWriter(DemoModel("writer"))
         registration = dict(mode="deterministic fixture; not model-effectiveness evidence", version=1)
     else:
@@ -56,7 +60,8 @@ def main(argv=None):
             make_chat(config["task"], "task", 0), factory, top_n=settings.get("top_n", 5),
             max_calls=config.get("task_calls", 4), max_tools=config.get("max_tools"),
             wall_time_s=config.get("wall_time_s"))
-        scorer = TrajectoryQualityScorer(make_chat(config["trajectory_judge"], "trajectory_judge", 0))
+        scorer = TrajectoryQualityScorer(make_chat(config["trajectory_judge"], "trajectory_judge", 0),
+                                         profile=args.scorer_profile)
         policy = OfflineOperationPolicy(make_chat(config["decision"], "decision", 0))
         writer = ExperienceWriter(make_chat(config["experience_writer"], "experience_writer", 0))
         registration = dict(mode="live", models=config, task_factory=args.task_factory or "builtin:qa")

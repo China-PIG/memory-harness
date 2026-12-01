@@ -393,8 +393,8 @@ def main(argv=None):
     parser.add_argument("--data-dir", type=Path, default=data.DATA)
     parser.add_argument("--mode", choices=("periodic", "single"), default="periodic")
     parser.add_argument("--memory-system", choices=("reasoningbank", "expel"), default="reasoningbank")
-    parser.add_argument("--scorer-profile", choices=PROFILES, default="qa-evidence-v2",
-                        help="Reference-free trajectory diagnosis; answer grading remains separate")
+    parser.add_argument("--scorer-profile", choices=PROFILES, default="trajectory-quality-v3",
+                        help="Trajectory quality screening; operation decisions and answer grading remain separate")
     parser.add_argument("--maintenance-every", "--learn-n", dest="interval", type=int, default=12,
                         help="Periodic maintenance interval; --learn-n is a compatibility alias")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43])

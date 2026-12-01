@@ -21,7 +21,7 @@ def maintenance_counts(repairs, threshold=0.75, objective_min=3):
             skipped[reason] += 1
         else:
             candidates += 1
-        if diagnosis.get("status") == "judge_error":
+        if diagnosis.get("status") in {"judge_error", "unscored", "request_error"}:
             calls = diagnosis.get("calls", [])
             last = calls[-1] if calls else {}
             kind = diagnosis.get("failure_type")

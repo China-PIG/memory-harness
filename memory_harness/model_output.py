@@ -26,7 +26,7 @@ class OutputValidationError(ValueError):
         self.failure_type = attempts[-1]["failure_type"]
 
 
-def validated_completion(model, messages, validate, *, validation_feedback=None):
+def validated_completion(model, messages, validate, *, validation_feedback=None, policy_override=None, retain_raw=False):
     """Retry format/empty/truncation failures only, recording every actual call.
 
     Calls use the same evidence and validator. By default requests are identical;
@@ -35,7 +35,7 @@ def validated_completion(model, messages, validate, *, validation_feedback=None)
     to an explicit ceiling, but cannot change a task label, rubric or evidence.
     HTTP/authentication/network failures remain errors, not format regenerations.
     """
-    policy = retry_policy(getattr(model, "output_retry", None))
+    policy = retry_policy(policy_override if policy_override is not None else getattr(model, "output_retry", None))
     base = model.config.max_tokens
     if policy["attempts"] > 1 and policy["max_tokens"] < base:
         raise ValueError("Retry ceiling cannot be smaller than the initial output budget")
@@ -47,9 +47,11 @@ def validated_completion(model, messages, validate, *, validation_feedback=None)
         error = None
         failure_type = "invalid_output"
         raw = None
+        received = False
         try:
             options = dict(max_tokens=limit) if index else {}
             raw = model.complete(deepcopy(current_messages), **options)
+            received = True
             latest = model.calls[-1] if len(model.calls) > offset else {}
             if latest.get("finish_reason") == "length":
                 raise ValueError("Final output was truncated at the output-token limit")
@@ -60,16 +62,20 @@ def validated_completion(model, messages, validate, *, validation_feedback=None)
         if error is None:
             attempts.append(dict(attempt=index + 1, status="validated", max_tokens=limit,
                                  finish_reason=latest.get("finish_reason")))
+            if retain_raw:
+                attempts[-1]["raw_response"] = raw
             return value, raw, attempts
         if latest.get("finish_reason") == "length":
             failure_type = "output_truncated"
         elif "Model returned empty content" in str(error):
             failure_type = "empty_content"
-        elif not isinstance(error, (ValueError, KeyError, TypeError)):
+        elif not received:
             failure_type = "request_error"
         attempts.append(dict(attempt=index + 1, status="error", failure_type=failure_type,
             error=f"{type(error).__name__}: {error}", max_tokens=limit,
             finish_reason=latest.get("finish_reason"), output_tokens=latest.get("output_tokens")))
+        if retain_raw:
+            attempts[-1]["raw_response"] = raw
         if failure_type == "request_error":
             break
         if (validation_feedback is not None and failure_type == "invalid_output"
