@@ -32,12 +32,38 @@ answer_quality: the final answer is relevant, useful, appropriately complete and
 certain. A scoped abstention can be reasonable when information is insufficient; it is not
 automatically perfect, and refusal despite available decisive information is a clear defect.
 
-Scale: 4 good performance with no observed material problem; 3 minor problems;
-2 clear problems; 1 severe problems; null (N/A) if unobservable or not applicable.
+Apply a strict, defect-seeking review before rating. Inspect the actual objective and
+delivered information for these concrete failure patterns:
+- Wrong entity, time scope, constraints, or a requested part left unanswered.
+- Relevant delivered information ignored, records combined incorrectly, or an older
+  statement chosen despite an explicit applicable update. Do not follow a memory rule
+  blindly when the observed task information contradicts it.
+- A central claim, inference, date, or quantity not supported by the supplied information;
+  claiming that the full history lacks something after seeing only retrieved excerpts.
+- Refusing or saying "I do not know" despite decisive available information; treating a
+  cautious-sounding refusal as automatically correct or high quality.
+- An inappropriate action, a visible tool failure left unresolved, or claiming completion
+  when the actual results do not establish that the objective was achieved.
+These are checks, not presumed findings. Do not invent a defect or require unseen facts.
+
+Scale: 4 demonstrably good performance across the applicable requirements, supported by
+the actual answer/actions and available observations. "No obvious error" or fluent wording
+alone is insufficient for 4. A short, direct, well-grounded answer can earn 4.
+3 an otherwise reasonable trajectory with a specific minor omission, imprecision or
+limited information integration; describe the observed weakness, not a hypothetical risk.
+2 a clear task-relevant problem, such as missing decisive information, a materially
+unsupported conclusion, stale information, an unjustified refusal, or an ineffective action.
+1 a severe problem that defeats the central objective or directly contradicts decisive
+available information. null (N/A) means unobservable or not applicable, not failure.
 Use null honestly: do not manufacture low ratings, unobserved actions, memory failures or
 reasoning to fill a field. Do not reward verbosity, confidence or polished formatting.
 Give overall_score as an integer 1..4 holistic assessment of observed behavior, using the
-same scale. It need not equal the dimension mean; explain material weaknesses briefly.
+same scale. It need not equal the dimension mean. Anchor it to task-relevant weaknesses:
+a clear problem in a dimension essential to the objective warrants overall 2 or lower;
+a specific minor problem warrants at most 3. High task understanding or polished writing
+must not compensate for a materially ungrounded answer or ineffective action. Do not
+assign overall 4 while reporting an unresolved task-relevant defect. Explain the main
+weakness briefly. Do not lower a score to meet a target distribution or to enable edits.
 If ALL dimensions are null, overall_score must also be null. Do not infer task correctness
 or successful retrieval of unseen facts merely from plausible wording.
 

@@ -20,6 +20,10 @@ from tests.test_qa_quality import fixture
 
 
 def rating(overall=2):
+    if overall in (3, 4):
+        return dict(overall_score=overall, dimensions=dict.fromkeys(DIMENSIONS, overall),
+            reason="A minor omission is present." if overall == 3 else "The observed requirements are satisfied.",
+            observed_issue="Minor omission" if overall == 3 else "")
     return dict(overall_score=overall, dimensions=dict(zip(DIMENSIONS, (4, 2, 3, 2, 2))),
                 reason="The answer overlooks the available update.", observed_issue="Outdated information")
 
@@ -73,7 +77,18 @@ class ScoreContractTests(TestCase):
         self.assertNotIn("memory_related", value)
         self.assertNotIn("claims", value)
         self.assertTrue(repairable(value, objective_min=4))
-        self.assertFalse(repairable(validate_score(rating(3))))
+        self.assertTrue(repairable(validate_score(rating(3))))
+        self.assertFalse(repairable(validate_score(rating(4))))
+
+    def test_v3_cutoff_includes_boundary_but_legacy_selection_does_not_change(self):
+        for overall in (1, 2, 3, 4):
+            score = validate_score(rating(overall))
+            self.assertEqual(repairable(score), overall <= 3)
+            self.assertEqual(repairable(score, threshold=.5), overall <= 2)
+        legacy = dict(status="scored", quality=.75, memory_related=True,
+                      objective_quality=dict(score=4))
+        self.assertFalse(repairable(legacy))
+        self.assertEqual(skip_reason(validate_score(rating(4))), "quality_above_threshold")
 
     def test_unknown_is_never_a_low_score(self):
         raw = rating(None)
@@ -173,6 +188,34 @@ class ObservableInputTests(TestCase):
 
 
 class RoleSeparationTests(TestCase):
+    def test_score_three_enters_actual_replay_and_still_requires_task_gain(self):
+        for gate, status in (("Cedar Gate", "accepted"), ("North Gate", "rejected")):
+            initial, learning, future = demo_study()
+            learning[0]["gate"] = gate
+            with TemporaryDirectory() as tmp:
+                harness = v3_harness(tmp, Model([rating(3)]), replay_seeds=(42,))
+                report = harness.run(learning, future, initial, seeds=(42,))
+                repair = report["cycles"][0]["repairs"][0]
+                self.assertEqual(repair["diagnosis"]["overall_score"], 3)
+                self.assertEqual(repair["diagnosis"]["quality"], .75)
+                self.assertEqual(repair["status"], status)
+                self.assertEqual(len(repair["pairs"]), 1)
+                self.assertEqual(len(harness.policy.model.calls), 1)
+
+    def test_mixed_scores_review_three_allow_noop_and_skip_four(self):
+        initial, tasks = task_stream()
+        with TemporaryDirectory() as tmp:
+            harness = v3_harness(tmp, Model([rating(4), rating(3)]))
+            with patch.object(harness.policy, "decide", return_value=dict(
+                    decision="NOOP", rationale="Minor issue needs no memory change", must_preserve=[])) as decide:
+                report = run_periodic(harness, tasks[:2], initial, every=2, seeds=(42,))
+            self.assertEqual(decide.call_count, 1)
+            stats = report["maintenance_summary"]
+            self.assertEqual(stats["candidate_attempts"], 1)
+            self.assertEqual(stats["outcomes"], dict(skipped=1, noop=1))
+            self.assertEqual(stats["skip_reasons"], dict(quality_above_threshold=1))
+            self.assertEqual(stats["replay_pairs"], 0)
+
     def test_low_score_reaches_operation_agent_which_can_noop(self):
         initial, learning, future = demo_study()
         with TemporaryDirectory() as tmp:
@@ -280,12 +323,13 @@ class AuditTests(TestCase):
         with TemporaryDirectory() as tmp:
             root, out, review = (Path(tmp) / x for x in ("old", "audit", "review"))
             saved_stream(root, 1)
-            rescore(root, out, {}, 1, model=Model(), profile=PROFILE)
+            summary = rescore(root, out, {}, 1, model=Model([rating(3)]), profile=PROFILE)
+            self.assertEqual(summary["after"]["eligible"], 1)
             export_review(out, review)
             labels = json.loads((review / "labels-template.json").read_text())
             self.assertEqual(set(labels[0]["scores"]), {*DIMENSIONS, "overall_score"})
             self.assertNotIn("cause", labels[0])
-            labels[0].update(scores=dict(rating()["dimensions"], overall_score=2), repairable=True)
+            labels[0].update(scores=dict(rating(3)["dimensions"], overall_score=3), repairable=True)
             human = review / "human.json"
             human.write_text(json.dumps(labels))
             agreement = compare(review, human)

@@ -167,7 +167,9 @@ def skip_reason(diagnosis, threshold=0.75, objective_min=3):
     if diagnosis.get("quality") is None:
         return "process_unobservable"
     if diagnosis.get("selection_version") == "trajectory-quality-v3":
-        return "quality_not_below_threshold" if diagnosis["quality"] >= threshold else None
+        # Review minor problems too: at the default 0.75 cutoff, 1/2/3 all
+        # reach the operation agent. This is screening, not edit acceptance.
+        return "quality_above_threshold" if diagnosis["quality"] > threshold else None
     if diagnosis.get("selection_version") == "qa-critical-v2":
         # Average remains descriptive. A single evidenced critical failure cannot
         # be compensated by unrelated high ratings. Replay still controls commits.

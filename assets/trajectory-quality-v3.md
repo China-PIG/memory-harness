@@ -2,6 +2,8 @@
 
 2026-12-01。新离线实验、LongMemEval 和已存轨迹重评分的 CLI 默认使用此配置。
 `qa-evidence-v2`、`qa-strict-v1`、`agent-v1` 保留，使用 `--scorer-profile` 显式选择。
+本次收紧 v3 评分锚点，并将候选筛选改为包含阈值边界；更新前后的 rubric/source 哈希不同，
+必须用新目录运行。旧结果继续保留，不在既有记录上改分数。
 
 ## 三个模块
 
@@ -59,7 +61,12 @@ ExpeL 的原生规则操作继续是 ADD、EDIT、UPVOTE、DOWNVOTE，不强行�
 ```
 
 五个维度分别评价任务理解、记忆利用、信息依据、行动合理性、回答质量。
-统一分档：4 表现良好，3 轻微问题，2 明显问题，1 严重问题。
+严格分档：4 为实际回答、动作和观察足以支持的良好表现，不能仅凭“没有明显错误”给满分；
+3 有具体轻微问题，2 有明显且影响任务的问题，1 严重违背核心目标或决定性信息。
+重点检查实体/时间/约束理解、遗漏已交付信息、忽略更新、无依据断言、范围扩大、
+有充分信息却拒答，以及工具失败后仍宣称完成。检查项不代表预设每条轨迹一定有错。
+整体分反映任务关键缺陷：核心维度有明显问题应给整体 1/2 分，轻微问题最高为 3；
+不让理解题意、表达流畅等优点掩盖回答或行动缺陷。理由保持简短，不增加新输出字段。
 不可观察或不适用填 `null`（也接受 `"N/A"`），不因缺少公开推理、工具调用或长篇解释扣分。
 单轮问答直接作答是合法行动。只有检索片段时，不能据此断定完整历史没有答案。
 
@@ -67,10 +74,15 @@ ExpeL 的原生规则操作继续是 ADD、EDIT、UPVOTE、DOWNVOTE，不强行�
 全部维度不可观察时，整体分也必须为 null。理由只需非空文字，不设引文或解释长度审计。
 程序保存原分数，另生成 `quality = overall_score / 4` 供已有阈值接口使用；这不是准确率。
 
-默认 `--threshold 0.75`，有效整体 1/2 分进入 Operation Agent，3/4 分不进入。
+默认 `--threshold 0.75`，v3 使用 **quality <= threshold**，
+有效整体 1/2/3 分均进入 Operation Agent 候选，4 分跳过。
+因此有轻微问题的 3 分轨迹不再在 Scorer 之后直接被过滤。
+例如显式设置 `--threshold 0.5` 时只纳入 1/2 分；旧 profiles 的严格小于筛选规则不变。
 不再额外检查 Scorer 的 `memory_related`、关键缺陷、规则归因或 objective_min。
 仍受每批 `--max-repairs` 限额约束；它限制操作提案次数，不是评分条数。
 评分未知不进入低分队列。
+Operation Agent 分析后选择 NOOP 也属于完成了一次 Harness 操作分析；
+候选数、NOOP 数、重放数和写回数应分开报告。不会为了提高候选数量设定低分配额。
 
 ## 错误与实验记录
 
@@ -114,7 +126,7 @@ git pull --ff-only origin feat/harness-framework
 PYTHONPATH=. .venv-run/bin/python -m memory_harness.maintenance_rescore \
   --config server-qwen-glm-output-v2.json \
   --root runs/local/lme-periodic-qwen-glm \
-  --out runs/local/lme-trajectory-v3-audit-v1 \
+  --out runs/local/lme-trajectory-v3-strict-audit-v1 \
   --scorer-profile trajectory-quality-v3 \
   --limit 12
 ```
@@ -128,8 +140,8 @@ before 是原始实验诊断；不同评分器应比较同一批轨迹各自的 
 
 ```bash
 PYTHONPATH=. .venv-run/bin/python -m memory_harness.scorer_calibration export \
-  --audit runs/local/lme-trajectory-v3-audit-v1 \
-  --out runs/local/lme-trajectory-v3-human-v1
+  --audit runs/local/lme-trajectory-v3-strict-audit-v1 \
+  --out runs/local/lme-trajectory-v3-strict-human-v1
 ```
 
 人工填写 labels-template.json 的副本，再使用 `report --review DIR --labels FILE`。
@@ -142,11 +154,11 @@ v3 只对比五维和整体评分；不要求人工或 Scorer 填记忆归因。
 
 ```bash
 PYTHONPATH=. .venv-run/bin/python longmemeval-offline-assets/install.py \
-  --root runs/local/lme-periodic-qwen-glm-trajectory-v3
+  --root runs/local/lme-periodic-qwen-glm-trajectory-v3-strict
 
 HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
   --config server-qwen-glm-output-v2.json \
-  --root runs/local/lme-periodic-qwen-glm-trajectory-v3 \
+  --root runs/local/lme-periodic-qwen-glm-trajectory-v3-strict \
   --scorer-profile trajectory-quality-v3 \
   --maintenance-every 12
 ```
@@ -154,3 +166,5 @@ HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
 ExpeL 使用 `--memory-system expel` 和另一个全新 root，其他比较条件保持相同。
 不要把新评分器用于续跑旧实验目录。正式实验前冻结评分协议；这次本地契约和集成测试
 验证的是路由、恢复和验收逻辑，真实 GLM 的评分稳定性及候选比例仍需服务器样本检验。
+更严格的评分和更多操作候选是筛选协议变化；Harness 的收益仍以同一协议下后续任务的
+native/replay/harness 三组表现比较，不能把候选数量或诊断分数变化当作准确率提升。

@@ -22,7 +22,8 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43])
     parser.add_argument("--replay-seeds", type=int, nargs="+", default=[42, 43])
-    parser.add_argument("--threshold", type=float, default=0.75)
+    parser.add_argument("--threshold", type=float, default=0.75,
+                        help="v3 candidate cutoff is inclusive: quality <= threshold (default: overall 1/2/3)")
     parser.add_argument("--objective-min", type=int, default=3)
     parser.add_argument("--max-repairs", type=int, default=10)
     parser.add_argument("--scorer-profile", choices=PROFILES, default="trajectory-quality-v3")

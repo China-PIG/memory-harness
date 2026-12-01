@@ -41,6 +41,7 @@ The configured answer judge uses the pinned original rubric; this is not the
 official GPT-4o judge track. Default profile: local task Qwen, original cloud roles.
 Identical inputs/configuration resume in the same root.
 Default scorer: trajectory-quality-v3 (five behavioral dimensions, low-quality screening).
+Strict ratings; at threshold 0.75, overall 1/2/3 reach operation review; 4 skips it.
 The operation agent decides memory edits or NOOP; paired replay decides writeback.
 Use a NEW root when changing scorer profiles; old receipts remain immutable.
 Dependencies: Python 3.11+, curl, tokenizers==0.21.4. No LoCoMo download/run.

@@ -399,7 +399,8 @@ def main(argv=None):
                         help="Periodic maintenance interval; --learn-n is a compatibility alias")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43])
     parser.add_argument("--max-repairs", type=int, default=10)
-    parser.add_argument("--threshold", type=float, default=0.75)
+    parser.add_argument("--threshold", type=float, default=0.75,
+                        help="v3 candidate cutoff is inclusive: quality <= threshold (default: overall 1/2/3)")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args(argv)
     config = json.loads(args.config.read_text(encoding="utf-8"))
