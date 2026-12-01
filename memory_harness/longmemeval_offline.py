@@ -29,7 +29,7 @@ from .policies import parse
 from .records import ContextPolicy, ContextSeed, Query, canonical, plain, publish_json, ref
 from .server_models import make_chat, make_embedder
 from .stages import CandidateBatch, retrieve_snapshot
-from .trajectory_quality import TrajectoryQualityScorer, json_object, public_trajectory
+from .trajectory_quality import PROFILES, TrajectoryQualityScorer, json_object, public_trajectory
 from .model_output import VERSION as OUTPUT_VERSION, OutputValidationError, validated_completion
 from memory_system.reasoningbank.retrieval import retrieve
 
@@ -393,7 +393,7 @@ def main(argv=None):
     parser.add_argument("--data-dir", type=Path, default=data.DATA)
     parser.add_argument("--mode", choices=("periodic", "single"), default="periodic")
     parser.add_argument("--memory-system", choices=("reasoningbank", "expel"), default="reasoningbank")
-    parser.add_argument("--scorer-profile", choices=("agent-v1", "qa-evidence-v2"), default="qa-evidence-v2",
+    parser.add_argument("--scorer-profile", choices=PROFILES, default="qa-evidence-v2",
                         help="Reference-free trajectory diagnosis; answer grading remains separate")
     parser.add_argument("--maintenance-every", "--learn-n", dest="interval", type=int, default=12,
                         help="Periodic maintenance interval; --learn-n is a compatibility alias")

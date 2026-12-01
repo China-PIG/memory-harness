@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .benchmark_native import bind, locked
 from .maintenance_rescore import saved_episodes
-from .qa_quality import CAUSES, DIMENSIONS, RUBRIC, judge_input, qa_input
+from .qa_quality import CAUSES, DIMENSIONS, QA_PROFILES, judge_input, qa_input
 from .records import ref
 from .trajectory_quality import TrajectoryQualityScorer, repairable
 
@@ -21,9 +21,11 @@ AXES = ("objective_quality", *DIMENSIONS)
 def export_review(audit, out):
     audit, out = Path(audit).resolve(), Path(out).resolve()
     registration = json.loads((audit / "registration.json").read_text())
-    if registration.get("scorer_profile") != "qa-evidence-v2":
-        raise ValueError("Blind review requires a qa-evidence-v2 audit")
-    if registration["rubric"] != TrajectoryQualityScorer(None, profile="qa-evidence-v2").version:
+    profile = registration.get("scorer_profile")
+    if profile not in QA_PROFILES:
+        raise ValueError("Blind review requires a QA scorer audit")
+    scorer = TrajectoryQualityScorer(None, profile=profile)
+    if registration["rubric"] != scorer.version:
         raise ValueError("Use the scorer version that produced this audit to export its review rubric")
     original = Path(registration["root"]).resolve()
     if any(out == p or p in out.parents or out in p.parents for p in (audit, original)):
@@ -41,13 +43,13 @@ def export_review(audit, out):
     with locked(out):
         bind(out / "manifest.json", dict(protocol="qa-blind-review-v1", audit=str(audit),
             audit_ref=ref(registration), case_refs={c["id"]: c["input_ref"] for c in cases},
-            instruction="Annotate using qa-evidence-v2 rubric before opening model diagnoses. "
+            instruction=f"Annotate using {profile} rubric before opening model diagnoses. "
                         "Null means unobservable/not labeled; do not force lower ratings. "
                         "This selected sample is not an independent validation set."))
         # Sorting by opaque content IDs avoids displaying score-ranked or stream order.
         bind(out / "cases.json", sorted(cases, key=lambda c: c["id"]))
         bind(out / "labels-template.json", sorted(labels, key=lambda c: c["id"]))
-        bind(out / "rubric.json", dict(profile="qa-evidence-v2", rubric_ref=registration["rubric"], text=RUBRIC))
+        bind(out / "rubric.json", dict(profile=profile, rubric_ref=registration["rubric"], text=scorer.rubric))
     return dict(cases=len(cases), review_directory=str(out), model_predictions_included=False)
 
 

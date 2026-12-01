@@ -31,7 +31,7 @@ Usage: bash run-longmemeval-full.sh [--config server-qwen.json] [--root DIR]
        [--maintenance-every 12] [--prepare-only] [--skip-preflight]
        [--data-dir DIR] [--seeds 42 43] [--max-repairs 10] [--threshold 0.75]
        [--memory-system reasoningbank|expel]
-       [--scorer-profile qa-evidence-v2|agent-v1]
+       [--scorer-profile qa-evidence-v2|qa-strict-v1|agent-v1]
 
 Scores all 500 tasks before writing their own experience. All three arms keep
 learning; the harness arm performs offline maintenance after every n tasks.

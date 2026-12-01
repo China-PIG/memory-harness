@@ -6,6 +6,8 @@
 
 LongMemEval 新实验默认使用 `qa-evidence-v2` 轨迹诊断：按实际证据评估事实依据、证据使用、时间一致性和回答相关性，关键缺陷单独筛选，保留原有配对重放验收。更换评分版本须使用新实验目录。[研究依据、分档标准与人工复核步骤](assets/trajectory-scorer-v2.md)
 
+探索性严格评分使用 `--scorer-profile qa-strict-v1`：普通合格为 3 分，4 分要求充分正向证据，并主动检查范围过度推断、漏读证据、时间更新及可修复的规则缺失。对同一批轨迹比较分数与候选数量，配对重放的提交门槛保持不变。
+
 Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 
 ## ReasoningBank 在 LongMemEval 上的结果

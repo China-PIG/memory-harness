@@ -84,6 +84,55 @@ def catalog_diagnosis(data):
 
 
 class QAQualityTests(TestCase):
+    def test_strict_profile_is_versioned_without_rewriting_model_scores(self):
+        data, trace, snapshot = fixture()
+        model = Model(catalog_diagnosis(data))
+        standard = TrajectoryQualityScorer(model, profile="qa-evidence-v2")
+        strict = TrajectoryQualityScorer(model, profile="qa-strict-v1")
+        left = standard.score(data["question"], trace, snapshot)
+        right = strict.score(data["question"], trace, snapshot)
+        self.assertNotEqual(standard.version, strict.version)
+        self.assertNotEqual(model.calls[0]["request"][0], model.calls[1]["request"][0])
+        self.assertEqual(left["input_ref"], right["input_ref"])
+        self.assertEqual(left["quality"], right["quality"])
+        self.assertEqual(right["profile"], "qa-strict-v1")
+        self.assertTrue(repairable(right))
+        # A low score with a generation attribution is still not a memory candidate.
+        model.output = diagnosis(data, cause="generation")
+        self.assertFalse(repairable(strict.score(data["question"], trace, snapshot)))
+
+    def test_strict_profile_preserves_a_valid_high_score_and_does_not_force_replay(self):
+        data, trace, snapshot = fixture(answer="Friday")
+        raw = diagnosis(data, cause="none")
+        raw["claims"][0]["verdict"] = "supported"
+        raw["process"]["faithfulness"]["score"] = 4
+        raw["issues"] = []
+        result = TrajectoryQualityScorer(Model(raw), profile="qa-strict-v1").score(data["question"], trace, snapshot)
+        self.assertEqual(result["status"], "scored")
+        self.assertEqual(result["quality"], 1)
+        self.assertFalse(repairable(result))
+
+    def test_strict_audit_exports_the_prompt_actually_used_for_blind_review(self):
+        data, trace, snapshot = fixture()
+        with TemporaryDirectory() as tmp:
+            root, out = Path(tmp) / "old", Path(tmp) / "strict"
+            checkpoint = root / "seed-42/batches/0001/checkpoint.json"
+            checkpoint.parent.mkdir(parents=True)
+            checkpoint.write_text(json.dumps(dict(seed=42, batch=1, start=1, ids=["q"], maintenance=True,
+                repairs=[dict(episode_id="q", diagnosis=dict(status="scored", quality=1, memory_related=False))])))
+            run = root / "seed-42/stream/0001/common/run.json"
+            run.parent.mkdir(parents=True)
+            snapshot["retrieval"] = dict(query=dict(text=data["question"]))
+            run.write_text(json.dumps(dict(snapshot=snapshot, trace=trace)))
+            model = Model(catalog_diagnosis(data))
+            report = rescore(root, out, {}, 1, model=model, profile="qa-strict-v1", episode_id="q")
+            self.assertEqual(report["scorer_profile"], "qa-strict-v1")
+            review = Path(tmp) / "review"
+            export_review(out, review)
+            rubric = json.loads((review / "rubric.json").read_text())
+            self.assertEqual(rubric["profile"], "qa-strict-v1")
+            self.assertEqual(rubric["text"], model.calls[0]["request"][0]["content"])
+
     def test_missing_evidence_field_reports_its_path_even_for_high_scores(self):
         data, _, _ = fixture()
         raw = catalog_diagnosis(data)
