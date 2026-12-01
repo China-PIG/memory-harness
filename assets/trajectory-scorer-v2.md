@@ -91,6 +91,11 @@ HARNESS_PYTHON=.venv-run/bin/python bash run-longmemeval-full.sh \
 所有维度即使为 null 也须显式提供 `score/justification/evidence`；数值评分必须有证据。
 缺字段会报告完整路径，如 `process.answer_relevance.evidence`，不会自动补造证据或改成低分。
 
+解释的 240 字符、建议/旧式引文的 400 字符及断言摘录的 600 字符是精简输出的建议，
+不是有效评分的硬门槛。超过建议长度时保留完整原文，并记录 `format_warnings`，不为此重试或
+丢弃评分。空的必填说明、错误类型仍会拒绝，并指出具体字段路径；断言和引文依然完整核对，
+不能通过截断文字使无效引用通过。
+
 ## 诊断输入和归因
 
 评分器只接收题目、实际回答、实际模型输入消息，以及由输入区间定位的已送达记忆。

@@ -95,8 +95,9 @@ Sources: question, answer, context:N, memory:ID. Prefer memory:* entries of kind
 for factual support; context entries also contain instructions and procedural guidance.
 For history and delivered_context claims use factual_evidence_ids; ONLY question_derivation
 may use question evidence instead. Use procedural_evidence_ids only for procedural hypotheses.
-At most 4 evidence IDs per field, 4 issues, 8 claims; explanations and
-justifications <=240 chars, proposed_lesson <=400 chars. No chain-of-thought or Markdown."""
+At most 4 evidence IDs per field, 4 issues, 8 claims. Prefer explanations and
+justifications <=240 chars, proposed_lesson <=400 chars; these text lengths are brevity
+preferences, not reasons to change a judgment. No chain-of-thought or Markdown."""
 
 
 def strict_rubric():
@@ -271,6 +272,7 @@ def validate_qa(raw, data):
     catalog = evidence_catalog(data)
     histories = {"memory:" + u["id"] for u in data["memory_units"] if u["kind"] == "history"}
     procedures = {u["id"] for u in data["memory_units"] if u["kind"] == "procedure"}
+    format_warnings = []
 
     def required_fields(item, fields, path):
         if not isinstance(item, dict):
@@ -296,9 +298,17 @@ def validate_qa(raw, data):
         required_fields(issue, ("dimension", "explanation", "evidence"), f"issues[{index}]")
     required_fields(value["attribution"], ("cause", "mode", "rule_ids", "justification", "proposed_lesson", "evidence"), "attribution")
 
-    def sentence(text, maximum=240, empty=False):
-        if not isinstance(text, str) or len(text) > maximum or (not empty and not text.strip()):
-            raise ValueError("Missing or overlong QA explanation")
+    def sentence(text, path, preferred=240, empty=False):
+        if not isinstance(text, str):
+            raise ValueError(f"{path}: expected a string, got {type(text).__name__}")
+        if not empty and not text.strip():
+            raise ValueError(f"{path}: required text is empty")
+        # Brevity is a prompt preference, not a condition for valid scoring.
+        # Preserve the original text; especially never truncate a claim or quote
+        # before checking that it actually occurs in the answer/source.
+        if len(text) > preferred:
+            format_warnings.append(dict(field=path, kind="long_text_preserved",
+                                        characters=len(text), preferred_characters=preferred))
         return text
 
     def evidence(items, path):
@@ -321,7 +331,7 @@ def validate_qa(raw, data):
             if not isinstance(item, dict) or set(item) != {"source", "quote"}:
                 raise ValueError(f"{location}: expected an evidence_catalog ID")
             source = item["source"]
-            quote = sentence(item["quote"], 400)
+            quote = sentence(item["quote"], location + ".quote", 400)
             if not isinstance(source, str) or source not in texts or quote not in texts[source]:
                 raise ValueError(f"{location}: QA evidence quote does not occur in its source {str(source)[:120]!r}; "
                                  "select evidence_catalog IDs instead of copying quotes")
@@ -338,7 +348,7 @@ def validate_qa(raw, data):
         quotes = evidence(item["evidence"], path + ".evidence")
         if score is not None and not quotes:
             raise ValueError("Every scored QA dimension requires exact evidence")
-        return dict(score=score, justification=sentence(item["justification"]), evidence=quotes)
+        return dict(score=score, justification=sentence(item["justification"], path + ".justification"), evidence=quotes)
 
     objective = dimension(value["objective_quality"], "objective_quality")
     if objective["score"] is not None and not has(objective["evidence"], {"question"}):
@@ -356,7 +366,7 @@ def validate_qa(raw, data):
         raise ValueError("Not-applicable claim coverage requires no factual assertions")
     for index, claim in enumerate(claims):
         path = f"claims[{index}]"
-        if sentence(claim["text"], 600) not in data["answer"]:
+        if sentence(claim["text"], path + ".text", 600) not in data["answer"]:
             raise ValueError("Claim must be an exact answer excerpt")
         if claim["verdict"] not in {"supported", "contradicted", "unverifiable"}:
             raise ValueError("Unknown claim verdict")
@@ -397,7 +407,7 @@ def validate_qa(raw, data):
         name = issue["dimension"]
         if name not in process or process[name]["score"] not in {1, 2}:
             raise ValueError("Critical issue must match a score <=2")
-        sentence(issue["explanation"])
+        sentence(issue["explanation"], f"issues[{index}].explanation")
         issue["evidence"] = evidence(issue["evidence"], f"issues[{index}].evidence")
         if not issue["evidence"]:
             raise ValueError("Critical issue requires evidence")
@@ -407,8 +417,8 @@ def validate_qa(raw, data):
     cause, mode = attribution["cause"], attribution["mode"]
     if cause not in CAUSES or mode not in {"bad_rule", "missing_rule", "none"}:
         raise ValueError("Unknown QA attribution")
-    sentence(attribution["justification"])
-    lesson = sentence(attribution["proposed_lesson"], 400, empty=True)
+    sentence(attribution["justification"], "attribution.justification")
+    lesson = sentence(attribution["proposed_lesson"], "attribution.proposed_lesson", 400, empty=True)
     quotes = evidence(attribution["evidence"], "attribution.evidence")
     attribution["evidence"] = quotes
     rule_ids = attribution["rule_ids"]
@@ -433,4 +443,5 @@ def validate_qa(raw, data):
                 attribution=attribution, memory_related=related,
                 memory_diagnosis=attribution["justification"], attribution_status="hypothesis" if related else "unconfirmed",
                 citation_version=CITATION_VERSION,
+                format_warnings=format_warnings,
                 evidence_check="catalog_ids_or_exact_legacy_quotes; semantic entailment remains model-judged")

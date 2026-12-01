@@ -84,6 +84,54 @@ def catalog_diagnosis(data):
 
 
 class QAQualityTests(TestCase):
+    def test_long_explanations_are_preserved_without_changing_scores_or_retrying(self):
+        data, trace, snapshot = fixture()
+        raw = catalog_diagnosis(data)
+        raw["process"]["faithfulness"]["justification"] = "Explanation grounded in the supplied evidence. " * 12
+        before = deepcopy(raw)
+        model = Model(raw)
+        result = TrajectoryQualityScorer(model, profile="qa-strict-v1").score(data["question"], trace, snapshot)
+        self.assertEqual(result["status"], "scored")
+        self.assertEqual(len(model.calls), 1)
+        self.assertEqual(result["quality"], .8125)
+        self.assertEqual(result["process"]["faithfulness"]["justification"], raw["process"]["faithfulness"]["justification"])
+        self.assertEqual(result["format_warnings"][0]["field"], "process.faithfulness.justification")
+        self.assertEqual(raw, before)
+
+    def test_empty_or_wrong_type_explanations_report_the_actual_field(self):
+        data, _, _ = fixture()
+        for invalid in ("", "   ", None, []):
+            raw = catalog_diagnosis(data)
+            raw["process"]["faithfulness"]["justification"] = invalid
+            with self.assertRaisesRegex(ValueError, "process.faithfulness.justification:"):
+                validate_qa(raw, data)
+        raw = catalog_diagnosis(data)
+        raw["issues"][0]["explanation"] = ""
+        with self.assertRaisesRegex(ValueError, r"issues\[0\].explanation: required text is empty"):
+            validate_qa(raw, data)
+
+    def test_long_claims_remain_exactly_checked_not_truncated(self):
+        text = "A supported event detail. " * 32
+        data, _, _ = fixture(answer=text)
+        data["memory_units"][1]["text"] = text
+        raw = diagnosis(data, cause="none")
+        raw["process"]["faithfulness"]["score"] = 4
+        for item in raw["process"].values():
+            item["evidence"] = [quote("memory:history:q:1", text)]
+        raw["claims"][0].update(verdict="supported", evidence=[quote("memory:history:q:1", text)])
+        raw["issues"] = []
+        raw["attribution"]["evidence"] = []
+        result = validate_qa(raw, data)
+        self.assertEqual(result["claims"][0]["text"], text)
+        self.assertIn("claims[0].text", [row["field"] for row in result["format_warnings"]])
+        raw["claims"][0]["text"] = text + "Unseen additional claim."
+        with self.assertRaisesRegex(ValueError, "exact answer excerpt"):
+            validate_qa(raw, data)
+        raw["claims"][0]["text"] = text
+        raw["claims"][0]["evidence"][0]["quote"] += "Fabricated evidence."
+        with self.assertRaisesRegex(ValueError, "does not occur"):
+            validate_qa(raw, data)
+
     def test_strict_profile_is_versioned_without_rewriting_model_scores(self):
         data, trace, snapshot = fixture()
         model = Model(catalog_diagnosis(data))
