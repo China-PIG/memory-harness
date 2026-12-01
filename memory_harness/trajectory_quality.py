@@ -94,18 +94,23 @@ class TrajectoryQualityScorer:
             self.version = ref(RUBRIC)
 
     def score(self, question, trace, snapshot=None):
+        feedback = None
         if self.accepts_snapshot:
-            from .qa_quality import qa_input, validate_qa
+            from .qa_quality import citation_feedback, judge_input, qa_input, validate_qa
             data = qa_input(question, trace, snapshot)
+            model_data = judge_input(data)
+            feedback = citation_feedback
             validator = lambda output: validate_qa(output, data)
         else:
             data = public_trajectory(question, trace)
+            model_data = data
             validator = lambda output: validate_diagnosis(output, len(data["events"]))
         offset = len(self.model.calls)
         raw = None
         try:
             result, raw, attempts = validated_completion(self.model,
-                [dict(role="system", content=self.rubric), dict(role="user", content=canonical(data))], validator)
+                [dict(role="system", content=self.rubric), dict(role="user", content=canonical(model_data))],
+                validator, validation_feedback=feedback)
             result["output_attempts"] = attempts
         except OutputValidationError as exc:
             raw = exc.raw
@@ -113,7 +118,7 @@ class TrajectoryQualityScorer:
                           error=str(exc), failure_type=exc.failure_type, output_attempts=exc.attempts)
         except Exception as exc:
             result = dict(status="judge_error", quality=None, memory_related=False, error=str(exc))
-        return dict(result, profile=self.profile, rubric_ref=self.version, input_ref=ref(data), raw_response=raw,
+        return dict(result, profile=self.profile, rubric_ref=self.version, input_ref=ref(model_data), raw_response=raw,
                     calls=deepcopy(self.model.calls[offset:]))
 
 

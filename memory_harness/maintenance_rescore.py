@@ -37,7 +37,7 @@ def saved_episodes(root, limit):
     return records
 
 
-def rescore(root, out, config, limit=12, *, model=None, profile="agent-v1"):
+def rescore(root, out, config, limit=12, *, model=None, profile="agent-v1", stop_on_error=False):
     root, out = Path(root).resolve(), Path(out).resolve()
     if root == out or root in out.parents or out in root.parents:
         raise ValueError("Rescore audit requires an output directory separate from the original run")
@@ -68,6 +68,16 @@ def rescore(root, out, config, limit=12, *, model=None, profile="agent-v1"):
                   f"critical={diagnosis.get('critical_quality')}; "
                   f"cause={diagnosis.get('attribution', {}).get('cause')}; "
                   f"memory_related={diagnosis.get('memory_related')}", flush=True)
+            if diagnosis["status"] == "judge_error":
+                print(f"  {diagnosis.get('failure_type', 'unknown')}: {diagnosis.get('error', 'No error details')}", flush=True)
+                if stop_on_error:
+                    # A subsequent normal resume may continue remaining records.
+                    # Keep this incomplete summary separate from final summary.json.
+                    summary = dict(status="stopped_on_error", episodes=len(rows), episode_id=record["episode_id"],
+                        artifact=str(path), error=diagnosis.get("error"),
+                        warning="No memory edits or replay; failed diagnosis preserved. Use a new directory after changing code/config.")
+                    bind(out / f"stopped-{key}.json", summary)
+                    return summary
         registration = root / "registration.json"
         settings = json.loads(registration.read_text()) if registration.exists() else {}
         threshold, objective_min = settings.get("threshold", 0.75), settings.get("objective_min", 3)
@@ -92,8 +102,10 @@ def main(argv=None):
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=12)
     parser.add_argument("--scorer-profile", choices=PROFILES, default="qa-evidence-v2")
+    parser.add_argument("--stop-on-error", action="store_true", help="Stop after the first failed diagnosis, preserving its receipt")
     args = parser.parse_args(argv)
-    summary = rescore(args.root, args.out, json.loads(args.config.read_text()), args.limit, profile=args.scorer_profile)
+    summary = rescore(args.root, args.out, json.loads(args.config.read_text()), args.limit,
+                      profile=args.scorer_profile, stop_on_error=args.stop_on_error)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     if summary["status"] != "completed":
         raise SystemExit(1)

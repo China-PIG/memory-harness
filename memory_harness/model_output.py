@@ -26,10 +26,12 @@ class OutputValidationError(ValueError):
         self.failure_type = attempts[-1]["failure_type"]
 
 
-def validated_completion(model, messages, validate):
+def validated_completion(model, messages, validate, *, validation_feedback=None):
     """Retry format/empty/truncation failures only, recording every actual call.
 
-    Calls use the same input and validator. A retry can double the output limit up
+    Calls use the same evidence and validator. By default requests are identical;
+    an opt-in callback can append bounded validation feedback after invalid output.
+    A retry can double the output limit up
     to an explicit ceiling, but cannot change a task label, rubric or evidence.
     HTTP/authentication/network failures remain errors, not format regenerations.
     """
@@ -38,6 +40,7 @@ def validated_completion(model, messages, validate):
     if policy["attempts"] > 1 and policy["max_tokens"] < base:
         raise ValueError("Retry ceiling cannot be smaller than the initial output budget")
     attempts, raw = [], None
+    current_messages = deepcopy(messages)
     for index in range(policy["attempts"]):
         offset = len(model.calls)
         limit = min(policy["max_tokens"], base * 2 ** index) if index else base
@@ -46,7 +49,7 @@ def validated_completion(model, messages, validate):
         raw = None
         try:
             options = dict(max_tokens=limit) if index else {}
-            raw = model.complete(deepcopy(messages), **options)
+            raw = model.complete(deepcopy(current_messages), **options)
             latest = model.calls[-1] if len(model.calls) > offset else {}
             if latest.get("finish_reason") == "length":
                 raise ValueError("Final output was truncated at the output-token limit")
@@ -69,4 +72,13 @@ def validated_completion(model, messages, validate):
             finish_reason=latest.get("finish_reason"), output_tokens=latest.get("output_tokens")))
         if failure_type == "request_error":
             break
+        if (validation_feedback is not None and failure_type == "invalid_output"
+                and index + 1 < policy["attempts"]):
+            # Keep the original evidence and rubric. Do not feed truncated responses
+            # or model-written evidence back as authoritative source text.
+            feedback = validation_feedback(error)
+            if not isinstance(feedback, str) or not feedback.strip() or len(feedback) > 1600:
+                raise ValueError("Validation feedback must be nonempty and at most 1600 characters")
+            current_messages = [*deepcopy(messages), dict(role="user", content=feedback)]
+            attempts[-1]["validation_feedback"] = feedback
     raise OutputValidationError(error, attempts, raw)

@@ -28,9 +28,13 @@
 - `objective_quality` 单独衡量题目是否明确，不表示回答正确。
 - 无适用的时间要求时，该维度为 `null`，不自动给 3/4 分；没有可用历史时，
   不能把检索缺失算成“没有读懂已有证据”。没有回答时，过程质量为未知。
-- 每个非空分数，包括高分，都须引用实际文本；关键断言另列支持、矛盾、无法验证。
+- 每个非空分数，包括高分，都须引用实际证据编号；关键断言另列支持、矛盾、无法验证。
   关键断言检查不完整，不能给事实依据 4 分。
-- 引用须包含 `source` 和原文 `quote`，程序检查该句确实存在于对应来源。
+- 2026-12-01 修正引用交互：模型从 `evidence_catalog` 选择 `E0001` 等编号。
+  程序将编号还原成 `source`、原文 `quote`、`start/end` 区间，逐字核对来源。
+  `factual_evidence_ids` 与 `procedural_evidence_ids` 明确哪些条目可支持事实或规则归因。
+  长文本使用最多 320 字符、重叠 64 字符的原文窗口，不改写、归一化或模糊匹配。
+  保存过的 `source/quote` 格式仍须严格匹配才能通过，不会自动“纠正”为另一个来源。
   这只验证引用来源，**不证明语义蕴含判断正确**；人工复核仍有必要。
 
 ## 诊断输入和归因
@@ -64,6 +68,28 @@ ReasoningBank 和 ExpeL 共用此诊断入口，保留各自的原生记忆操�
 
 ## 服务器先复核，随后再运行新实验
 
+如果旧版复核出现 `QA evidence quote does not occur in its source`，说明模型返回的
+来源与引文未通过核对，不能解释成低分，也不能通过提高输出预算解决。
+新实现让模型选择已有证据编号；校验失败时，有界重试会反馈具体字段路径，
+保持原始证据和评分标准不变，不把失败回答当作新证据。最终错误会直接打印。
+已有失败记录保留；更新代码后须换输出目录。
+
+先用已导出的同一条轨迹检查新引用方式（无需启动 Qwen）：
+
+```bash
+cd ~/memory-harness
+PYTHONPATH=. .venv-run/bin/python -m memory_harness.maintenance_rescore \
+  --config server-qwen-glm-output-v2.json \
+  --root runs/local/lme-periodic-qwen-glm \
+  --out runs/local/lme-qa-catalog-smoke-v1 \
+  --scorer-profile qa-evidence-v2 --limit 1 --stop-on-error
+```
+
+只有看到 `after.diagnoses.scored=1` 才说明这条输入取得有效诊断。
+`judge_error` 或 `stopped_on_error` 时保留输出中的具体错误，不继续扩大样本。
+本地契约测试覆盖引用协议、错误和重试；服务器 GLM 的有效率需用真实调用验证。
+单条成功仍不表示人机校准通过。随后用下面的新目录复核 12 条。
+
 先将本次代码同步到服务器的新工作目录，保持原始实验目录不变。以下以服务器原项目为例，
 若使用 worktree，`cd` 到新代码目录，并保留下面的原数据绝对路径。
 
@@ -72,7 +98,7 @@ cd ~/memory-harness
 PYTHONPATH=. .venv-run/bin/python -m memory_harness.maintenance_rescore \
   --config ~/memory-harness/server-qwen-glm-output-v2.json \
   --root ~/memory-harness/runs/local/lme-periodic-qwen-glm \
-  --out ~/memory-harness/runs/local/lme-qa-evidence-v2-audit \
+  --out ~/memory-harness/runs/local/lme-qa-catalog-audit-v1 \
   --scorer-profile qa-evidence-v2 --limit 12
 ```
 
@@ -82,7 +108,7 @@ PYTHONPATH=. .venv-run/bin/python -m memory_harness.maintenance_rescore \
 
 ```bash
 PYTHONPATH=. .venv-run/bin/python -m memory_harness.scorer_calibration export \
-  --audit runs/local/lme-qa-evidence-v2-audit \
+  --audit runs/local/lme-qa-catalog-audit-v1 \
   --out runs/local/lme-qa-evidence-v2-review
 ```
 

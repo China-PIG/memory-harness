@@ -118,6 +118,32 @@ class ModelOutputTests(TestCase):
 
 
 class MaintenanceAuditTests(TestCase):
+    def test_stop_on_error_preserves_receipt_and_does_not_call_next_episode(self):
+        with TemporaryDirectory() as tmp:
+            root, out = Path(tmp) / "original", Path(tmp) / "audit"
+            checkpoint = root / "seed-42/batches/0001/checkpoint.json"
+            checkpoint.parent.mkdir(parents=True)
+            checkpoint.write_text(json.dumps(dict(seed=42, batch=1, start=1, maintenance=True, ids=["q1", "q2"],
+                repairs=[dict(episode_id=key, diagnosis=dict(status="judge_error")) for key in ("q1", "q2")])))
+            for index in (1, 2):
+                run = root / f"seed-42/stream/{index:04d}/common/run.json"
+                run.parent.mkdir(parents=True)
+                run.write_text(json.dumps(dict(snapshot=dict(retrieval=dict(query=dict(text="Q"))),
+                    trace=dict(status="completed", events=[dict(type="completed")]))))
+            model = Model([("invalid", "stop"), (json.dumps(diagnosis()), "stop")])
+            model.output_retry = dict(attempts=1, max_tokens=32768)
+            stopped = rescore(root, out, {}, 2, model=model, stop_on_error=True)
+            self.assertEqual(stopped["status"], "stopped_on_error")
+            self.assertEqual(len(model.calls), 1)
+            self.assertEqual(len(list((out / "diagnoses").glob("*.json"))), 1)
+            self.assertFalse((out / "summary.json").exists())
+            self.assertEqual(rescore(root, out, {}, 2, model=model, stop_on_error=True), stopped)
+            self.assertEqual(len(model.calls), 1)
+            finished = rescore(root, out, {}, 2, model=model)
+            self.assertEqual(finished["status"], "completed_with_errors")
+            self.assertEqual(len(model.calls), 2)
+            self.assertEqual(len(list((out / "diagnoses").glob("*.json"))), 2)
+
     def test_saved_trajectory_rescore_is_isolated_read_only_and_resumable(self):
         with TemporaryDirectory() as tmp:
             base = Path(tmp)

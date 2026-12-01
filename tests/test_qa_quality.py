@@ -10,7 +10,7 @@ from unittest.mock import patch
 from memory_harness.agents import ModelConfig
 from memory_harness.context import ContextPipeline
 from memory_harness.core import MemoryState, Unit
-from memory_harness.qa_quality import DIMENSIONS, qa_input, validate_qa
+from memory_harness.qa_quality import DIMENSIONS, evidence_catalog, judge_input, qa_input, sources, validate_qa
 from memory_harness.records import ContextPolicy, ContextSeed, plain
 from memory_harness.trajectory_quality import TrajectoryQualityScorer, repairable, score_result, skip_reason
 from memory_harness.maintenance_rescore import rescore
@@ -60,12 +60,85 @@ class Model:
         self.config = ModelConfig("fixture", "http://fixture", "openai")
         self.request_options = {}
 
-    def complete(self, messages):
+    def complete(self, messages, **options):
         self.calls.append(dict(request=deepcopy(messages), finish_reason="stop"))
         return json.dumps(self.output)
 
 
+def catalog_diagnosis(data):
+    """Simulate selection of known evidence IDs, without a model copying source text."""
+    raw, catalog = diagnosis(data), evidence_catalog(data)
+    def convert(value):
+        if isinstance(value, dict):
+            for field, child in value.items():
+                if field == "evidence":
+                    value[field] = [next(key for key, entry in catalog.items()
+                        if entry["source"] == item["source"] and item["quote"] in entry["text"]) for item in child]
+                else:
+                    convert(child)
+        elif isinstance(value, list):
+            for child in value:
+                convert(child)
+    convert(raw)
+    return raw
+
+
 class QAQualityTests(TestCase):
+    def test_catalog_round_trip_keeps_exact_source_offsets_and_does_not_mutate_output(self):
+        data, _, _ = fixture()
+        raw = catalog_diagnosis(data)
+        before = deepcopy(raw)
+        result = validate_qa(raw, data)
+        self.assertEqual(raw, before)
+        self.assertTrue(repairable(result))
+        for item in result["attribution"]["evidence"]:
+            self.assertEqual(item["quote"], sources(data)[item["source"]][item["start"]:item["end"]])
+            self.assertIn(item["evidence_id"], evidence_catalog(data))
+
+    def test_unknown_ids_and_paraphrases_still_fail_with_the_field_path(self):
+        data, _, _ = fixture()
+        raw = catalog_diagnosis(data)
+        raw["process"]["faithfulness"]["evidence"] = ["E999999"]
+        with self.assertRaisesRegex(ValueError, r"process.faithfulness.evidence\[0\].*unknown evidence ID"):
+            validate_qa(raw, data)
+        raw["process"]["faithfulness"]["evidence"] = [quote("answer", "paraphrase of the original")]
+        with self.assertRaisesRegex(ValueError, r"process.faithfulness.evidence\[0\].*does not occur"):
+            validate_qa(raw, data)
+
+    def test_catalog_preserves_multiline_unicode_and_marks_factual_sources(self):
+        data, _, _ = fixture()
+        data["context"][0]["text"] = ("历史\n时间：周五，地点：Ａ栋。\n" * 80)
+        catalog = evidence_catalog(data)
+        for entry in catalog.values():
+            self.assertLessEqual(len(entry["text"]), 320)
+            self.assertEqual(entry["text"], sources(data)[entry["source"]][entry["start"]:entry["end"]])
+        context = [entry for entry in catalog.values() if entry["source"] == "context:0"]
+        self.assertGreater(len(context), 1)
+        self.assertEqual(context[0]["end"] - context[1]["start"], 64)
+        rendered = judge_input(data)
+        self.assertNotIn("text", rendered["memory_units"][0])
+        self.assertTrue(all(catalog[key]["source"].startswith("memory:history:") for key in rendered["factual_evidence_ids"]))
+
+    def test_invalid_quote_retry_receives_feedback_without_changing_evidence_or_ratings(self):
+        data, trace, snapshot = fixture()
+        invalid = diagnosis(data)
+        invalid["objective_quality"]["evidence"][0]["quote"] = "A model paraphrased this question"
+        class RetryModel(Model):
+            def complete(self, messages, **options):
+                self.output = invalid if not self.calls else catalog_diagnosis(data)
+                return super().complete(messages, **options)
+        model = RetryModel(None)
+        model.output_retry = dict(attempts=2, max_tokens=32768)
+        result = TrajectoryQualityScorer(model, profile="qa-evidence-v2").score(data["question"], trace, snapshot)
+        self.assertEqual(result["status"], "scored")
+        self.assertEqual(len(model.calls), 2)
+        first, second = (row["request"] for row in model.calls)
+        self.assertEqual(first, second[:2])
+        self.assertIn("objective_quality.evidence[0]", second[-1]["content"])
+        self.assertNotIn("A model paraphrased this question", json.dumps(second))
+        self.assertIn("validation_feedback", result["output_attempts"][0])
+        self.assertNotIn("GOLD SECRET", json.dumps(model.calls))
+
     def test_critical_failure_survives_high_average_and_legacy_gate_is_preserved(self):
         data, _, _ = fixture()
         result = validate_qa(diagnosis(data), data)

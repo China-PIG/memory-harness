@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .benchmark_native import bind, locked
 from .maintenance_rescore import saved_episodes
-from .qa_quality import CAUSES, DIMENSIONS, RUBRIC, qa_input
+from .qa_quality import CAUSES, DIMENSIONS, RUBRIC, judge_input, qa_input
 from .records import ref
 from .trajectory_quality import TrajectoryQualityScorer, repairable
 
@@ -34,7 +34,7 @@ def export_review(audit, out):
     cases, labels = [], []
     for record in records:
         key = ref([record["seed"], record["ordinal"], record["episode_id"]])
-        data = qa_input(record["question"], record["trace"], record["snapshot"])
+        data = judge_input(qa_input(record["question"], record["trace"], record["snapshot"]))
         cases.append(dict(id=key, input_ref=ref(data), input=data))
         labels.append(dict(id=key, input_ref=ref(data), scores={name: None for name in AXES},
                            cause=None, repairable=None, notes=""))

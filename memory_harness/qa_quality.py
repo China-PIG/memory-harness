@@ -4,6 +4,8 @@ This profile is for the single-call LongMemEval adapter, not interactive agents.
 Gold answers and full, undelivered histories must never enter this module.
 """
 
+from copy import deepcopy
+
 from .records import plain
 
 PROFILE = "qa-evidence-v2"
@@ -39,7 +41,7 @@ Use null when no temporal demand/conflict is observable; do not assign a default
 answer_relevance: 4 directly addresses the requested target and scope; 3 minor scope omission;
 2 misses a major requested part; 1 answers a different question. Abstention alone is not
 irrelevance: evaluate its match to the question. This dimension is not factual correctness.
-Each scored dimension needs exact quotes supporting the rating, including high ratings.
+Each scored dimension needs evidence IDs supporting the rating, including high ratings.
 Use null with a reason when evidence cannot justify a rating. Any score <=2 needs an issue
 for that dimension. A contradicted claim forces faithfulness<=2; an unverifiable claim
 precludes faithfulness=4. No high faithfulness without complete claim coverage.
@@ -48,7 +50,7 @@ Attribution is a hypothesis to test by replay, not a proven causal finding:
 procedural_memory ONLY if a visible bad procedural rule or a specifically missing reusable
 reading/aggregation/abstention rule plausibly explains an observed <=2 issue. Cite the bad
 answer AND decisive delivered history; propose a GENERAL lesson without personal facts.
-For bad_rule, cite delivered rule IDs and their exact text. For missing_rule, rule_ids=[].
+For bad_rule, name delivered rule_ids and cite their catalog evidence IDs. For missing_rule, rule_ids=[].
 Do not assume every wrong answer is a memory failure. Use generation for an observed answer
 error without an evidenced procedural explanation; retrieval_gap_or_unobserved if decisive
 evidence is not delivered; unknown when attribution is uncertain; none for no observed issue.
@@ -56,17 +58,34 @@ Only memory:* sources with kind=procedure are editable rules; history, demonstra
 reflections are immutable. Never claim retrieval recall or gold-answer accuracy here.
 
 Return compact JSON ONLY with these required fields:
-{"objective_quality":{"score":4,"justification":"...","evidence":[{"source":"question","quote":"..."}]},
+{"objective_quality":{"score":4,"justification":"...","evidence":["E0001"]},
 "process":{"faithfulness":{...},"evidence_use":{...},"temporal_consistency":{...},"answer_relevance":{...}},
 "answer_type":"answer|abstention|empty","claim_coverage":"complete|partial|not_applicable",
 "claims":[{"text":"exact answer excerpt","verdict":"supported|contradicted|unverifiable","evidence":[...]}],
 "issues":[{"dimension":"faithfulness","explanation":"...","evidence":[...]}],
 "attribution":{"cause":"procedural_memory|retrieval_gap_or_unobserved|generation|none|unknown",
 "mode":"bad_rule|missing_rule|none","rule_ids":[],"justification":"...","proposed_lesson":"...","evidence":[...]}}.
-Evidence sources: question, answer, context:N (message index), memory:ID (verified delivered
-unit). Every quote must be a nonempty verbatim substring of that exact source, <=400 chars.
-No invented quotes. At most 4 evidence items per field, 4 issues, 8 claims; explanations and
+Choose evidence ONLY by exact IDs from evidence_catalog, e.g. ["E0001","E0003"].
+The example IDs are illustrative: select existing IDs from THIS input. Do not output source/quote
+objects, copy long quotes, invent IDs, abbreviate source names, or use array indices as IDs.
+The program resolves each ID to its original source, character offsets and exact text.
+Sources: question, answer, context:N, memory:ID. Prefer memory:* entries of kind history
+for factual support; context entries also contain instructions and procedural guidance.
+When checking supported/contradicted claims or citing decisive factual evidence, use
+factual_evidence_ids. Use procedural_evidence_ids only for hypotheses about procedural rules.
+At most 4 evidence IDs per field, 4 issues, 8 claims; explanations and
 justifications <=240 chars, proposed_lesson <=400 chars. No chain-of-thought or Markdown."""
+
+CITATION_VERSION = "qa-catalog-v1"
+
+
+def citation_feedback(error):
+    """Feedback changes output formatting, never the evidence or grading standard."""
+    return ("Your previous output failed validation: " + str(error)[:700] +
+            ". Regenerate the entire JSON using the SAME rubric and supplied evidence. "
+            "Every evidence item must be an existing evidence_catalog ID string such as E0001; "
+            "use the IDs actually listed, not this example blindly. Do not invent or paraphrase quotes. "
+            "Correct schema/consistency errors too; do not change ratings merely to bypass validation.")
 
 
 def qa_input(question, trace, snapshot=None):
@@ -115,10 +134,42 @@ def sources(data):
                 **{f"memory:{u['id']}": u["text"] for u in data["memory_units"]})
 
 
+def evidence_catalog(data):
+    """Bounded overlapping exact slices; no normalization or invented sentence text."""
+    catalog = {}
+    for source, text in sources(data).items():
+        start = 0
+        while start < len(text):
+            end = min(start + 320, len(text))
+            if text[start:end].strip():
+                key = f"E{len(catalog) + 1:04d}"
+                catalog[key] = dict(source=source, start=start, end=end, text=text[start:end])
+            if end == len(text):
+                break
+            start = end - 64
+    return catalog
+
+
+def judge_input(data):
+    """Send each source through the catalog instead of duplicating its full text."""
+    catalog = evidence_catalog(data)
+    histories = {"memory:" + u["id"] for u in data["memory_units"] if u["kind"] == "history"}
+    factual = histories or {f"context:{i}" for i, m in enumerate(data["context"]) if m["role"] in {"user", "tool"}}
+    procedures = {"memory:" + u["id"] for u in data["memory_units"] if u["kind"] == "procedure"}
+    return dict(question=data["question"], answer=data["answer"], status=data["status"],
+        citation_version=CITATION_VERSION, memory_identity_verified=data["memory_identity_verified"],
+        context=[dict(source=f"context:{i}", role=m["role"]) for i, m in enumerate(data["context"])],
+        memory_units=[dict(id=u["id"], kind=u["kind"], source="memory:" + u["id"])
+                      for u in data["memory_units"]], evidence_catalog=catalog,
+        factual_evidence_ids=[key for key, row in catalog.items() if row["source"] in factual],
+        procedural_evidence_ids=[key for key, row in catalog.items() if row["source"] in procedures])
+
+
 def validate_qa(raw, data):
     from .trajectory_quality import json_object
-    value = json_object(raw)
+    value = deepcopy(json_object(raw))
     texts = sources(data)
+    catalog = evidence_catalog(data)
     histories = {"memory:" + u["id"] for u in data["memory_units"] if u["kind"] == "history"}
     procedures = {u["id"] for u in data["memory_units"] if u["kind"] == "procedure"}
 
@@ -127,34 +178,49 @@ def validate_qa(raw, data):
             raise ValueError("Missing or overlong QA explanation")
         return text
 
-    def evidence(items):
+    def evidence(items, path):
         if not isinstance(items, list) or len(items) > 4:
-            raise ValueError("QA evidence must contain at most four quotes")
-        for item in items:
+            raise ValueError(f"{path}: QA evidence must contain at most four references")
+        resolved = []
+        for index, item in enumerate(items):
+            location = f"{path}[{index}]"
+            if isinstance(item, str):
+                if item not in catalog:
+                    raise ValueError(f"{location}: unknown evidence ID {item[:80]!r}; choose an evidence_catalog ID")
+                entry = catalog[item]
+                source, start, end = entry["source"], entry["start"], entry["end"]
+                if texts[source][start:end] != entry["text"]:
+                    raise ValueError(f"{location}: evidence catalog differs from source")
+                resolved.append(dict(evidence_id=item, source=source, quote=entry["text"], start=start, end=end))
+                continue
+            # Strict compatibility with saved quote-form outputs. Never fuzzy-match,
+            # search another source, strip words, or silently replace a failed quote.
             if not isinstance(item, dict) or set(item) != {"source", "quote"}:
-                raise ValueError("Expected source and quote")
+                raise ValueError(f"{location}: expected an evidence_catalog ID")
             source = item["source"]
             quote = sentence(item["quote"], 400)
             if not isinstance(source, str) or source not in texts or quote not in texts[source]:
-                raise ValueError("QA evidence quote does not occur in its source")
-        return items
+                raise ValueError(f"{location}: QA evidence quote does not occur in its source {str(source)[:120]!r}; "
+                                 "select evidence_catalog IDs instead of copying quotes")
+            resolved.append(item)
+        return resolved
 
     def has(items, allowed):
         return any(item["source"] in allowed for item in items)
 
-    def dimension(item):
+    def dimension(item, path):
         score = item["score"]
         if score is not None and (type(score) is not int or score not in range(1, 5)):
             raise ValueError("QA scores must be integers 1..4 or null")
-        quotes = evidence(item["evidence"])
+        quotes = evidence(item["evidence"], path + ".evidence")
         if score is not None and not quotes:
             raise ValueError("Every scored QA dimension requires exact evidence")
         return dict(score=score, justification=sentence(item["justification"]), evidence=quotes)
 
-    objective = dimension(value["objective_quality"])
+    objective = dimension(value["objective_quality"], "objective_quality")
     if objective["score"] is not None and not has(objective["evidence"], {"question"}):
         raise ValueError("Objective clarity needs question evidence")
-    process = {name: dimension(value["process"][name]) for name in DIMENSIONS}
+    process = {name: dimension(value["process"][name], "process." + name) for name in DIMENSIONS}
     answer_type, coverage = value["answer_type"], value["claim_coverage"]
     if answer_type not in {"answer", "abstention", "empty"} or coverage not in {"complete", "partial", "not_applicable"}:
         raise ValueError("Invalid QA answer type or claim coverage")
@@ -165,12 +231,13 @@ def validate_qa(raw, data):
         raise ValueError("Answer claims and coverage are required")
     if coverage == "not_applicable" and claims:
         raise ValueError("Not-applicable claim coverage requires no factual assertions")
-    for claim in claims:
+    for index, claim in enumerate(claims):
         if sentence(claim["text"], 600) not in data["answer"]:
             raise ValueError("Claim must be an exact answer excerpt")
         if claim["verdict"] not in {"supported", "contradicted", "unverifiable"}:
             raise ValueError("Unknown claim verdict")
-        quotes = evidence(claim["evidence"])
+        quotes = evidence(claim["evidence"], f"claims[{index}].evidence")
+        claim["evidence"] = quotes
         if not quotes:
             raise ValueError("Claim checking requires inspected evidence")
         if claim["verdict"] in {"supported", "contradicted"} and not has(quotes, histories or {
@@ -193,12 +260,13 @@ def validate_qa(raw, data):
     issues = value["issues"]
     if not isinstance(issues, list) or len(issues) > 4:
         raise ValueError("Expected at most four critical QA issues")
-    for issue in issues:
+    for index, issue in enumerate(issues):
         name = issue["dimension"]
         if name not in process or process[name]["score"] not in {1, 2}:
             raise ValueError("Critical issue must match a score <=2")
         sentence(issue["explanation"])
-        if not evidence(issue["evidence"]):
+        issue["evidence"] = evidence(issue["evidence"], f"issues[{index}].evidence")
+        if not issue["evidence"]:
             raise ValueError("Critical issue requires evidence")
     if any(p["score"] in {1, 2} and not any(i["dimension"] == name for i in issues) for name, p in process.items()):
         raise ValueError("Every score <=2 requires a critical issue")
@@ -208,7 +276,8 @@ def validate_qa(raw, data):
         raise ValueError("Unknown QA attribution")
     sentence(attribution["justification"])
     lesson = sentence(attribution["proposed_lesson"], 400, empty=True)
-    quotes = evidence(attribution["evidence"])
+    quotes = evidence(attribution["evidence"], "attribution.evidence")
+    attribution["evidence"] = quotes
     rule_ids = attribution["rule_ids"]
     if not isinstance(rule_ids, list) or any(not isinstance(key, str) or key not in procedures for key in rule_ids):
         raise ValueError("Attribution targets must be verified delivered procedural rules")
@@ -230,4 +299,5 @@ def validate_qa(raw, data):
                 answer_type=answer_type, claim_coverage=coverage, claims=claims, issues=issues,
                 attribution=attribution, memory_related=related,
                 memory_diagnosis=attribution["justification"], attribution_status="hypothesis" if related else "unconfirmed",
-                evidence_check="exact_quotes_only; semantic entailment remains model-judged")
+                citation_version=CITATION_VERSION,
+                evidence_check="catalog_ids_or_exact_legacy_quotes; semantic entailment remains model-judged")
