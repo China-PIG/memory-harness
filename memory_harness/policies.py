@@ -178,7 +178,7 @@ class StageProposalPolicy:
                 ):
                     proposals.append(
                         dict(
-                            patch=StagePatch(stage, rule["strategy"]),
+                            patch=StagePatch(rule.get("patch_stage", stage), rule["strategy"]),
                             rule_ref=ref(rule),
                             goal=goal,
                             parameters={},

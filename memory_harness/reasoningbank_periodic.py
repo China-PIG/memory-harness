@@ -1,0 +1,313 @@
+"""Two-arm, chronological LongMemEval study with periodic ReasoningBank maintenance."""
+
+import argparse
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+
+from memory_system.bounded_reasoningbank import LengthBoundedBge, TOKEN_LIMIT, TOKENIZER_SHA, tokenizer
+
+from .benchmark_data import _longmem_history, _rows
+from .benchmark_native import bind, locked, read_json
+from .benchmark_transport import bge_pacing
+from .core import MemoryState
+from .maintenance_memory import MemoryArchive, MemoryVersion, append_experience
+from .reasoningbank_components import ProceduralPolicy, ProceduralWriter
+from .reasoningbank_controller import WindowController, artifact
+from .reasoningbank_stages import EvidenceLocator, StagedReasoningBank
+from .records import ContextPolicy, plain, ref
+from .server_models import make_chat, make_embedder
+from .trajectory_quality import TrajectoryQualityScorer, repairable
+
+
+PROTOCOL = "reasoningbank-system-periodic-v1"
+ARMS = ("native", "harness")
+TASK_FIELDS = {"id", "question", "history"}
+
+
+@dataclass(frozen=True)
+class Stream:
+    tasks: tuple
+    benchmark_ids: tuple
+
+
+def load_stream(data, order_plan=None, expected=500):
+    by_id = {}
+    for row in _rows(data):
+        key = row["question_id"]
+        if key in by_id:
+            raise ValueError("Duplicate LongMemEval question ID")
+        # Project only the observable date, question, speaker and utterance fields.
+        by_id[key] = (f'Question date: {row["question_date"]}\n{row["question"]}',
+                      _longmem_history(row))
+    if len(by_id) != expected:
+        raise ValueError(f"Expected {expected} LongMemEval tasks, got {len(by_id)}")
+    ordered = read_json(order_plan)["task_ids"] if order_plan else list(by_id)
+    if len(ordered) != expected or set(ordered) != by_id.keys():
+        raise ValueError("Order plan must enumerate the entire dataset exactly once")
+    tasks = tuple(dict(id=f"task-{i:04d}", question=by_id[key][0], history=by_id[key][1])
+                  for i, key in enumerate(ordered, 1))
+    return Stream(tasks, tuple(ordered))
+
+
+def online_step(path, runtime, writer, archive, version, task, seed):
+    version_ref = archive.save(version)
+    binding = [version_ref, task, seed]
+    def execute():
+        try:
+            return runtime.run(version, task, seed)
+        except (ValueError, RuntimeError, OSError) as exc:
+            return dict(trace=dict(status="execution_error", error=str(exc), delivery_verified=False))
+    result = artifact(path / "run.json", binding, execute)
+    trace = result["trace"]
+    if not trace.get("delivery_verified"):
+        return version, dict(task=task, result=result, version_ref=version_ref,
+                             after_ref=version_ref, learning_status="skipped")
+
+    def learn():
+        try:
+            lessons, calls = writer.learn(task, result)
+            after = append_experience(version, task["id"], task["question"], lessons, ref(trace))
+            return dict(status="learned", after_ref=archive.save(after), memory_items=lessons, calls=calls)
+        except (ValueError, TypeError, RuntimeError, OSError, KeyError) as exc:
+            return dict(status="writer_error", after_ref=version_ref, error=str(exc))
+
+    receipt = artifact(path / "experience.json", [binding, ref(trace)], learn)
+    return archive.read(receipt["after_ref"]), dict(task=task, result=result, version_ref=version_ref,
+                                                    after_ref=receipt["after_ref"],
+                                                    learning_status=receipt["status"])
+
+
+def schedule_rollback(root, seed, component, prior_window):
+    """Schedule an audited component rollback at the next untouched Harness window."""
+    root = Path(root)
+    with locked(root):
+        registration = read_json(root / "registration.json")
+        if registration["protocol"] != PROTOCOL or seed not in registration["seeds"]:
+            raise ValueError("Seed does not belong to this study")
+        arm = root / f"seed-{seed}" / "harness"
+        windows = arm / "windows"
+        checkpoints = sorted(windows.glob("*/checkpoint.json"))
+        if not 1 <= prior_window <= len(checkpoints):
+            raise ValueError("Select a completed window in this Harness arm")
+        latest = read_json(checkpoints[-1])
+        every, total = registration["every"], registration["total"]
+        next_start = len(checkpoints) * every + 1
+        if next_start > total or (arm / "stream" / f"task-{next_start:04d}" / "run.json").exists():
+            raise ValueError("Rollback requires an upcoming window whose first task has not run")
+        target = read_json(checkpoints[prior_window - 1])
+        archive = MemoryArchive(arm / "versions")
+        before = latest["after_ref"]
+        after = archive.rollback(before, target["after_ref"], component)
+        pending = windows / f"{len(checkpoints) + 1:04d}" / "rollback.json"
+        bind(pending, dict(component=component, before_ref=before, after_ref=after,
+                           source_ref=target["after_ref"], source_window=prior_window))
+        return pending
+
+
+def cycle_summary(cycles):
+    windows = [c["maintenance"] for c in cycles if c["maintenance"] is not None]
+    return dict(windows=len(windows), bank_commits=sum(w["committed"]["bank"] for w in windows),
+                policy_commits=sum(w["committed"]["policy"] for w in windows),
+                routes=dict(Counter(r["route"] for w in windows for r in w["routes"])),
+                scoring_status=dict(Counter(r["quality_status"] for w in windows for r in w["routes"])))
+
+
+def run_periodic(tasks, root, factory, *, every=10, seeds=(42, 43), context=ContextPolicy(),
+                 registration=None):
+    if type(every) is not int or every < 1 or not tasks:
+        raise ValueError("Provide tasks and a positive maintenance interval")
+    if not seeds or any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds):
+        raise ValueError("Task seeds must be distinct integers")
+    for i, task in enumerate(tasks, 1):
+        if (set(task) != TASK_FIELDS or task["id"] != f"task-{i:04d}"
+                or not isinstance(task["question"], str) or not task["question"].strip()
+                or not isinstance(task["history"], list) or not task["history"]
+                or any(not isinstance(text, str) or not text for text in task["history"])):
+            raise ValueError("Task stream requires neutral IDs and public question/history fields")
+    root = Path(root)
+    rows, cycles, heads = [], [], {}
+    with locked(root):
+        bind(root / "registration.json", dict(protocol=PROTOCOL, arms=ARMS, every=every,
+             seeds=seeds, stream_ref=ref(tasks), total=len(tasks), context=context, configuration=registration))
+        for seed in seeds:
+            heads[str(seed)] = {}
+            for arm in ARMS:
+                arm_root = root / f"seed-{seed}" / arm
+                archive = MemoryArchive(arm_root / "versions")
+                history = MemoryVersion(MemoryState(()), context)
+                runtime, writer, controller = factory(arm, seed, arm_root, archive)
+                for start in range(0, len(tasks), every):
+                    number = start // every + 1
+                    batch = tasks[start:start + every]
+                    prefix = arm_root / "windows" / f"{number:04d}"
+                    checkpoint = prefix / "checkpoint.json"
+                    if checkpoint.exists():
+                        cycle = read_json(checkpoint)
+                        if cycle["before_ref"] != archive.save(history):
+                            raise ValueError("Saved window does not descend from the current head")
+                        rows.extend(cycle["rows"])
+                        cycles.append(cycle)
+                        history = archive.read(cycle["after_ref"])
+                        continue
+                    before_ref = archive.save(history)
+                    rollback_path = prefix / "rollback.json"
+                    rollback = read_json(rollback_path) if rollback_path.exists() else None
+                    if rollback:
+                        if rollback["before_ref"] != before_ref:
+                            raise ValueError("Rollback belongs to a different live head")
+                        history = archive.read(rollback["after_ref"])
+                    completed, online = [], []
+                    for i, task in enumerate(batch, start + 1):
+                        path = arm_root / "stream" / task["id"]
+                        public_input = root / "observed-inputs" / (task["id"] + ".json")
+                        if not public_input.exists():
+                            bind(public_input, task)
+                        print(f"{arm} seed={seed} {i}/{len(tasks)}", flush=True)
+                        history, row = online_step(path, runtime, writer, archive, history, task, seed)
+                        trace = row["result"]["trace"]
+                        if trace.get("delivery_verified"):
+                            completed.append(row)
+                        online.append(dict(task_id=task["id"], ordinal=i, arm=arm, seed=seed, window=number,
+                                           answer=trace.get("answer") if trace.get("delivery_verified") else None,
+                                           status=trace["status"], learning_status=row["learning_status"],
+                                           before_ref=row["version_ref"], after_ref=row["after_ref"],
+                                           observed_input=str(public_input.relative_to(root)),
+                                           artifact=str((path / "run.json").relative_to(root))))
+                    base = archive.save(history)
+                    maintenance = None
+                    if arm == "harness" and len(batch) == every:
+                        history, maintenance = controller.maintain(completed, history, seed, prefix / "maintenance")
+                    cycle = dict(arm=arm, seed=seed, window=number, before_ref=before_ref,
+                                 pre_maintenance_ref=base, after_ref=archive.save(history),
+                                 head=archive.refs(history), rows=online, maintenance=maintenance,
+                                 rollback=rollback, completed_tasks=len(completed),
+                                 affects_later_predictions=start + len(batch) < len(tasks))
+                    if maintenance:
+                        print(f"maintenance seed={seed} window={number} "
+                              f"committed={maintenance['committed']}", flush=True)
+                    bind(checkpoint, cycle)
+                    rows.extend(online)
+                    cycles.append(cycle)
+                heads[str(seed)][arm] = dict(version_ref=archive.save(history), **archive.refs(history))
+        faults = any(r["answer"] is None or r["learning_status"] != "learned" for r in rows)
+        report = dict(protocol=PROTOCOL, status="completed_with_errors" if faults else "completed",
+                      task_count=len(tasks),
+                      rows=rows, cycles=[{k: v for k, v in c.items() if k not in {"rows", "maintenance"}}
+                                       for c in cycles], final_heads=heads, maintenance=cycle_summary(cycles),
+                      summary={arm: dict(predictions=sum(r["answer"] is not None for r in rows if r["arm"] == arm),
+                                         learning=dict(Counter(r["learning_status"] for r in rows if r["arm"] == arm)))
+                               for arm in ARMS})
+        bind(root / "report.json", report)
+    return report
+
+
+def source_refs():
+    here = Path(__file__).parent
+    files = sorted(file for file in here.glob("reasoningbank_*.py")
+                   if file.name != "reasoningbank_benchmark.py") + [
+        here / name for name in ("maintenance_memory.py", "model_output.py", "server_models.py",
+                                 "trajectory_quality.py", "trajectory_v3.py", "stage_replay.py",
+                                 "stage_analysis.py", "stage_aggregation.py", "stages.py", "evidence.py",
+                                 "benchmark_evidence.py", "benchmark_multi_passages.py", "benchmark_candidates.py",
+                                 "context.py", "agents.py", "policies.py", "view.py", "records.py",
+                                 "benchmark_data.py", "benchmark_transport.py", "memory_operation_agent_p1.md")]
+    files += [here.parent / "memory_system" / name for name in ("prefix_passages.py", "reasoningbank/retrieval.py",
+                                                                   "bounded_reasoningbank.py")]
+    return {str(file.relative_to(here.parent)): ref(file.read_text()) for file in files}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--order-plan", type=Path, help="Optional previous 500-question study plan")
+    parser.add_argument("--maintenance-every", type=int, default=10)
+    parser.add_argument("--seeds", type=int, nargs="+", default=(42, 43))
+    parser.add_argument("--replay-seeds", type=int, nargs="+", help="Defaults to the original task seed")
+    parser.add_argument("--threshold", type=float, default=0.75)
+    parser.add_argument("--memory-attempts", type=int, default=3)
+    parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--preflight", action="store_true", help="Probe all configured runtime roles before executing")
+    parser.add_argument("--rollback", choices=("bank", "policy"))
+    parser.add_argument("--rollback-seed", type=int)
+    parser.add_argument("--rollback-window", type=int, help="Restore this completed Harness window component")
+    args = parser.parse_args(argv)
+    if args.rollback:
+        if args.rollback_seed is None or args.rollback_window is None:
+            parser.error("--rollback requires --rollback-seed and --rollback-window")
+        print(schedule_rollback(args.out, args.rollback_seed, args.rollback, args.rollback_window))
+        return
+    if args.data is None:
+        parser.error("--data is required to prepare or run the study")
+    if args.maintenance_every < 1 or args.memory_attempts < 0:
+        parser.error("Maintenance interval must be positive and memory attempts nonnegative")
+    if len(set(args.seeds)) != len(args.seeds) or (
+        args.replay_seeds and len(set(args.replay_seeds)) != len(args.replay_seeds)
+    ):
+        parser.error("Task and replay seeds must each be unique")
+    if not args.prepare_only and args.config is None:
+        parser.error("--config is required when running models")
+    repairable({}, args.threshold)
+    stream = load_stream(args.data, args.order_plan)
+    # The mapping lives outside the maintenance state and is consumed only by evaluation.
+    with locked(args.out):
+        bind(args.out / "benchmark-index.json", dict(protocol=PROTOCOL, dataset="LongMemEval-S cleaned",
+             stream_ref=ref(stream.tasks), tasks=dict(zip((t["id"] for t in stream.tasks),
+                                                         stream.benchmark_ids, strict=True))))
+    if args.prepare_only:
+        print(f"Prepared {len(stream.tasks)} LongMemEval tasks, maintenance every {args.maintenance_every}", flush=True)
+        return
+    config = read_json(args.config)
+    baseline = config.get("baseline", {})
+    context = ContextPolicy(baseline.get("context_strategy", "plain-fields-v1"),
+                            baseline.get("memory_chars", 12000))
+    if (context.version != "plain-fields-v1" or type(context.memory_chars) is not int or context.memory_chars < 1
+            or baseline.get("top_n", 5) != 5):
+        parser.error("This study uses native top-5 factual recall and plain-fields-v1 with a positive shared budget")
+    try:
+        tokenizer()
+    except FileNotFoundError as exc:
+        parser.error(f"Install the pinned BGE tokenizer with the existing offline assets installer: {exc}")
+    roles = ("task", "trajectory_judge", "decision", "experience_writer")
+
+    def factory(arm, seed, path, archive):
+        task = make_chat(config["task"], "task", seed)
+        embedder = LengthBoundedBge(make_embedder(config.get("memory_embedding")))
+        runtime = StagedReasoningBank(embedder, task, path / "cache" / "embeddings.sqlite")
+        writer = ProceduralWriter(make_chat(config["experience_writer"], "experience_writer", seed))
+        controller = None
+        if arm == "harness":
+            judge = make_chat(config["trajectory_judge"], "trajectory_judge", seed)
+            evidence = make_chat(config.get("evidence_locator", config["trajectory_judge"]), "evidence_locator", seed)
+            controller = WindowController(runtime, TrajectoryQualityScorer(judge, "trajectory-quality-v3"),
+                EvidenceLocator(evidence), ProceduralPolicy(make_chat(config["decision"], "decision", seed)),
+                archive, threshold=args.threshold, memory_attempts=args.memory_attempts, replay_seeds=args.replay_seeds)
+        return runtime, writer, controller
+
+    if args.preflight:
+        seed = args.seeds[0]
+        for role in (*roles, "evidence_locator"):
+            section = config.get(role, config["trajectory_judge"]) if role == "evidence_locator" else config[role]
+            model = make_chat(section, role, seed)
+            model.complete([dict(role="user", content="Reply with the single word READY.")])
+            print(f"{role} is responding", flush=True)
+        with bge_pacing(args.out):
+            make_embedder(config.get("memory_embedding")).embed(["Health check"])
+        print("memory_embedding is responding", flush=True)
+
+    registration = dict(config={name: config[name] for name in roles},
+                        memory_embedding=config.get("memory_embedding"),
+                        evidence_locator=config.get("evidence_locator"),
+                        threshold=args.threshold, memory_attempts=args.memory_attempts,
+                        replay_seeds=args.replay_seeds, sources=source_refs(),
+                        embedding_tokenizer=TOKENIZER_SHA, embedding_token_limit=TOKEN_LIMIT)
+    with bge_pacing(args.out):
+        report = run_periodic(stream.tasks, args.out, factory, every=args.maintenance_every, seeds=args.seeds,
+                              context=context, registration=registration)
+    print(plain(dict(arms=report["summary"], maintenance=report["maintenance"])), flush=True)
+
+
+if __name__ == "__main__":
+    main()

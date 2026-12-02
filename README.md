@@ -189,3 +189,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[sqlite]'
 .venv/bin/python -m unittest discover -s tests -v
 ```
+
+### ReasoningBank 周期维护对照实验
+
+原生 ReasoningBank 与 ReasoningBank + Harness 分别连续完成 LongMemEval 500 题。Harness 每 10 题维护经验库和证据交付策略，使用当前已完成窗口配对重放，并在下一题启用验收通过的版本。[运行和评估命令](assets/reasoningbank-system-periodic.md)
