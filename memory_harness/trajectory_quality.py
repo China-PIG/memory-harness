@@ -41,12 +41,12 @@ def public_trajectory(question, trace):
                 events=[deepcopy(e) for e in trace.get("events", []) if e.get("type") in kinds])
 
 
-def json_object(raw):
+def json_object(raw, *, allow_unescaped_controls=False):
     if isinstance(raw, str):
         raw = raw.strip()
         if raw.startswith("```json") and raw.endswith("```"):
             raw = raw[7:-3]
-        raw = json.loads(raw)
+        raw = json.loads(raw, strict=not allow_unescaped_controls)
     if not isinstance(raw, dict):
         raise ValueError("Expected a JSON object")
     return raw

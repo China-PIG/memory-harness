@@ -88,8 +88,10 @@ class ExpeLWriter:
                 return record["raw"]
 
         model = CachedModel()
-        _, raw, attempts = validated_completion(model, messages, lambda raw: validate(json_object(raw)))
-        return dict(raw=raw, calls=model.calls, output_attempts=attempts)
+        # Writers sometimes put literal line breaks in prose inside JSON strings.
+        value, raw, attempts = validated_completion(model, messages,
+            lambda raw: validate(json_object(raw, allow_unescaped_controls=True)))
+        return dict(value=value, raw=raw, calls=model.calls, output_attempts=attempts)
 
     @staticmethod
     def text_response(value, field, limit):
@@ -128,7 +130,7 @@ class ExpeLWriter:
             record = self.generate(label, messages, validator, complete=complete)
             calls.extend(record["calls"])
             outputs.append(dict(label=label, attempts=record["output_attempts"]))
-            return json_object(record["raw"])
+            return record["value"]
 
         for index, result in enumerate(attempts):
             score = result.get("score")
@@ -147,10 +149,7 @@ class ExpeLWriter:
                          "Do not fabricate tool use or reasoning steps. This is a procedural abstraction, "
                          "not a verbatim trajectory. Return JSON {\"demonstration\":\"...\"}, at most 2000 characters."),
                     dict(role="user", content=canonical(trajectory))])
-                text = response.get("demonstration")
-                if not isinstance(text, str) or not text.strip() or len(text) > 2000:
-                    raise ValueError("Invalid successful procedural demonstration")
-                item["demonstration"] = text
+                item["demonstration"] = response["demonstration"]
             key = self.pool.save(item)
             if key not in native["attempts"]:
                 native["attempts"].append(key)
@@ -234,8 +233,7 @@ class ExpeLWriter:
                 "Do not copy trajectories as rules; only emit supported native rule operations."),
                 dict(role="user", content=canonical(dict(pair=pair, rules=rule_list(current.state))))]
             response = self.generate(f"intervention-{index}", messages, self.operations_response, complete=complete)
-            operations = json_object(response["raw"]).get("operations")
-            validate_operations(operations)
+            operations = response["value"]["operations"]
             for op in operations:
                 if "content" in op:
                     general_rule(op["content"])
@@ -352,11 +350,8 @@ class ExpeLHarness(LongitudinalHarness):
             record = self.writer.reflection(episode, previous, reflections,
                 complete=lambda label, messages, **options: cached(f"reflection-{index}/" + label,
                     lambda: self.writer.model.complete(messages, **options)))
-            text = json_object(record["raw"]).get("reflection")
-            if not isinstance(text, str) or not text.strip() or len(text) > 4000:
-                raise ValueError("Invalid native retry reflection")
             calls.extend(record["calls"])
-            reflections.append(text)
+            reflections.append(record["value"]["reflection"])
             retry = replace(version, state=replace(version.state, native={**version.state.native,
                 "active_reflections": dict(task_key=task_key(episode), texts=list(reflections))}))
             attempts.append(self.execute(path + f".expel/retry-{index}/run.json", retry, episode, result["seed"]))
