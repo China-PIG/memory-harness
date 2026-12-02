@@ -95,6 +95,59 @@ class ExpeLOutputTests(TestCase):
             self.assertEqual(after.state.U, memory().state.U)
             self.assertEqual(len(details['output_validation'][-1]['attempts']), 2)
 
+    def test_successful_batch_retries_missing_and_removed_rule_references(self):
+        original = memory()
+        key = original.state.U[0].id
+        invalid_updates = (
+            [dict(kind='ADD', content='Inspect the surrounding context.'),
+             dict(kind='UPVOTE', id='expel:rule:missing')],
+            [dict(kind='DOWNVOTE', id=key), dict(kind='DOWNVOTE', id=key),
+             dict(kind='EDIT', id=key, content=GOOD)],
+        )
+        for operations in invalid_updates:
+            with self.subTest(operations=operations), TemporaryDirectory() as tmp:
+                model = Model([('{"demonstration":"Check applicability."}', 'stop'),
+                    (json.dumps(dict(operations=operations)), 'stop'),
+                    (json.dumps(dict(operations=[dict(kind='UPVOTE', id=key)])), 'stop')])
+                writer = ExpeLWriter(model, TrajectoryPool(tmp), success_batch_size=1)
+                after, details = writer.update(original, episode(), [result('correct', 1)])
+
+                self.assertEqual([(u.id, u.native['importance']) for u in after.state.U], [(key, 3)])
+                self.assertEqual(original.state.U[0].native['importance'], 2)
+                self.assertEqual(after.state.native['pending_successes'], [])
+                self.assertEqual([op['kind'] for op in details['native_operations']], ['UPVOTE'])
+                failed, accepted = details['output_validation'][-1]['attempts']
+                self.assertIn('Unknown ExpeL rule', failed['error'])
+                self.assertEqual(accepted['status'], 'validated')
+                messages = model.calls[-1]['request']['messages']
+                self.assertEqual(messages[:-1], model.calls[-2]['request']['messages'])
+                self.assertIn('copy an exact ID', messages[-1]['content'])
+
+    def test_exhausted_rule_retries_leave_a_batch_error_receipt(self):
+        with TemporaryDirectory() as tmp:
+            original = memory(GOOD)
+            h = components(tmp, original)
+            h.writer.success_batch_size = 1
+            raw = json.dumps(dict(operations=[dict(kind='UPVOTE', id='expel:rule:missing')]))
+            h.writer.model = Model([('{"demonstration":"Check applicability."}', 'stop'),
+                (raw, 'stop'), (raw, 'stop')])
+            task = episode()
+            captured = h.execute('original/run.json', original, task, 42)
+            prefix = 'seed-42/batches/0001/native'
+
+            with self.assertRaises(OutputValidationError):
+                h.batch_learn(prefix, original, [dict(task=task, result=captured)], [])
+
+            batch = Path(tmp) / prefix
+            self.assertFalse((batch / 'experience-feedback/experience.json').exists())
+            receipt = json.loads((batch / 'experience-feedback/writer-error.json').read_text())
+            self.assertEqual(receipt['failure_type'], 'invalid_output')
+            self.assertEqual(len(receipt['output_attempts']), 2)
+            self.assertIn('expel:rule:missing', receipt['error'])
+            attempts = list((batch / 'experience.json.expel/task-0').glob('successes-*.json'))
+            self.assertEqual(len(attempts), 2)
+            self.assertTrue(all(json.loads(path.read_text())['raw'] == raw for path in attempts))
+
     def test_cached_failed_and_successful_attempts_do_not_repeat_on_resume(self):
         with TemporaryDirectory() as tmp:
             h, original = components(tmp, memory()), memory()

@@ -8,6 +8,7 @@ from .expel import ExpeLHarness
 from .expel_intervention import SCHEMA, apply, parse, record
 from .longitudinal import study_cost
 from .maintenance_memory import transplant
+from .model_output import OutputValidationError
 from .records import plain, ref, canonical
 from .trajectory_quality import score_result
 
@@ -199,7 +200,14 @@ class HGELHarness(ExpeLHarness):
                 originals=[dict(task_id=e['task']['id'], trajectory_ref=ref(e['result']),
                     memory_ref=e['result']['binding']['memory_ref']) for e in experiences],
                 interventions=interventions, control_experiences=plain(control_experiences))
-        receipt = self.artifact(prefix + '/experience-feedback/experience.json', learn)
+        try:
+            receipt = self.artifact(prefix + '/experience-feedback/experience.json', learn)
+        except OutputValidationError as exc:
+            self.artifact(prefix + '/experience-feedback/writer-error.json', lambda: dict(
+                status='writer_error', memory_before_ref=ref(version), error=str(exc),
+                failure_type=exc.failure_type, output_attempts=exc.attempts))
+            exc.add_note(f'ExpeL batch writer failed at {prefix}')
+            raise
         return self.archive.read(receipt['memory_ref'])
 
 

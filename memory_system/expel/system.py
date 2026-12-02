@@ -79,7 +79,7 @@ def apply_operations(state, operations, source_ref, *, allowed_ids=None):
                 raise ValueError("Cannot edit a rule outside the delivered complete snapshot")
             position = next((i for i, u in enumerate(units) if u.id == key), None)
             if position is None:
-                raise ValueError("Unknown ExpeL rule")
+                raise ValueError(f"Unknown ExpeL rule at operation {index + 1} ({kind}): {key[:100]!r}")
             unit = units[position]
             count = unit.native["importance"] + (-1 if kind == "DOWNVOTE" else 1)
             if count == 0:
