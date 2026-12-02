@@ -269,3 +269,32 @@ python -m unittest tests.test_expel_stream tests.test_expel_batch tests.test_exp
 ```
 
 模拟结果只证明调度、反馈和恢复逻辑可运行；真实 500 题运行结果才用于持续学习效果分析。
+
+
+## ExpeL Writer 空输出或截断的处理
+
+GLM-5.3 的 max_tokens 同时覆盖思考与最终回答。若调用账本显示
+finish_reason=length、output_tokens 等于预算且最终 content 为空，应记为输出截断，
+不能将思维链当作有效回答，也不能把空对象当成成功经验。
+
+ExpeLWriter 的反思、示例抽象、原生规则提炼和 intervention-aware 提炼现在统一使用
+已有 validated_completion 协议。output_retry 未配置时仍只调用一次；配置 attempts=2
+时最多生成两次，第二次可提高输出预算。空内容、截断、无效 JSON 和 schema 错误
+可以有限重试；HTTP、鉴权、网络错误不进入格式重试。规则只在完整输出通过协议
+校验后应用，不重复执行 Memory Operation。每次返回和失败调用分别缓存并计入成本。
+重试耗尽仍明确报错，绝不伪造成功 Demonstration。
+
+使用现有生成器创建新配置（不覆盖旧配置）：
+
+```bash
+python scripts/configure-glm-output.py --config server-hgel.json --out server-hgel-output-v2.json
+```
+
+GLM 辅助角色初始预算为 16384、超时至少 600 秒；答案裁判使用 low，其他辅助角色
+使用 high 思考强度。轨迹评分、答案裁判和 ExpeL Writer 最多尝试两次，第二次预算
+上限 32768。Operation Agent 不增加自动操作重试。更大预算不保证模型一定输出有效结果。
+
+已记录 writer_error 的目录不能通过直接重跑恢复；外层终态错误和内部失败回执会被缓存。
+由于源码与模型配置发生变化，应保留旧目录审计，在新根 hgel-stream-002 启动。
+数据和 BGE tokenizer 仍复用已有文件，只需用现有离线安装器对新根安装评分规则。
+无需下载资源包或重新安装依赖。不要删除旧失败回执来静默改变同一次实验的策略。

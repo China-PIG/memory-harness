@@ -114,6 +114,7 @@ class ModelOutputTests(TestCase):
         self.assertEqual(updated["task"], original["task"])
         self.assertEqual(updated["memory_embedding"], original["memory_embedding"])
         self.assertEqual(updated["trajectory_judge"]["output_retry"], dict(attempts=2, max_tokens=32768))
+        self.assertEqual(updated["experience_writer"]["output_retry"], dict(attempts=2, max_tokens=32768))
         self.assertEqual(updated["answer_judge"]["request_options"]["reasoning_effort"], "low")
 
 

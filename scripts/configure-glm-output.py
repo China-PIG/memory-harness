@@ -18,7 +18,7 @@ def configure(original):
         values["max_tokens"] = 16384
         values["timeout"] = max(values.get("timeout", 300), 600)
         values.setdefault("request_options", {})["reasoning_effort"] = "low" if role == "answer_judge" else "high"
-        if role in {"trajectory_judge", "answer_judge"}:
+        if role in {"trajectory_judge", "answer_judge", "experience_writer"}:
             values["output_retry"] = dict(attempts=2, max_tokens=32768)
     return config
 
@@ -32,7 +32,7 @@ def main(argv=None):
     with args.out.open("x", encoding="utf-8") as stream:
         stream.write(json.dumps(config, ensure_ascii=False, indent=2) + "\n")
     print("Created:", args.out)
-    print("Validated-output roles: trajectory_judge, answer_judge; attempts=2; budgets=16384/32768")
+    print("Validated-output roles: trajectory_judge, answer_judge, ExpeL experience_writer; attempts=2; budgets=16384/32768")
 
 
 if __name__ == "__main__":

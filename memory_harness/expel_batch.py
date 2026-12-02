@@ -184,10 +184,13 @@ class HGELHarness(ExpeLHarness):
         return self.artifact(prefix + '/proposal.json', audit)
 
     def batch_learn(self, prefix, version, experiences, interventions, *, control_experiences=()):
-        def complete(label, messages):
+        def complete(label, messages, **options):
             def call():
                 offset = len(self.writer.model.calls)
-                return dict(raw=self.writer.model.complete(messages), calls=deepcopy(self.writer.model.calls[offset:]))
+                try:
+                    return dict(raw=self.writer.model.complete(messages, **options), calls=deepcopy(self.writer.model.calls[offset:]))
+                except Exception as exc:
+                    return dict(error=f'{type(exc).__name__}: {exc}', calls=deepcopy(self.writer.model.calls[offset:]))
             return self.artifact(prefix + '/experience.json.expel/' + label + '.json', call)
         def learn():
             after, details = self.writer.learn_batch(version, experiences, interventions=interventions,

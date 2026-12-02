@@ -196,6 +196,7 @@ class LongitudinalHarness:
                 return dict(binding=binding, status="learned", memory_ref=self.archive.save(after), **details)
             except Exception as exc:
                 return dict(binding=binding, status="writer_error", error=f"{type(exc).__name__}: {exc}",
+                            failure_type=getattr(exc, "failure_type", None), output_attempts=getattr(exc, "attempts", None),
                             calls=deepcopy(model.calls[offset:]) if model else [])
         record = self.artifact(path, learn)
         if record["binding"] != binding:
