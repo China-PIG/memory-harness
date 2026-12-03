@@ -16,20 +16,42 @@ from .view import ViewEditor
 class MemoryVersion:
     state: MemoryState
     policy: ContextPolicy = ContextPolicy()
+    delivery: str = "native"
 
 
 class MemoryArchive:
     """Content addressed immutable versions; branch heads live in study receipts."""
 
-    def __init__(self, path):
+    def __init__(self, path, *, partitioned=False):
         self.path = Path(path)
+        self.partitioned = partitioned
 
     def save(self, version):
-        return save_new(self.path, plain(version))
+        return save_new(self.path, self.refs(version) if self.partitioned else plain(version))
+
+    def refs(self, version):
+        return dict(bank_ref=save_new(self.path / "banks", plain(version.state)),
+                    policy_ref=save_new(self.path / "policies", dict(context=plain(version.policy),
+                                                                      delivery=version.delivery)))
 
     def read(self, key):
         raw = load(self.path, key)
-        return MemoryVersion(restore_state(raw["state"]), ContextPolicy(**raw["policy"]))
+        if "state" in raw:
+            return MemoryVersion(restore_state(raw["state"]), ContextPolicy(**raw["policy"]),
+                                 raw.get("delivery", "native"))
+        bank = load(self.path / "banks", raw["bank_ref"])
+        policy = load(self.path / "policies", raw["policy_ref"])
+        return MemoryVersion(restore_state(bank), ContextPolicy(**policy["context"]), policy["delivery"])
+
+    def rollback(self, current_ref, previous_ref, component):
+        current, previous = self.read(current_ref), self.read(previous_ref)
+        if component == "bank":
+            version = replace(current, state=previous.state)
+        elif component == "policy":
+            version = replace(current, policy=previous.policy, delivery=previous.delivery)
+        else:
+            raise ValueError("Expected bank or policy")
+        return self.save(version)
 
 
 def from_bank(rows, policy=ContextPolicy()):
@@ -79,7 +101,7 @@ def apply_decision(version, snapshot, decision):
     return replace(version, state=state)
 
 
-def transplant(before, after, current):
+def transplant(before, after, current, *, use_patch_position=False):
     """Apply a verified historical patch to the current bank; reject stale/conflicting edits."""
     old, new, live = ({u.id: u for u in v.state.U} for v in (before, after, current))
     changed = {key for key in old.keys() | new.keys() if old.get(key) != new.get(key)}
@@ -101,12 +123,17 @@ def transplant(before, after, current):
         positions = {u.id: i for i, u in enumerate(units)}
         following = next((u.id for u in after.state.U[index + 1:] if u.id in positions), None)
         previous = next((u.id for u in reversed(after.state.U[:index]) if u.id in positions), None)
+        fallback = min(index, len(units)) if use_patch_position else len(units)
         position = (positions[following] if following is not None else
-                    positions[previous] + 1 if previous is not None else len(units))
+                    positions[previous] + 1 if previous is not None else fallback)
         units.insert(position, unit)
     state = MemoryState(tuple(units), *(
         getattr(after.state, field) if getattr(before.state, field) != getattr(after.state, field)
         else getattr(current.state, field) for field in ("R", "P", "native")))
     from .view import validate
     validate(state)
-    return MemoryVersion(state, after.policy if after.policy != before.policy else current.policy)
+    if before.delivery != after.delivery:
+        if current.delivery != before.delivery:
+            raise ValueError("Delivery strategy changed since capture")
+        current = replace(current, delivery=after.delivery)
+    return replace(current, state=state, policy=after.policy if after.policy != before.policy else current.policy)

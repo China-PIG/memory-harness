@@ -84,7 +84,7 @@ class ContextPipeline:
             for key, value in unit.fields.items():
                 raw_content = key == Attribute.CONTENT and isinstance(value, str)
                 text = field_text(key, value)
-                shown = append(text, unit.id, key, partial=raw_content)
+                shown = append(text, unit.id, key, partial=raw_content and not unit.native.get("whole_content"))
                 if shown is not None:
                     fields[key] = shown if raw_content else deepcopy(value)
             if fields:

@@ -39,11 +39,15 @@ def parse(raw):
         if d.get('proposal') is not None:
             raise ValueError('NOOP cannot contain operations')
         return d
-    p = d.get('proposal', {})
+    p = d.get('proposal')
+    if not isinstance(p, dict):
+        raise ValueError('Expected a rule proposal object')
     ops = p.get('operations')
     if p.get('kind') != 'expel_operations' or not isinstance(ops, list) or not 1 <= len(ops) <= 12:
         raise ValueError('Only rule operations are allowed')
     for op in ops:
+        if not isinstance(op, dict):
+            raise ValueError('Expected a rule operation object')
         kind = op.get('kind')
         keys = {'kind', 'content'} if kind == 'ADD' else {'kind', 'id', 'content'} if kind == 'EDIT' else {'kind', 'id'}
         if kind not in ('ADD', 'EDIT', 'DELETE') or set(op) != keys:
@@ -86,7 +90,7 @@ def record(version, episode, result):
     return data
 
 
-def apply(version, trajectory, decision):
+def apply(version, trajectory, decision, *, origin='hgel'):
     d = parse(decision)
     if trajectory['memory']['version'] != ref(version):
         raise ValueError('Stale memory version')
@@ -103,8 +107,8 @@ def apply(version, trajectory, decision):
             state = replace(state, U=tuple(u for u in state.U if u.id != op['id']))
             changes = [dict(kind='DELETE', id=op['id'], source_ref=source)]
         else:
-            state, changes = apply_operations(state, [op], source + ref(op), allowed_ids=allowed)
-        receipts.extend(dict(c, origin='hgel', before=before, reason=d['rationale'],
+            state, changes = apply_operations(state, [op], ref([source, op]), allowed_ids=allowed)
+        receipts.extend(dict(c, origin=origin, before=before, reason=d['rationale'],
                              trajectory_id=trajectory['trajectory_id'], memory_version=ref(version)) for c in changes)
     return replace(version, state=validate_state(state)), receipts
 

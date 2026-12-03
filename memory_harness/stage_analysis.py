@@ -76,14 +76,15 @@ def search_arms(capabilities):
     def patches(stage):
         return [
             StagePatch(stage, name)
-            for name in supported[stage]
+            for name in supported.get(stage, ())
             if stage not in capabilities["fused"]
             and name not in capabilities["disabled"]
-            and name not in ("native", "rerun-native-v1")
+            and (name != capabilities.get("current_delivery") if stage == "delivery"
+                 else name not in ("native", "rerun-native-v1"))
         ]
 
     recall, rank = patches("recall"), patches("rank")
-    groups = [[p] for p in recall + rank] + [
+    groups = [[p] for p in recall + rank + patches("delivery")] + [
         list(pair) for pair in product(recall, rank)
     ]
     return {

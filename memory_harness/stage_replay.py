@@ -121,16 +121,29 @@ def replay_events(events, replay):
 
 
 class StageReplayHarness:
-    def __init__(self, contexts, recall=None, rank=None, pipeline=None):
+    def __init__(self, contexts, recall=None, rank=None, pipeline=None, *, delivery=None, default_delivery=None):
         self.contexts = contexts
         self.pipeline = pipeline
         self.recalls = dict(recall or {})
+        self.deliveries = dict(delivery or {})
+        self.default_delivery = default_delivery
+        if self.deliveries and default_delivery not in self.deliveries:
+            raise ValueError("Default delivery strategy must be registered")
         self.rankers = {
             "native": native_rank,
             "reverse": reverse_rank,
             "lexical-v1": lexical_rank,
             **(rank or {}),
         }
+
+    def prepare_delivery(self, ranked, seed, policy, strategy):
+        started = monotonic()
+        delivered = self.deliveries[strategy](ranked, policy)
+        prepared = self.contexts.prepare_retrieval(delivered, seed, policy)
+        record = dict(stage="delivery", strategy=strategy, input_ref=ref((ranked, seed, policy)),
+                      output_ref=ref(prepared), output=prepared,
+                      cost=dict(wall_clock_ms=(monotonic() - started) * 1000, model_calls=0, reused=False))
+        return delivered, prepared, record
 
     def run_events(self, events, **plan):
         """Replay each recorded query with its own seed and policy, preserving event order."""
@@ -181,6 +194,16 @@ class StageReplayHarness:
             return dict(
                 report, status="invalid_request", error="Invalid comparison arms"
             )
+        if any(
+            len({p.stage for p in patches}) != len(patches) for patches in arms.values()
+        ):
+            return dict(report, status="invalid_request", error="Multiple patches to same stage")
+        if any(
+            p.strategy not in self.deliveries
+            for patches in arms.values() for p in patches if p.stage == "delivery"
+        ):
+            return dict(report, status="unsupported", error="Unknown delivery strategy")
+        upstream = {arm: [p for p in patches if p.stage != "delivery"] for arm, patches in arms.items()}
         staged = isinstance(checkpoint, StageCheckpoint)
         if staged:
             if not self.pipeline:
@@ -188,7 +211,7 @@ class StageReplayHarness:
                     report, status="unsupported", error="Stage factories required"
                 )
             try:
-                self.pipeline.validate_plan(checkpoint, arms)
+                self.pipeline.validate_plan(checkpoint, upstream)
             except (ValueError, NotImplementedError) as e:
                 return dict(
                     report,
@@ -199,14 +222,7 @@ class StageReplayHarness:
                 )
             cache = {}
         else:
-            for patches in arms.values():
-                stages = [p.stage for p in patches]
-                if len(set(stages)) != len(stages):
-                    return dict(
-                        report,
-                        status="invalid_request",
-                        error="Multiple patches to same stage",
-                    )
+            for patches in upstream.values():
                 for p in patches:
                     registry = (
                         self.recalls
@@ -238,7 +254,7 @@ class StageReplayHarness:
         try:
             for arm, patches in arms.items():
                 if staged:
-                    hits, stages = self.pipeline.execute(checkpoint, patches, cache)
+                    hits, stages = self.pipeline.execute(checkpoint, upstream[arm], cache)
                 else:
                     strategies = {p.stage: p.strategy for p in patches}
                     recall = strategies.get("recall")
@@ -300,7 +316,13 @@ class StageReplayHarness:
                             ),
                         ),
                     ]
-                ctx = self.contexts.prepare_retrieval(hits, seed, policy)
+                if self.deliveries:
+                    delivery = next((p.strategy for p in patches if p.stage == "delivery"),
+                                    self.default_delivery)
+                    hits, ctx, record = self.prepare_delivery(hits, seed, policy, delivery)
+                    stages.append(record)
+                else:
+                    ctx = self.contexts.prepare_retrieval(hits, seed, policy)
                 report["arm_reports"][arm] = dict(
                     trace_id=ref([report["checkpoint_ref"], arm, event_id])
                     if event_id is not None

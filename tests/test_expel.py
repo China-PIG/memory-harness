@@ -9,7 +9,7 @@ from unittest.mock import patch
 from memory_system.expel import ExpeLSystem, TrajectoryPool, apply_operations, empty_state
 from memory_harness.agents import ModelConfig
 from memory_harness.expel import (ExpeLHarness, ExpeLOperationPolicy, ExpeLWriter,
-                                  apply_rule_decision, configuration, parse_decision)
+                                  apply_rule_decision, configuration, parse_decision, rule_list)
 from memory_harness.longmemeval_offline import ExpeLLongMemRuntime, LongMemTask, export_periodic_results, main
 from memory_harness.maintenance_memory import MemoryArchive, MemoryVersion, transplant
 from memory_harness.periodic import run_periodic
@@ -97,8 +97,10 @@ def harness_at(root, initial, *, native_retries=0, repair=True):
 
 class ExpeLMemoryTests(TestCase):
     def test_settings_fail_closed_instead_of_silently_ignoring_typos(self):
-        self.assertEqual(configuration({}), dict(native_retries=1, success_batch_size=4))
-        for values in ({"native_retry": 2}, {"native_retries": True}, {"success_batch_size": 0}, None):
+        self.assertEqual(configuration({}), dict(native_retries=1, success_batch_size=4,
+            demonstration_format="trajectory", demonstration_retriever="bge"))
+        for values in ({"native_retry": 2}, {"native_retries": True}, {"success_batch_size": 0},
+                       {"demonstration_format": "raw"}, {"demonstration_retriever": "faiss"}, None):
             with self.assertRaises(ValueError):
                 configuration(values)
 
@@ -117,6 +119,52 @@ class ExpeLMemoryTests(TestCase):
             apply_operations(original.state, [dict(kind="UPVOTE", id=key),
                                               dict(kind="EDIT", id="expel:rule:absent", content=GOOD)], "invalid")
         self.assertEqual(original.state.U[0].native["importance"], 2)
+
+    def test_vote_order_is_used_by_writer_and_by_delivered_context(self):
+        with TemporaryDirectory() as tmp:
+            initial = memory()
+            state, added = apply_operations(initial.state, [dict(kind="ADD", content=GOOD)], "next")
+            good_id = added[0]["id"]
+            promoted, _ = apply_operations(state, [dict(kind="UPVOTE", id=good_id)], "promote")
+            self.assertEqual(promoted.U[0].id, good_id)
+            # Old archives can contain the same rules in insertion order.
+            old_archive = replace(promoted, U=tuple(reversed(promoted.U)))
+            version = MemoryVersion(old_archive, ContextPolicy(memory_chars=len(GOOD)))
+            self.assertEqual(rule_list(old_archive)[0]["id"], good_id)
+            trace = harness_at(tmp, version).runtime.run(version, episode(), 42)
+            delivered = trace["snapshot"].memory.U
+            self.assertEqual([(unit.id, unit.fields["Content"]) for unit in delivered], [(good_id, GOOD)])
+
+    def test_trajectory_examples_filter_overlap_and_fit_as_whole_records(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            harness = harness_at(root, memory())
+            runtime = harness.runtime
+            pool = harness.writer.pool
+            writer = ExpeLWriter(Model(), pool, demonstration_format="trajectory", success_batch_size=20)
+            source = dict(episode(1), expel_history_keys=["source-family"])
+            shared = dict(episode(2), expel_history_keys=["source-family"])
+            unrelated = episode(3)
+            output = result("actual observed answer", 1)
+            output["trace"]["events"].append(dict(type="model_input", payload="PREVIOUS PROMPT"))
+            version, _ = writer.update(MemoryVersion(empty_state()), source,
+                                       [result("longer alternative observed answer", 1), output])
+            legacy, _ = harness.writer.update(version, episode(4), [result("legacy answer", 1)])
+            failed, _ = writer.update(legacy, episode(5), [result("wrong answer", 0)])
+            self.assertEqual(writer.model.calls, [])
+            runtime.system = ExpeLSystem(pool, Embedder(), root / "vectors.sqlite", demonstration_format="trajectory")
+            self.assertEqual(runtime.system.recall(failed.state, shared["question"], episode=shared), [])
+            self.assertEqual(runtime.system.recall(failed.state, source["question"], episode=source), [])
+            recalled = runtime.system.recall(failed.state, unrelated["question"], episode=unrelated)
+            self.assertEqual(len(recalled), 1)
+            content = recalled[0].fields["Content"]
+            self.assertEqual(content, "Past successful example\nQuestion: Question 1\nAnswer: actual observed answer")
+            task = LongMemTask(unrelated, {}, Judge(), trajectory_examples=True)
+            full = runtime.capture(failed, unrelated, task)
+            self.assertIn(content, full.original_observation.prepared.payload["messages"][-1]["content"])
+            truncated = runtime.capture(replace(failed, policy=ContextPolicy(memory_chars=len(content) - 1)), unrelated, task)
+            self.assertNotIn("Past successful example", truncated.original_observation.prepared.payload["messages"][-1]["content"])
+            self.assertEqual(len(truncated.retrieval.view.native["expel_retrieved"]), 1)
 
     def test_failure_only_and_unknown_feedback_never_invent_success(self):
         with TemporaryDirectory() as tmp:
@@ -230,7 +278,7 @@ class ExpeLExperimentTests(TestCase):
                       "--memory-system", "expel", "--maintenance-every", "2", "--seeds", "42"])
             plan = json.loads((root / "study/study-plan.json").read_text())
             self.assertEqual(plan["memory_system"], "expel")
-            self.assertEqual(plan["backend_settings"], dict(native_retries=1, success_batch_size=4))
+            self.assertEqual(plan["backend_settings"], configuration({}))
             report = json.loads((root / "study/report.json").read_text())
             self.assertEqual(report["memory_system"], "expel")
             self.assertEqual(len(report["rows"]), 9)
