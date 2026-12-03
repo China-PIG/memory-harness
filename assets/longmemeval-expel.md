@@ -5,6 +5,48 @@ ExpeL 和 ReasoningBank 必须使用不同的输出目录。每个系统分别�
 harness 三个分支。模型配置、题单、种子和评审口径保持一致，比较各系统内 Harness
 相对 native/replay 的增量。跨系统比较应使用相同代码版本新建结果目录。
 
+## 双组周期系统干预
+
+`memory_harness.reasoningbank_periodic --memory-system expel` 沿用
+[ReasoningBank 双组协议](reasoningbank-system-periodic.md)。每个种子下，`native` 和
+`harness` 按同一题序跑完 500 题，均先保存首次作答，再用同样的 ExpeL Writer 逐题学习。
+在线答案裁判给原生学习提供二元反馈。失败可以触发配置指定的反思重试，准确率使用首次作答。
+两组各有规则及轨迹库、版本与 BGE 缓存。Harness 每完成 10 题维护一次。
+
+- **系统级干预**检查已召回的历史证据是否在交付时丢失。至少两题出现同类问题时，搜索
+  `native`、`prefix-and-passages-v1` 和 `multi-passages-v1`。候选须保护原有证据锚点、
+  提高整体证据覆盖，并改善至少一题的轨迹质量、证据扎实程度或答案质量。
+- **ExpeL 规则库干预**按轨迹质量筛选候选，通过 `ADD`、`EDIT`、`DELETE` 或 `NOOP`
+  处理规则。`EDIT` 和 `DELETE` 只允许作用于当题完整送入模型的规则。候选要保护已交付
+  的事实片段，并改善触发该修改的题。若当前规则已被原生学习修改，拒绝覆盖。
+- 两类候选分别对刚结束的窗口做配对重放，通过后再联合重放。质量判定和候选验收使用
+  已观察的轨迹与历史证据，标准答案与在线成败标签留在独立裁判和原生学习记录中。
+  已验收的版本从下一题生效。最后一窗的提交会保存供审计。
+
+```bash
+data=runs/local/official-bench/data/longmemeval_s_cleaned.json
+upstream=runs/local/official-bench/upstream
+order=runs/local/lme-periodic-qwen-glm-trajectory-v3-strict/study-plan.json
+config=server-hgel.json
+out=runs/local/lme-expel-system-periodic
+
+python -m memory_harness.reasoningbank_periodic --memory-system expel \
+  --data "$data" --upstream "$upstream" --order-plan "$order" \
+  --config "$config" --out "$out" --maintenance-every 10 --seeds 42 43 --preflight
+
+python -m memory_harness.reasoningbank_benchmark --root "$out" \
+  --out "${out}-eval" --data "$data" --config "$config" --upstream "$upstream"
+```
+
+`--order-plan` 可省略，届时用数据文件顺序。`--prepare-only` 可离线验证题单和题序。
+在正式运行前，将 `config` 指向可用的 Qwen、GLM 和 BGE 配置。两组都可通过配置切换到
+MPNet/FAISS 示例检索。用独立的新输出目录登记该协议，同一配置可恢复已保存的窗口。
+
+窗口的 `checkpoint.json` 保存分流、配对验收和提交情况。评估目录的
+`longmemeval-summary.json` 按种子报告全程和首次维护后（第 11 题起）的配对准确率、
+有效配对数、两组各自独有的正确题数，以及 `delta`（Harness 准确率减去 native 准确率）。
+两组使用同一 LongMemEval rubric 和配置中的答案裁判。`predictions/` 导出两组首次答案。
+
 ## 记忆和原生学习
 
 实现依据 [ExpeL 论文 §4](https://arxiv.org/html/2308.10144#S4)。这是连续学习和
@@ -12,7 +54,7 @@ LongMemEval 的适配版本，不是原文训练集/测试集协议的完整复�
 
 - 规则存放在 `MemoryVersion.state.U`，具有稳定 ID、内容、来源和 importance 计数。
   ADD 初始化为 2，EDIT/UPVOTE 加 1，DOWNVOTE 减 1，减到 0 删除。importance
-  不作为正确率，也不用于重排规则。原生提炼可对整个规则库投票、编辑。
+  用于按票数稳定降序排列规则。原生提炼可对整个规则库投票、编辑。
 - 完整可观察轨迹存入 `expel-trajectories/<hash>.json`，记忆快照只保存内容寻址引用。
   池包含成功和失败轨迹；原始参考答案、评审提示和隐藏推理不进入池。
 - 每题先记录首次答案和得分，再执行原生学习。已完成且得分为 0 的任务默认允许
@@ -21,17 +63,20 @@ LongMemEval 的适配版本，不是原文训练集/测试集协议的完整复�
   不足成功样本、只有失败或评审未知时，不伪造成功经验。
 - 每积累 4 条成功尝试，原生模型提炼一批共性经验；尾部不足 4 条继续留在池中等待。
   成败对提炼不必等待成功批次。Replay 别名保留 question_id，因此可与原题形成对比。
-- 只有外部裁判确认成功的尝试可生成供检索的过程性示例。原始轨迹保留用于审计和
-  原生提炼；跨题交付的是去除个人事实、具体日期、数字和答案的过程性摘要。
-  摘要是模型生成的抽象，不是原始轨迹逐字重放，也不能保证语义脱敏绝对正确。
+- 只有外部裁判确认成功的尝试可作为检索示例。默认 `trajectory` 从记录直接取当时的
+  题目和实际答复。候选按题检索，同一道来源题保留最短成功示例。示例内容限于问答两项，
+  并在检索前按题目、来源会话族和会话内容指纹排除与当前题重叠的来源。原始轨迹和旧输入
+  仍可供审计和规则提炼。旧记忆中缺少来源指纹的过程摘要可在 `procedural` 模式下复用。
 
-规则列表按插入顺序交付，成功示例按问题的 BGE 相似度检索 top-2。
-规则与示例共用和 ReasoningBank 相同的 2000 字符过程记忆上限；本题会话事实仍单独
-检索 top-5，总交付预算 12000 字符。随着规则增多，后面的规则或示例可能无法交付，
-实际命中、截断和内容均保存在快照中。BGE 替代论文的 MPNet/FAISS 是另一项协议适配。
+先交付规则，再按题目相似度召回最多两个成功示例。默认沿用 BGE；可将成功示例检索换成
+作者仓库使用的 MPNet 和 FAISS。本题的事实会话使用 BGE 单独检索 top-5。规则与示例共用
+2000 字符过程记忆上限，总交付预算 12000 字符。轨迹示例完整放得下才交付，实际命中及
+交付内容均保存在快照中。该配置复用作者的规则排序和成功轨迹检索机制，评估采用 LongMemEval
+的持续学习协议。
 
 模型分工：Qwen 执行首次任务、原生重试和 Harness 重放；experience_writer 模型负责
-反思、示例抽象、原生规则提炼；decision 提议离线规则修改；trajectory_judge 诊断轨迹。
+反思和原生规则提炼，在 `procedural` 模式下也负责示例抽象；decision 提议离线规则修改；
+trajectory_judge 诊断轨迹。
 答案裁判默认继承 trajectory_judge。模板使用 GLM-5.3，密钥只从 MAAS_API_KEY 读取。
 原生学习只接收二元成功反馈，不读取标准答案。
 
@@ -58,14 +103,24 @@ token 成本包含原生反思、重试、提炼、Harness 诊断和重放，输
 ## 服务器运行
 
 代码更新后可直接沿用已通过检查的 `server-qwen-glm.json`，无需再启动模型服务。
-配置中没有 expel 节点时，使用 native_retries=1、success_batch_size=4；要修改可增加：
+配置中没有 `expel` 节点时，使用以下设置：
 
 ```json
-"expel": {"native_retries": 1, "success_batch_size": 4}
+"expel": {
+  "native_retries": 1,
+  "success_batch_size": 4,
+  "demonstration_format": "trajectory",
+  "demonstration_retriever": "bge"
+}
 ```
 
 也可使用完整模板 `assets/offline-maintenance-expel.json`。不接受未知 ExpeL 参数，
 配置、源码、重试上限和批次大小均登记绑定，同目录不可换参数续跑。
+
+若要复用作者的检索器，安装 `python -m pip install -e '.[longmemeval,expel-faiss]'`，
+并在实验配置中将 `demonstration_retriever` 设为 `mpnet-faiss`。MPNet 在 CPU 本地运行，
+首次使用需取得固定版本的模型权重，也可预先放入 Hugging Face 模型缓存。配置对同一实验
+的各组统一生效。新源码或检索配置使用新的结果目录。
 
 在服务器创建新的 ExpeL 目录，并把已经下载的离线评分规则安装到该目录：
 
@@ -245,7 +300,7 @@ cd /home/labuser/memory-harness
 不要传 `--learning-size`；新模式明确运行整个任务流。原失败目录 hgel-expel-001 留作审计，
 新协议必须使用新结果目录。已有离线数据和 BGE 分词器可以共用，但评分规则位于输出根目录下，
 先对新根执行离线资源包安装器 `install.py --root runs/local/hgel-stream-001`。
-本次没有新增 Python 依赖，仍只需 `pip install -e '.[longmemeval]'`。
+默认 BGE 路径使用 `pip install -e '.[longmemeval]'`，MPNet/FAISS 另装上文的可选依赖。
 
 `registration.json` 冻结协议、完整题单、模型、参数、种子、源码及验收条件。
 `seed-*/stream/{ordinal}/{arm}/run.json` 永久保存每题首次执行；同目录 diagnosis/trajectory

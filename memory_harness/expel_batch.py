@@ -268,7 +268,7 @@ def run_hgel(harness, learning, future, initial, *, learning_size, bootstrap_siz
                 prefix = f'seed-{seed}/bootstrap/{index:04d}'
                 result = harness.execute(prefix + '/run.json', current, task, seed)
                 current = harness.learn(prefix + '/experience.json', current, task, result)
-            if not current.state.U and not any(harness.writer.pool.read(k).get('demonstration')
+            if not current.state.U and not any(harness.writer.has_demonstration(k)
                     for k in current.state.native['attempts']):
                 raise ValueError('Bootstrap produced no rules/demonstrations; increase bootstrap or import initialized memory')
             bind(root / f'seed-{seed}/bootstrap/M0.json', dict(memory_ref=harness.archive.save(current)))
@@ -340,7 +340,7 @@ def run_hgel(harness, learning, future, initial, *, learning_size, bootstrap_siz
 
                     exact_duplicate_ratio=(len(texts)-len(set(texts)))/len(texts) if texts else 0,
                     semantic_redundancy_ratio=semantic_ratio('redundant_pairs'), semantic_conflict_ratio=semantic_ratio('conflicting_pairs'),
-                    validated_demonstrations=sum(bool(harness.writer.pool.read(k).get('demonstration'))
+                    validated_demonstrations=sum(harness.writer.has_demonstration(k)
                         for k in v.state.native['attempts']),
                     committed_harness_operations={kind: sum(r['kind'] == kind for r in receipts)
                         for kind in ('ADD', 'EDIT', 'DELETE')})

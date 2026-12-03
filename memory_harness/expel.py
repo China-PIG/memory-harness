@@ -1,15 +1,17 @@
 """Native ExpeL learning and rule-only, replay-validated Harness maintenance.
 
-Continuous learning, BGE retrieval and procedural-only demonstrations are explicit
-LongMemEval adaptations, not a reproduction of the paper's train/test experiment.
+LongMemEval uses the configured answer judge and the study's continuous-learning
+protocol. Verified successes can be delivered as QA examples or procedural summaries.
 """
 
 from copy import deepcopy
 from dataclasses import replace
 
-from memory_system.expel.system import (VERSION, apply_operations, validate_operations,
-                                         validate_state)
+from memory_system.expel.system import (DEMONSTRATION_FORMATS, VERSION, apply_operations,
+                                       has_demonstration, history_keys, ranked_rules,
+                                       validate_operations, validate_state)
 from .longitudinal import LongitudinalHarness
+from .core import Unit
 from .model_output import validated_completion
 from .records import canonical, plain, ref
 from .trajectory_quality import json_object, public_trajectory
@@ -36,27 +38,49 @@ def task_key(episode):
     return ref([episode.get("question_id", episode["id"]), episode["question"], episode.get("history", [])])
 
 
+def recall_guidance(system, version, query, episode):
+    units = system.recall(version.state, query.text, episode=episode)
+    reflection = version.state.native.get("active_reflections")
+    if reflection:
+        if reflection["task_key"] != task_key(episode):
+            raise ValueError("Retry reflection belongs to another task context")
+        units.insert(0, Unit("expel:reflection", dict(Content="\n".join(reflection["texts"])),
+                             dict(kind="reflection", immutable=True)))
+    return units
+
+
 def rule_list(state):
-    return [dict(id=u.id, content=u.fields["Content"], importance=u.native["importance"]) for u in state.U]
+    return [dict(id=u.id, content=u.fields["Content"], importance=u.native["importance"]) for u in ranked_rules(state.U)]
 
 
 def configuration(values):
-    if not isinstance(values, dict) or set(values) - {"native_retries", "success_batch_size"}:
-        raise ValueError("ExpeL settings support only native_retries and success_batch_size")
-    settings = dict(native_retries=1, success_batch_size=4)
+    settings = dict(native_retries=1, success_batch_size=4,
+                    demonstration_format="trajectory", demonstration_retriever="bge")
+    if not isinstance(values, dict) or values.keys() - settings.keys():
+        raise ValueError("Unknown ExpeL settings")
     settings.update(values)
     if type(settings["native_retries"]) is not int or settings["native_retries"] < 0:
         raise ValueError("native_retries must be a nonnegative integer")
     if type(settings["success_batch_size"]) is not int or settings["success_batch_size"] < 1:
         raise ValueError("success_batch_size must be positive")
+    if settings["demonstration_format"] not in DEMONSTRATION_FORMATS:
+        raise ValueError("demonstration_format must be trajectory or procedural")
+    if settings["demonstration_retriever"] not in ("bge", "mpnet-faiss"):
+        raise ValueError("demonstration_retriever must be bge or mpnet-faiss")
     return settings
 
 
 class ExpeLWriter:
-    def __init__(self, model, pool, *, success_batch_size=4):
+    def __init__(self, model, pool, *, success_batch_size=4, demonstration_format="procedural"):
         if type(success_batch_size) is not int or success_batch_size < 1:
             raise ValueError("success_batch_size must be positive")
         self.model, self.pool, self.success_batch_size = model, pool, success_batch_size
+        if demonstration_format not in DEMONSTRATION_FORMATS:
+            raise ValueError("Invalid ExpeL demonstration format")
+        self.demonstration_format = demonstration_format
+
+    def has_demonstration(self, key):
+        return has_demonstration(self.pool.read(key), self.demonstration_format)
 
     def generate(self, label, messages, validate, *, complete=None, validation_feedback=None):
         """Validate final output with bounded, individually cached regenerations."""
@@ -160,7 +184,12 @@ class ExpeLWriter:
                         seed=result["seed"], attempt=index, memory_before_ref=result.get("binding", {}).get("memory_ref", ref(version)),
                         trajectory_ref=ref(result["trace"]),
                         score=score, trajectory=trajectory, demonstration=None)
-            if score == 1:
+            if score == 1 and self.demonstration_format == "trajectory":
+                answer = trajectory["answer"]
+                if isinstance(answer, str) and answer.strip():
+                    item.update(demonstration_format="trajectory", history_keys=history_keys(episode),
+                                demonstration=f"Past successful example\nQuestion: {episode['question']}\nAnswer: {answer}")
+            elif score == 1:
                 label = f"demonstration-{index}"
                 messages = [
                     dict(role="system", content="Abstract this verified successful attempt into a short procedural "
@@ -322,9 +351,8 @@ class ExpeLHarness(LongitudinalHarness):
     memory_system = "expel"
     backend_limitations = [
         "ExpeL-style continuous-learning adaptation, not the paper's train/test reproduction.",
-        "BGE replaces MPNet/FAISS; the common 2000-character procedural cap bounds the insight list and demonstrations.",
-        "Successful demonstrations are model-generated procedural abstractions, not verbatim trajectories.",
-        "The no-personal-facts requirement is prompt-enforced; semantic abstraction errors remain possible.",
+        "The shared 2000-character procedure budget bounds the insight list and examples.",
+        "Trajectory examples show the observed question and answer without the old prompt or history. Overlap filtering uses registered dataset fingerprints.",
         "Replay control matches primary paired replay invocations; native retry costs can differ and are reported.",
         "Task feedback is a binary external judge label; reference answers are never supplied to the native learner.",
     ]
@@ -341,44 +369,50 @@ class ExpeLHarness(LongitudinalHarness):
 
         return {"expel.py": ref(Path(__file__).read_text()),
                 "memory_system/expel/system.py": ref(Path(system.__file__).read_text()),
+                "memory_system/expel/mpnet.py": ref(Path(system.__file__).with_name("mpnet.py").read_text()),
                 "expel_parameters": ref(dict(native_retries=self.native_retries,
-                    success_batch_size=self.writer.success_batch_size))}
+                    success_batch_size=self.writer.success_batch_size,
+                    demonstration_format=self.writer.demonstration_format))}
 
     def update_memory(self, version, episode, result, path):
-        attempts, reflections, calls = [result], [], []
-
-        def cached(label, callback):
-            target = path + ".expel/" + label + ".json"
-            def call():
-                offset = len(self.writer.model.calls)
-                try:
-                    return dict(raw=callback(), calls=deepcopy(self.writer.model.calls[offset:]), expel_native_call=True)
-                except Exception as exc:
-                    return dict(error=f"{type(exc).__name__}: {exc}",
-                                calls=deepcopy(self.writer.model.calls[offset:]), expel_native_call=True)
-            return self.artifact(target, call)
-
-        for index in range(self.native_retries):
-            previous = attempts[-1]
-            if previous["trace"]["status"] != "completed" or previous["score"] != 0:
-                break
-            record = self.writer.reflection(episode, previous, reflections,
-                complete=lambda label, messages, **options: cached(f"reflection-{index}/" + label,
-                    lambda: self.writer.model.complete(messages, **options)))
-            calls.extend(record["calls"])
-            reflections.append(record["value"]["reflection"])
-            retry = replace(version, state=replace(version.state, native={**version.state.native,
-                "active_reflections": dict(task_key=task_key(episode), texts=list(reflections))}))
-            attempts.append(self.execute(path + f".expel/retry-{index}/run.json", retry, episode, result["seed"]))
-
-        after, details = self.writer.update(version, episode, attempts,
-            complete=lambda label, messages, **options: cached(label, lambda: self.writer.model.complete(messages, **options)))
-        details["calls"] = [*calls, *details["calls"]]
-        details.update(native_retries=len(attempts) - 1, original_stream_score=result["score"])
-        return after, details
+        return learn_episode(self.writer, self.native_retries, version, episode, result,
+            lambda name, compute: self.artifact(path + ".expel/" + name, compute),
+            lambda index, retry: self.execute(path + f".expel/retry-{index}/run.json", retry, episode, result["seed"]))
 
     def parse_decision(self, raw):
         return parse_decision(raw)
 
     def apply_decision(self, version, snapshot, decision):
         return apply_rule_decision(version, snapshot, decision)
+
+
+def learn_episode(writer, native_retries, version, episode, result, cache, execute_retry):
+    attempts, reflections, calls = [result], [], []
+
+    def complete(label, messages, **options):
+        def call():
+            offset = len(writer.model.calls)
+            try:
+                return dict(raw=writer.model.complete(messages, **options),
+                            calls=deepcopy(writer.model.calls[offset:]), expel_native_call=True)
+            except Exception as exc:
+                return dict(error=f"{type(exc).__name__}: {exc}",
+                            calls=deepcopy(writer.model.calls[offset:]), expel_native_call=True)
+        return cache(label + ".json", call)
+
+    for index in range(native_retries):
+        previous = attempts[-1]
+        if previous["trace"]["status"] != "completed" or previous["score"] != 0:
+            break
+        record = writer.reflection(episode, previous, reflections,
+            complete=lambda label, messages, **options: complete(f"reflection-{index}/" + label, messages, **options))
+        calls.extend(record["calls"])
+        reflections.append(record["value"]["reflection"])
+        retry = replace(version, state=replace(version.state, native={**version.state.native,
+            "active_reflections": dict(task_key=task_key(episode), texts=list(reflections))}))
+        attempts.append(execute_retry(index, retry))
+
+    after, details = writer.update(version, episode, attempts, complete=complete)
+    details["calls"] = [*calls, *details["calls"]]
+    details.update(native_retries=len(attempts) - 1, original_stream_score=result["score"])
+    return after, details

@@ -130,7 +130,7 @@ def run_hgel_stream(harness, tasks, initial, *, bootstrap_size=10, batch_size=10
                         phase='bootstrap', shared_prefix=True, score=result['score'], status=result['trace']['status'],
                         memory_before_ref=before, memory_after_ref=harness.archive.save(current), diagnosis=diagnosis,
                         artifact=prefix+'/run.json', evaluation_scope=task.get('evaluation_scope', 'online')))
-            if not current.state.U and not any(harness.writer.pool.read(k).get('demonstration') for k in current.state.native['attempts']):
+            if not current.state.U and not any(harness.writer.has_demonstration(k) for k in current.state.native['attempts']):
                 raise ValueError('Bootstrap produced no rules/demonstrations; import memory or increase bootstrap')
             bind(root/f'seed-{seed}/bootstrap/M0.json', dict(memory_ref=harness.archive.save(current)))
             versions = {arm: deepcopy(current) for arm in ARMS}
@@ -194,7 +194,7 @@ def run_hgel_stream(harness, tasks, initial, *, bootstrap_size=10, batch_size=10
         memory_metrics = {seed: {arm: dict(rules=len(harness.archive.read(key).state.U),
             committed_harness_operations={kind: sum(c['operation_counts'].get(arm, {}).get(kind, 0)
                 for c in cycles if c['seed'] == int(seed)) for kind in ('ADD', 'EDIT', 'DELETE')},
-            successful_demonstrations=sum(bool(harness.writer.pool.read(k).get('demonstration'))
+            successful_demonstrations=sum(harness.writer.has_demonstration(k)
                 for k in harness.archive.read(key).state.native['attempts']),
             semantic_audit=harness.memory_audit(f'seed-{seed}/{arm}/final-memory-audit', harness.archive.read(key)))
             for arm, key in arms.items()} for seed, arms in heads.items()}

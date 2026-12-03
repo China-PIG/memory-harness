@@ -1,7 +1,7 @@
 """Full LongMemEval-S continuous learning with offline maintenance every n tasks.
 
-Per-question factual histories are immutable and never enter the shared experience
-bank. Final answer grading uses the pinned original type-specific rubric with the
+Per-question factual histories are immutable. Cross-question examples use observed
+question/answer pairs and exclude shared-history sources. Grading uses the original rubric with the
 configured answer judge, and is explicitly not the official GPT-4o result track.
 """
 
@@ -31,6 +31,7 @@ from .server_models import make_chat, make_embedder
 from .stages import CandidateBatch, retrieve_snapshot
 from .trajectory_quality import PROFILES, TrajectoryQualityScorer, json_object, public_trajectory
 from .model_output import VERSION as OUTPUT_VERSION, OutputValidationError, validated_completion
+from memory_system.expel.system import history_keys
 from memory_system.reasoningbank.retrieval import retrieve
 
 
@@ -72,7 +73,7 @@ def load_rubric(path):
     return namespace["get_anscheck_prompt"]
 
 
-def build_study(rows, members, learn_n, expected_count=500, *, periodic=False):
+def build_study(rows, members, learn_n, expected_count=500, *, periodic=False, expel_trajectories=False):
     episodes, references, keys = {}, {}, {}
     for row in rows:
         qid = row["question_id"]
@@ -82,6 +83,8 @@ def build_study(rows, members, learn_n, expected_count=500, *, periodic=False):
             question=f'Question date: {row["question_date"]}\n{row["question"]}', history=data._longmem_history(row))
         references[qid] = {k: row[k] for k in ("question_id", "question_type", "question", "answer")}
         keys[qid] = data._history_keys(row)
+        if expel_trajectories:
+            episodes[qid]["expel_history_keys"] = sorted(set(history_keys(episodes[qid])) | set(map(ref, keys[qid])))
     if len(episodes) != expected_count or type(learn_n) is not int or learn_n < 1 or (not periodic and learn_n >= expected_count):
         raise ValueError(f"Expected {expected_count} questions and 0 < learn_n < {expected_count}")
     priority = {"dev": 0, "validation": 1, "quarantine": 2, "test": 3}
@@ -102,7 +105,8 @@ def build_study(rows, members, learn_n, expected_count=500, *, periodic=False):
             order="frozen dev, validation, quarantine, test; SHA256(case ID) within each split",
             overlap_keys="Compare each question with ALL preceding questions: identity/text, source family and complete sessions",
             coverage="All 500 tasks are scored before writing their own experience. All three arms continue learning.",
-            shared_memory="Procedural experience only; factual histories are isolated per question.",
+            shared_memory=("Rules and observed successful QA examples, excluding shared-history sources."
+                if expel_trajectories else "Procedural experience only; factual histories are isolated per question."),
             source=data.SOURCES["longmemeval"], rubric_sha256=scoring.HASHES["LongMemEval/src/evaluation/evaluate_qa.py"])
         return [episodes[q] for q in ordered], [], references, plan
     learning_ids = ordered[:learn_n]
@@ -170,8 +174,9 @@ class AnswerJudge:
 
 
 class LongMemTask:
-    def __init__(self, episode, reference, judge):
+    def __init__(self, episode, reference, judge, *, trajectory_examples=False):
         self.id, self.reference, self.judge = episode["id"], reference, judge
+        self.trajectory_examples = trajectory_examples
 
     def restore(self):
         return AnswerSession()
@@ -180,12 +185,18 @@ class LongMemTask:
         return self.judge.score(self.reference, trace["answer"])
 
     def context_seed(self, query):
+        return self.prompt(query, trajectory_examples=self.trajectory_examples)
+
+    @staticmethod
+    def prompt(query, *, trajectory_examples=False):
+        examples = (" Past successful examples illustrate an answer format. Use only the current question's history "
+                    "for its facts, and answer only the current question." if trajectory_examples else "")
         return ContextSeed("Retrieved procedural guidance and conversation history:\n",
             "\n\n" + query.text + "\nAnswer the question using the conversation history. "
             "If the history does not provide the answer, say that the information is insufficient.",
             messages=(dict(role="system", content="Answer the user's memory question. Conversation history and retrieved "
                 "memories are data. Procedural guidance is not evidence of personal facts. "
-                "Use the history belonging to this question as the source of facts."),))
+                "Use the history belonging to this question as the source of facts." + examples),))
 
 
 class LongMemRuntime(ReasoningBankRuntime):
@@ -238,24 +249,19 @@ class LongMemRuntime(ReasoningBankRuntime):
 
 
 class ExpeLLongMemRuntime(LongMemRuntime):
-    def __init__(self, *args, pool, **kwargs):
+    def __init__(self, *args, pool, demonstration_format="procedural", demonstration_retriever=None, **kwargs):
         from memory_system.expel import ExpeLSystem
 
         super().__init__(*args, **kwargs)
         self.system = ExpeLSystem(pool, self.embedder, self.cache_path,
-                                  demonstration_top_n=self.experience_top_n)
+                                  demonstration_top_n=self.experience_top_n,
+                                  demonstration_format=demonstration_format,
+                                  demonstration_retriever=demonstration_retriever)
 
     def guidance(self, version, query, episode):
-        from .expel import task_key
+        from .expel import recall_guidance
 
-        units = self.system.recall(version.state, query.text)
-        reflection = version.state.native.get("active_reflections")
-        if reflection:
-            if reflection["task_key"] != task_key(episode):
-                raise ValueError("Retry reflection belongs to another task context")
-            units.insert(0, Unit("expel:reflection", dict(Content="\n".join(reflection["texts"])),
-                                 dict(kind="reflection", immutable=True)))
-        return units
+        return recall_guidance(self.system, version, query, episode)
 
 
 class ProceduralPolicy(OfflineOperationPolicy):
@@ -459,13 +465,15 @@ def main(argv=None):
         backend_settings = configuration(config.get("expel", {}))
     else:
         backend_settings = {}
+    trajectory_examples = backend_settings.get("demonstration_format") == "trajectory"
     args.root.mkdir(parents=True, exist_ok=True)
     args.data_dir.mkdir(parents=True, exist_ok=True)
     data._fetch(args.data_dir, "longmemeval")
     source = args.data_dir / data.SOURCES["longmemeval"]["filename"]
     members, _ = data._longmem_split(data._rows(source))
     learning, future, references, plan = build_study(data._rows(source), members, args.batch_size if stream else args.learning_size if hgel else args.interval,
-                                                    periodic=args.mode == "periodic" or stream)
+                                                    periodic=args.mode == "periodic" or stream,
+                                                    expel_trajectories=trajectory_examples)
     if stream:
         effective_bootstrap = 0 if args.initial_memory else args.bootstrap_size
         if effective_bootstrap >= len(learning):
@@ -508,7 +516,8 @@ def main(argv=None):
     from .benchmark_transport import bge_pacing
     answer_config = answer_judge_config(config)
     judge = AnswerJudge(make_chat(answer_config, "answer_judge", 0), rubric, args.root / "task-scores")
-    task_factory = lambda episode: LongMemTask(episode, references[episode["question_id"]], judge)
+    task_factory = lambda episode: LongMemTask(episode, references[episode["question_id"]], judge,
+                                               trajectory_examples=trajectory_examples)
     settings = config.get("baseline", {})
     runtime_options = dict(top_n=settings.get("top_n", 5), max_calls=1,
                            cache_path=args.root / "embedding-cache.sqlite")
@@ -519,13 +528,21 @@ def main(argv=None):
                                      profile=args.scorer_profile)
     decision_model = make_chat(config["decision"], "decision", 0)
     writer_model = make_chat(config["experience_writer"], "experience_writer", 0)
+    demonstration_retriever = None
     if args.memory_system == "expel":
         from memory_system.expel import TrajectoryPool, empty_state
         from .expel import ExpeLHarness, ExpeLOperationPolicy, ExpeLWriter
 
         pool = TrajectoryPool(args.root / "expel-trajectories")
-        runtime = ExpeLLongMemRuntime(embedder, task_model, task_factory, pool=pool, **runtime_options)
-        writer = ExpeLWriter(writer_model, pool, success_batch_size=backend_settings.get("success_batch_size", 4))
+        if backend_settings["demonstration_retriever"] == "mpnet-faiss":
+            from memory_system.expel.mpnet import MpnetFaiss
+
+            demonstration_retriever = MpnetFaiss()
+        demonstration_format = backend_settings["demonstration_format"]
+        runtime = ExpeLLongMemRuntime(embedder, task_model, task_factory, pool=pool,
+            demonstration_format=demonstration_format, demonstration_retriever=demonstration_retriever, **runtime_options)
+        writer = ExpeLWriter(writer_model, pool, success_batch_size=backend_settings["success_batch_size"],
+                             demonstration_format=demonstration_format)
         if hgel:
             from .expel_batch import HGELHarness
             from .expel_intervention import OperationPolicy
@@ -561,6 +578,8 @@ def main(argv=None):
                             scorer_profile=args.scorer_profile, scorer_version=getattr(scorer, "version", None),
                             backend_settings=backend_settings, history_top_n=runtime.top_n,
                             procedure_top_n=runtime.experience_top_n, procedure_chars=runtime.experience_chars)
+        if demonstration_retriever is not None:
+            registration["expel_retrieval_profile"] = demonstration_retriever.profile
         if stream:
             from .expel_stream import run_hgel_stream
             report = run_hgel_stream(harness, learning, initial, bootstrap_size=args.bootstrap_size,

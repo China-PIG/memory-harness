@@ -33,5 +33,10 @@
     "timeout": 300
   },
   "baseline": {"top_n": 5, "memory_chars": 12000, "context_strategy": "plain-fields-v1"},
-  "expel": {"native_retries": 1, "success_batch_size": 4}
+  "expel": {
+    "native_retries": 1,
+    "success_batch_size": 4,
+    "demonstration_format": "trajectory",
+    "demonstration_retriever": "bge"
+  }
 }
