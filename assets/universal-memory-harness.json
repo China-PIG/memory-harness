@@ -1,0 +1,53 @@
+{
+  "task": {
+    "model": "qwen-task",
+    "endpoint": "http://127.0.0.1:8000/v1/chat/completions",
+    "protocol": "openai",
+    "max_tokens": 3072,
+    "timeout": 180,
+    "request_options": {"chat_template_kwargs": {"enable_thinking": false}}
+  },
+  "experience_writer": {
+    "model": "glm-5.3",
+    "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+    "protocol": "openai",
+    "max_tokens": 8192,
+    "timeout": 180,
+    "output_retry": {"attempts": 2, "max_tokens": 16384}
+  },
+  "diagnosis": {
+    "model": "glm-5.3",
+    "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+    "protocol": "openai",
+    "max_tokens": 8192,
+    "timeout": 180,
+    "output_retry": {"attempts": 2, "max_tokens": 16384}
+  },
+  "answer_judge": {
+    "model": "glm-5.3",
+    "endpoint": "https://api.modelarts-maas.com/v2/chat/completions",
+    "protocol": "openai",
+    "max_tokens": 8192,
+    "timeout": 180,
+    "output_retry": {"attempts": 2, "max_tokens": 16384}
+  },
+  "memory_embedding": {
+    "provider": "openai",
+    "model": "bge-m3",
+    "endpoint": "http://127.0.0.1:8001/v1/embeddings",
+    "dimensions": 1024,
+    "timeout": 180
+  },
+  "openviking": {
+    "endpoint": "http://127.0.0.1:1933",
+    "processing_mode": "vectors_only",
+    "timeout": 240
+  },
+  "expel": {
+    "demonstration_retriever": "mpnet-faiss",
+    "native_retries": 1
+  },
+  "memory_chars": 12000,
+  "top_n": 5,
+  "experience_n": 2
+}

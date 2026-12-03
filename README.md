@@ -2,6 +2,10 @@
 
 Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 
+## Universal Memory Harness
+
+统一入口支持 ReasoningBank、ExpeL、Mem0 和 OpenViking，按周期诊断记忆问题，并在隔离重放后验证后续任务效果。运行方式和评分边界见 [四系统实验说明](assets/universal-memory-harness.md)。
+
 ## ReasoningBank 在 LongMemEval 上的结果
 
 **在同样的 12,000 字符记忆预算下，GLM-5.3 的答题准确率从 51.32% 提高到 80.26%。** Harness 记录 BGE-M3 检索到的前五条历史会话，也记录 GLM-5.3 实际读到的原文。对照这两份记录，可以找出哪些答案线索在拼接上下文时被截掉。根据这一发现，ReasoningBank 从命中会话中挑选与问题相关的多个原文片段，再交给模型作答。该策略在验证集上选定并冻结，正式测试时由 ReasoningBank 独立执行。[证据追踪](runs/reasoningbank-maas-2026-11-22/development/delivery-evidence/report.md) · [冻结策略](runs/reasoningbank-maas-2026-11-22/study/frozen/reasoningbank.json)

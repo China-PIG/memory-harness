@@ -10,6 +10,8 @@ requires-python = ">=3.11"
 
 [project.optional-dependencies]
 sqlite = ["langgraph-checkpoint-sqlite==3.1.1"]
+universal = ["mem0ai==2.2.1", "openviking-sdk==0.1.22"]
+expel-faiss = ["faiss-cpu>=1.9,<2", "sentence-transformers>=5,<6"]
 
 [tool.setuptools.packages.find]
 include = ["memory_harness*", "memory_system*"]
