@@ -208,34 +208,35 @@ class IndependentValidation(unittest.TestCase):
             self.assertEqual(version.configuration, {"recall_strategy": "query-overlap-v1"})
 
     def test_guard_never_enters_diagnosis_and_missing_guard_rejects(self):
-        from memory_harness.universal.controller import Controller
-        from types import SimpleNamespace
+        from memory_harness.universal.controller import Controller, Runtime
 
         with TemporaryDirectory() as root:
             adapter = ReasoningBank(root, FixtureEmbedding(), FixtureModel())
             initial = adapter.initial
-            proposal = Task("p", "Proposal question", ("proposal history",))
-            guard = Task("g", "Guard question", ("guard history",))
-            trace = dict(status="completed", candidates=[{"id":"e", "fields":{"Content":"Verify speaker"},
-                          "native":{"kind":"evidence"}}], delivered={"e":"Verify speaker"})
+            runtime = Runtime(adapter, FixtureModel())
+            proposal = Task("p", "Which speaker adopted the pet?", ("Session one: Verify speaker for the adopted pet.",))
+            guard = Task("g", "Which pet likes exercise?", ("Session two: The pet likes exercise.",))
+            trace = runtime.run(initial, proposal, 1)
             def doctor(task, *_):
                 self.assertEqual(task.id, "p")
                 return dict(route="content", reason="A reusable check is missing",
-                            evidence=[dict(id="e", quote="Verify speaker")],
+                            evidence=[dict(id="history:p:0", quote="Verify speaker")],
                             change=dict(action="add", target=None, text="Verify the speaker first."))
             seen = []
-            def score(version, task, seed):
-                self.assertEqual(task.id, "g")
-                seen.append(seed)
-                return dict(ref=ref([task.id, seed, version]), score=(
-                    0 if not version.state.U else (1 if seed == 1 else None)))
-            after, report = Controller(SimpleNamespace(backend=adapter), doctor).maintain(
+            def replay(version, task, seed, phase):
+                self.assertEqual(task.id, "g" if phase == "guard" else "p")
+                if phase == "guard":
+                    seen.append(seed)
+                observed = runtime.run(version, task, seed, audit=not (phase == "guard" and seed == 2))
+                return dict(ref=ref([task.id, seed, version]), trace=observed)
+
+            after, report = Controller(runtime, doctor).maintain(
                 initial, [(proposal, trace)], 1, mode="full", replay_seeds=(1, 2),
-                save=ref, evaluate=score, guard=[guard])
+                save=ref, replay=replay, guard=[guard])
             self.assertEqual(after, initial)
             self.assertEqual(report["validation_scope"], "independent_guard")
-            self.assertEqual(report["proposals"][0]["checks"][1]["paired"], 0)
-            self.assertEqual(seen, [1, 2, 1, 2])
+            self.assertEqual(report["proposals"][0]["guard_checks"][1]["status"], "inconclusive")
+            self.assertEqual(seen, [1, 1, 2, 2])
 
     def test_split_checks_guard_leakage(self):
         from memory_harness.universal.study import validate_study

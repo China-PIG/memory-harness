@@ -15,9 +15,9 @@ ReasoningBank 和 ExpeL 是项目的 LongMemEval 适配。Mem0 采用原始会�
 
 1. 按历史隔离规则将 LongMemEval-S 划分为 Proposal 12 题、Guard 12 题、Final 139 题和隔离 337 题。检查题目、源会话族及规范化会话指纹。
 2. Proposal 逐题作答并执行适配器原有的学习或摄取逻辑。每完成 10 题，Harness 使用这些任务的召回、审计和交付记录生成候选。按当前划分，每个种子只触发一次维护，最后两题仍执行在线学习。
-3. 在独立 Guard 上用相同任务、种子和裁判对比维护前后的版本。任一种子出现退化或配对缺失都会拒绝候选。所有配对中至少有一次改善才可提交。ReasoningBank、ExpeL、Mem0 和 OpenViking 各有可验证的原生检索操作。重排和整条交付属于 `delivery`。
+3. 先按相同任务和种子重放原始故障，检查候选是否改变了被诊断的边界。通过后在独立 Guard 比较事实候选的召回和完整交付，使用运行轨迹和审计短名单。任何可观测退化或必需证据缺失都会阻止提交。ReasoningBank、ExpeL、Mem0 和 OpenViking 各有可验证的原生检索操作。重排和整条交付属于 `delivery`。
 4. 维护通过后，下一轮使用提交版本。Mem0 复制已关闭的 Qdrant 和 SQLite 到独立候选工作区。OpenViking 建立独立资源子树并等待索引。恢复时重新打开原生工作区。
-5. 冻结每个系统、实验组和种子的版本后才开始 Final 作答。Guard 和 Final 的参考答案由裁判用于评分。ExpeL 在线学习在 Proposal 上另用裁判反馈。此入口采用官方 LongMemEval rubric 和配置的裁判模型。
+5. 冻结每个系统、实验组和种子的版本后才开始 Final 作答，并用官方 LongMemEval rubric 和配置的裁判模型评分。v3 的内部选择全程使用无标准答案验证。ExpeL 默认关闭依赖参考答案的在线学习和重试。要运行原生 Oracle 反馈对照，显式加 `--expel-feedback oracle`。该模式会单独标记并在 Proposal 上调用裁判。
 
 该时序复用 ReasoningBank 的周期维护、内容与机制重放，以及 HGEL 的记忆操作回执和独立测试阶段。OpenViking 内部模型开销在 Harness 成本记录中标为未观测。 [ReasoningBank 周期分支](https://github.com/China-PIG/memory-harness/tree/feat/reasoningbank-system-optimization) · [HGEL 分支](https://github.com/China-PIG/memory-harness/tree/codex/hgel-batch)
 
@@ -40,7 +40,7 @@ python -m memory_harness.universal \
 
 首次准备可运行 `python -m memory_harness.benchmark_data --download` 获取仓库锁定的 LongMemEval-S 和 LoCoMo 数据。若上游评测脚本尚未下载，运行命令可追加 `--download-rubric`。相同代码、配置、数据和原生存储可沿用输出目录续跑。升级代码或修改配置后用新目录，以免与既有注册摘要冲突。续跑需保留 `native-cache` 及 OpenViking 的服务端资源子树。
 
-各系统的 `registration.json` 绑定输入、分区和版本。`capability-discovery.json` 与 `capability-verification.json` 记录能力发现及实测状态。窗口下的 `maintenance.json` 提供 `selected_ref`、操作类型及 `proposals[].checks`，可以区分候选未生成、Guard 拒绝和实际提交。最终用 `frozen-heads.json` 和 `report.json` 检查各实验组的冻结版本、`status`、`paired` 的有效配对数与 `study_cost`。若候选没有提交，比较结果反映该次运行的整条流程，其中可能没有实际干预。
+各系统的 `registration.json` 绑定输入、分区、反馈模式和 v3 协议。v2 实验继续使用原有工件，运行 v3 时应使用新输出目录。`capability-discovery.json` 与 `capability-verification.json` 记录能力发现及实测状态。`gold-free-validation.json` 汇总窗口诊断和决策，`repair_replay` 和 `guard_checks` 引用各自的配对轨迹。最终用 `frozen-heads.json` 和 `report.json` 检查冻结版本、`status`、`paired` 的有效配对数与 `study_cost`。若候选没有提交，比较结果反映该次运行的整条流程，其中可能没有实际干预。
 
 ## 验证
 

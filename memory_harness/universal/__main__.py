@@ -16,7 +16,7 @@ from .backends import ExpeL, ReasoningBank
 from .contracts import Task
 from .controller import Diagnoser, Runtime
 from .native_stores import Mem0, OpenViking
-from .study import MODES, run_study, validate_study
+from .study import EXPEL_FEEDBACK, MODES, run_study, validate_study
 
 
 SYSTEMS = ("reasoningbank", "expel", "mem0", "openviking")
@@ -95,6 +95,7 @@ def main(argv=None):
     parser.add_argument("--learning-limit", type=int)
     parser.add_argument("--future-limit", type=int)
     parser.add_argument("--guard-limit", type=int)
+    parser.add_argument("--expel-feedback", choices=EXPEL_FEEDBACK, default="disabled")
     parser.add_argument("--download-rubric", action="store_true")
     args = parser.parse_args(argv)
     if any(value is not None and value < 1 for value in (args.learning_limit, args.guard_limit, args.future_limit)):
@@ -134,11 +135,14 @@ def main(argv=None):
         out = args.out / name
         backend = backend_for(name, out / "native-cache", config, options)
         try:
-            judge = LongMemEvalJudge(AnswerJudge(models["judge"], rubric, out / "grade-cache"), references)
+            score_tasks = (*future, *learning) if name == "expel" and args.expel_feedback == "oracle" else future
+            scoring_references = {task.id: references[task.id] for task in score_tasks}
+            judge = LongMemEvalJudge(AnswerJudge(models["judge"], rubric, out / "grade-cache"), scoring_references)
             run_study(out, learning, future, Runtime(backend, models["task"]), Diagnoser(models["diagnosis"]),
                       judge, every=args.maintenance_every, seeds=args.seeds, replay_seeds=args.replay_seeds,
                       modes=args.arms, guard=guard, memory_chars=config.get("memory_chars", 12000),
-                      registration=dict(config=config, source_ref=source_ref, reference_ref=ref(references), scoring=ANSWER_TRACK,
+                      expel_feedback=args.expel_feedback,
+                      registration=dict(config=config, source_ref=source_ref, reference_ref=ref(scoring_references), scoring=ANSWER_TRACK,
                                         rubric_ref=ref(rubric.read_text(encoding="utf-8"))),
                       progress=lambda seed, arm, phase, n: print(name, seed, arm, phase, n, flush=True))
         finally:

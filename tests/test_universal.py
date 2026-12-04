@@ -111,7 +111,7 @@ class NativeContracts(unittest.TestCase):
                         evidence=[dict(id=key, quote="I adopted a dog as a pet.")],
                         change=dict(action="add", target=None, text=lesson))
 
-        guard = Task("guard", "Which pet am I checking? Check the speaker.",
+        guard = Task("guard", "Which pet was adopted from a shelter? Check the speaker.",
                      ("Session Gamma\nuser: I adopted a dog from a shelter.",))
         with TemporaryDirectory() as path:
             report = run_study(path, [learning], [future], Runtime(backend, GuidedModel()), diagnose,
@@ -193,7 +193,7 @@ class StudyContracts(unittest.TestCase):
             restored = archive.rollback(head, report["heads"]["42"]["native"], "policy")
             self.assertEqual(archive.read(restored), native)
             self.assertEqual(ref(run_study(root, learning, future, runtime, diagnose, judge, **options)), ref(report))
-            self.assertEqual(len(calls), 20)
+            self.assertEqual(calls, ["future-c", "future-c"])
 
     def test_independent_history_and_evidence_contract(self):
         first = task("learn", "A")
@@ -209,36 +209,40 @@ class StudyContracts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "contradicts"):
             validate_finding(finding, trace)
 
-    def test_content_route_commits_only_with_replay_gain(self):
+    def test_content_route_commits_only_after_repair_and_guard(self):
         with TemporaryDirectory() as path:
             backend = ReasoningBank(path, FixtureEmbedding(), FixtureModel())
             current = backend.initial
-            learning = [task("learn", "A"), task("guard", "B")]
-            trace = dict(status="completed", candidates=[
-                dict(id="history", fields={"Content": "Check the session date."}, native=dict(kind="evidence"))
-            ], delivered={"history": "Check the session date."})
+            runtime = Runtime(backend, FixtureModel())
+            learning = Task("learn", "Which pet was adopted? Check the session date.",
+                            ("Session A: A dog was adopted as a pet.",))
+            trace = runtime.run(current, learning, 42)
 
             def diagnose(t, *_):
                 if t.id == "guard":
                     return dict(route="unknown", reason="no fault", evidence=[], change=None)
                 return dict(route="content", reason="Date check is missing.",
-                            evidence=[dict(id="history", quote="Check the session date.")],
+                            evidence=[dict(id="history:learn:0", quote="A dog was adopted as a pet.")],
                             change=dict(action="add", target=None, text="Check the session date."))
 
-            controller = Controller(SimpleNamespace(backend=backend), diagnose)
-            def evaluate(state, t, seed):
-                return dict(ref=ref([state, t.id, seed]), score=int(t.id == "guard" or bool(state.state.U)))
+            controller = Controller(runtime, diagnose)
+            def replay(state, t, seed, phase):
+                return dict(ref=ref([state, t.id, seed, phase]), trace=runtime.run(state, t, seed))
 
-            guards = [task("guard", "G1"), task("benefit", "G2")]
-            window = [(learning[0], trace)]
+            guards = [Task("guard", "Which adopted pet likes the park?", ("Session B: This adopted pet likes the park.",))]
+            window = [(learning, trace)]
             after, report = controller.maintain(current, window, 42, mode="full",
-                replay_seeds=(42, 43), save=ref, evaluate=evaluate, guard=guards)
+                replay_seeds=(42, 43), save=ref, replay=replay, guard=guards)
             self.assertEqual(len(after.state.U), 1)
             self.assertEqual(report["proposals"][0]["operation"]["action"], "add")
             self.assertEqual(report["selected_ref"], ref(after))
+            def regress(state, task, seed, phase):
+                if phase == "guard" and state.state.U:
+                    return dict(ref=ref([state, task, seed]), trace=dict(status="execution_error"))
+                return replay(state, task, seed, phase)
+
             rejected, report = controller.maintain(current, window, 42, mode="full",
-                replay_seeds=(42,), save=ref, guard=guards,
-                evaluate=lambda state, t, s: dict(ref=ref(state), score=int(bool(state.state.U) != (t.id == "guard"))))
+                replay_seeds=(42,), save=ref, guard=guards, replay=regress)
             self.assertEqual(rejected, current)
             self.assertIsNone(report["selected_ref"])
 
