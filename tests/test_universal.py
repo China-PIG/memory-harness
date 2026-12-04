@@ -13,6 +13,7 @@ from memory_harness.universal.contracts import ContentChange, Task
 from memory_harness.universal.controller import Controller, Runtime, pairs_summary, validate_finding
 from memory_harness.universal.native_stores import Mem0, OpenViking
 from memory_harness.universal.study import run_study, validate_study
+from memory_harness.universal.traces import record_agent_input
 
 
 class FixtureEmbedding:
@@ -44,6 +45,25 @@ class FixtureModel:
             return '{"outcome":"success","memory_items":["Check the date first."]}'
         prompt = messages[-1]["content"]
         return "dog" if "Answer marker for pet is dog." in prompt else "unknown"
+
+
+class CheckedActionExecutor:
+    """Run a fixture action and measure its arguments without an answer key."""
+    mode = "checked-action-fixture"
+    check_id = "verify-speaker"
+
+    def __init__(self, instruction):
+        self.instruction = instruction
+
+    def execute(self, task, prepared, seed, agent, memory):
+        messages = prepared.payload["messages"]
+        record_agent_input(prepared, messages, memory, agent)
+        prompt = messages[-1]["content"]
+        speaker = "current" if self.instruction in prompt else "unspecified"
+        action = agent.add("agent_action", source="fixture action", input={"speaker": speaker})
+        agent.add("behavior_check", source="fixture argument check",
+                  output=dict(check_id=self.check_id, action_event=action, passed=speaker == "current"))
+        return dict(answer="dog" if speaker == "current" else "unknown")
 
 
 def task(key, prefix):
@@ -93,12 +113,7 @@ class NativeContracts(unittest.TestCase):
     def check_end_to_end(self, backend):
         lesson = "Verify the date or check the speaker."
 
-        class GuidedModel(FixtureModel):
-            def complete(self, messages, **options):
-                super().complete(messages, **options)
-                observed = messages[-1]["content"]
-                return "dog" if lesson in observed else "unknown"
-
+        executor = CheckedActionExecutor(lesson)
         learning = Task("before", "Which pet was adopted? Check the speaker.",
                         ("Session Alpha\nuser: I adopted a dog as a pet.",))
         future = Task("after", "Which pet did I adopt in the later conversation? Check the speaker.",
@@ -109,12 +124,13 @@ class NativeContracts(unittest.TestCase):
             key = next(iter(trace["delivered"]))
             return dict(route="content", reason="Check the relevant speaker before answering.",
                         evidence=[dict(id=key, quote="I adopted a dog as a pet.")],
+                        behavior_check_id=executor.check_id,
                         change=dict(action="add", target=None, text=lesson))
 
         guard = Task("guard", "Which pet was adopted from a shelter? Check the speaker.",
                      ("Session Gamma\nuser: I adopted a dog from a shelter.",))
         with TemporaryDirectory() as path:
-            report = run_study(path, [learning], [future], Runtime(backend, GuidedModel()), diagnose,
+            report = run_study(path, [learning], [future], Runtime(backend, None, executor=executor), diagnose,
                                lambda _, answer: int(answer == "dog"), every=1, seeds=(42,), replay_seeds=(42,),
                                guard=[guard])
             self.assertEqual(report["status"], "complete")
@@ -206,15 +222,16 @@ class StudyContracts(unittest.TestCase):
                      delivered={"x": "a sufficiently long quote"})
         finding = dict(route="delivery", evidence=[dict(id="x", quote="sufficiently long")],
                        reason="Unseen evidence", change=None)
-        with self.assertRaisesRegex(ValueError, "contradicts"):
+        with self.assertRaisesRegex(ValueError, "boundary citations"):
             validate_finding(finding, trace)
 
     def test_content_route_commits_only_after_repair_and_guard(self):
         with TemporaryDirectory() as path:
             backend = ReasoningBank(path, FixtureEmbedding(), FixtureModel())
             current = backend.initial
-            runtime = Runtime(backend, FixtureModel())
-            learning = Task("learn", "Which pet was adopted? Check the session date.",
+            executor = CheckedActionExecutor("Check the session date.")
+            runtime = Runtime(backend, None, executor=executor)
+            learning = Task("learn", "Which pet was adopted? Which speaker?",
                             ("Session A: A dog was adopted as a pet.",))
             trace = runtime.run(current, learning, 42)
 
@@ -223,6 +240,7 @@ class StudyContracts(unittest.TestCase):
                     return dict(route="unknown", reason="no fault", evidence=[], change=None)
                 return dict(route="content", reason="Date check is missing.",
                             evidence=[dict(id="history:learn:0", quote="A dog was adopted as a pet.")],
+                            behavior_check_id=executor.check_id,
                             change=dict(action="add", target=None, text="Check the session date."))
 
             controller = Controller(runtime, diagnose)

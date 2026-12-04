@@ -14,6 +14,7 @@ from ..trajectory_quality import score_trajectory
 
 MODES = ("native", "content", "system", "delivery", "full")
 PROTOCOL = "universal-memory-harness-v3"
+VALIDATION_REVISION = "observed-boundaries-v1"
 EXPEL_FEEDBACK = ("disabled", "oracle")
 
 
@@ -126,10 +127,13 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
 
     with locked(root):
         registration_path = root / "registration.json"
-        if registration_path.exists() and read_json(registration_path).get("protocol") != PROTOCOL:
-            raise ValueError(f"Existing experiment uses a different protocol. Use a new output directory: {root}")
+        if registration_path.exists():
+            previous = read_json(registration_path)
+            if (previous.get("protocol"), previous.get("validation_revision")) != (PROTOCOL, VALIDATION_REVISION):
+                raise ValueError(f"Existing experiment uses a different protocol or validation revision. "
+                                 f"Use a new output directory: {root}")
         initial = backend.snapshot(initial)
-        bind(registration_path, dict(protocol=PROTOCOL, **validation_metadata,
+        bind(registration_path, dict(protocol=PROTOCOL, validation_revision=VALIDATION_REVISION, **validation_metadata,
             capabilities=backend.capabilities, validation="independent_guard" if guard else "native_only", every=every, modes=modes, seeds=seeds, replay_seeds=replay_seeds,
             initial_ref=archive.save(initial), memory_chars=memory_chars,
             learning=[dict(id=t.id, input_ref=ref(t)) for t in learning],
@@ -232,7 +236,8 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
                     bind(root / path / "checkpoint.json", cycle)
                     cycles.append(cycle)
                 heads[str(seed)][arm] = archive.save(current)
-        bind(root / "gold-free-validation.json", dict(protocol=PROTOCOL, **validation_metadata,
+        bind(root / "gold-free-validation.json", dict(protocol=PROTOCOL, validation_revision=VALIDATION_REVISION,
+            **validation_metadata,
             windows=[dict(seed=c["seed"], arm=c["arm"], window=c["window"], **c["maintenance"])
                      for c in cycles if c["maintenance"] is not None]))
         # No held-out answer, score or task history enters candidate selection.
@@ -282,7 +287,8 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
         manifest_final = root / "capability-verification.json"
         if not manifest_final.exists():
             bind(manifest_final, backend.discover_capabilities())
-        report = dict(protocol=PROTOCOL, **validation_metadata, backend=backend.capabilities.system,
+        report = dict(protocol=PROTOCOL, validation_revision=VALIDATION_REVISION,
+                      **validation_metadata, backend=backend.capabilities.system,
                       heads=heads, cycles=cycles, rows=rows,
                       internal_validation_ref="gold-free-validation.json",
                       external_evaluation=dict(phase="held-out", metrics=metrics, paired=comparisons),

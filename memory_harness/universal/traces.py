@@ -16,7 +16,7 @@ MEMORY_EVENTS = (
 )
 AGENT_EVENTS = (
     "task_input", "memory_recall", "memory_context", "agent_decision", "agent_action",
-    "tool_call", "tool_result", "memory_write", "agent_retry", "task_completion",
+    "tool_call", "tool_result", "memory_write", "agent_retry", "task_completion", "behavior_check",
 )
 
 
@@ -129,6 +129,20 @@ def validate_trace_evidence(citations, trace):
     return bound
 
 
+def record_agent_input(prepared, messages, memory, agent, *, call_id=None):
+    """Record the actual input supplied by the model transport or executor."""
+    if messages != prepared.payload["messages"]:
+        raise ValueError("Agent input does not bind to the prepared memory")
+    ids = [unit.id for unit in prepared.visible.U]
+    payload = {"messages": messages}
+    delivery = memory.add("memory_delivery", source="Agent input payload", input=payload,
+                          selected_ids=ids, output=dict(spans=plain(prepared.spans),
+                          payload_ref=ref(payload), call_id=call_id))
+    agent.add("memory_context", source="Agent input payload", selected_ids=ids,
+              output=dict(memory_event=delivery))
+    return delivery
+
+
 def verified_delivery(trace):
     """Return text actually passed across an observed Agent input boundary."""
     deliveries = {event["event_id"]: event for event in events_at(trace, "memory", "memory_delivery")}
@@ -137,10 +151,51 @@ def verified_delivery(trace):
         delivery = deliveries.get((event.get("output") or {}).get("memory_event"))
         if delivery is None or set(event["selected_ids"]) != set(delivery["selected_ids"]):
             continue
-        if result is None:
-            result = {}
-        result.update({k: v for k, v in trace.get("delivered", {}).items() if k in event["selected_ids"]})
+        payload, output = delivery.get("input"), delivery.get("output") or {}
+        # Historical model traces may store the actual request separately.
+        if payload is None and output.get("call_id") == trace.get("model_call_ref") and output.get("call_id"):
+            model_input = [e for e in trace.get("events", []) if e.get("type") == "model_input"]
+            if len(model_input) == 1:
+                payload = {"messages": model_input[0]["messages"]}
+        spans = output.get("spans")
+        if (not isinstance(payload, dict) or not isinstance(payload.get("messages"), list)
+                or output.get("payload_ref") != ref(payload) or not isinstance(spans, list)):
+            continue
+        try:
+            shown = {}
+            for span in spans:
+                if span["field"] != "Content":
+                    continue
+                idx, start, end = (span[k] for k in ("message_index", "start", "end"))
+                message = payload["messages"][idx]["content"]
+                if not 0 <= idx < len(payload["messages"]) or not 0 <= start < end <= len(message):
+                    raise ValueError("Invalid Agent input span")
+                shown[span["subject"]] = message[start:end]
+        except (IndexError, KeyError, TypeError, ValueError):
+            continue
+        if shown.keys() != set(event["selected_ids"]) or any(
+            trace.get("delivered", {}).get(key) != value for key, value in shown.items()
+        ):
+            continue
+        result = (result or {}) | shown
     return result
+
+
+def behavior_check(trace, check_id):
+    """Return one observed, executor-checked result tied to an earlier action."""
+    if not check_id:
+        return None
+    actions, checks = set(), []
+    for event in trace.get("agent_trajectory", {}).get("events", []):
+        if event["status"] != "observed":
+            continue
+        output = event.get("output")
+        if event["event_type"] == "behavior_check" and isinstance(output, dict) and output.get("check_id") == check_id:
+            if output.get("action_event") in actions and type(output.get("passed")) is bool:
+                checks.append(event)
+        elif event["event_type"] in {"agent_action", "tool_result"} and (event.get("input") is not None or output is not None):
+            actions.add(event["event_id"])
+    return checks[0] if len(checks) == 1 else None
 
 
 def with_learning_trace(trace, learning):

@@ -9,7 +9,7 @@ from memory_harness.records import Query, ref
 from memory_harness.universal.backends import ReasoningBank, ExpeL
 from memory_harness.universal.contracts import OperationProposal, Support, Task
 from memory_harness.universal.native_stores import Mem0, OpenViking
-from test_universal import FixtureEmbedding, FixtureModel
+from test_universal import CheckedActionExecutor, FixtureEmbedding, FixtureModel
 
 
 class AdapterConformance(unittest.TestCase):
@@ -213,7 +213,8 @@ class IndependentValidation(unittest.TestCase):
         with TemporaryDirectory() as root:
             adapter = ReasoningBank(root, FixtureEmbedding(), FixtureModel())
             initial = adapter.initial
-            runtime = Runtime(adapter, FixtureModel())
+            executor = CheckedActionExecutor("Verify the speaker first.")
+            runtime = Runtime(adapter, None, executor=executor)
             proposal = Task("p", "Which speaker adopted the pet?", ("Session one: Verify speaker for the adopted pet.",))
             guard = Task("g", "Which pet likes exercise?", ("Session two: The pet likes exercise.",))
             trace = runtime.run(initial, proposal, 1)
@@ -221,6 +222,7 @@ class IndependentValidation(unittest.TestCase):
                 self.assertEqual(task.id, "p")
                 return dict(route="content", reason="A reusable check is missing",
                             evidence=[dict(id="history:p:0", quote="Verify speaker")],
+                            behavior_check_id=executor.check_id,
                             change=dict(action="add", target=None, text="Verify the speaker first."))
             seen = []
             def replay(version, task, seed, phase):

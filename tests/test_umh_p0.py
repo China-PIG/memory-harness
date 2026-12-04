@@ -9,14 +9,16 @@ import unittest
 from unittest.mock import Mock
 
 from memory_harness.benchmark_native import read_json
-from memory_harness.records import publish_json
-from memory_harness.universal.backends import ExpeL, ReasoningBank, content
-from memory_harness.universal.contracts import Task
+from memory_harness.records import plain, publish_json, ref
+from memory_harness.universal.backends import ExpeL, ReasoningBank, as_proposal
+from memory_harness.universal.contracts import ContentChange, Task
 from memory_harness.universal.controller import Diagnoser, Runtime, validate_finding
 from memory_harness.universal.study import run_study
-from memory_harness.universal.traces import diagnostic_view, event_evidence, events_at
-from memory_harness.universal.validation import repair_pair
-from test_universal import FixtureEmbedding, FixtureModel
+from memory_harness.universal.traces import (
+    diagnosis_record, diagnostic_view, event_evidence, events_at, record_agent_input, verified_delivery,
+)
+from memory_harness.universal.validation import repair_pair, verify_operation
+from test_universal import CheckedActionExecutor, FixtureEmbedding, FixtureModel
 
 
 def citation(trace, kind, field, *, stream="memory", status="observed"):
@@ -122,8 +124,10 @@ class MeasureP0(unittest.TestCase):
             target = view["candidates"][1]["id"]
             return dict(route="delivery", reason="Budget cut the quoted passage.",
                 evidence=[dict(id=target, quote="Answer marker for pet is dog.")],
-                trace_evidence=[citation(view, "filtering_result", "output"),
-                                citation(view, "memory_delivery", "selected_ids")], change=None)
+                trace_evidence=[citation(view, kind, field) for kind, field in (
+                    ("retrieval_result", "candidate_ids"), ("ranking_result", "selected_ids"),
+                    ("filtering_result", "output"), ("memory_delivery", "selected_ids"),
+                )], change=None)
 
         backend = FixedOrder(root / "native", FixtureEmbedding(), FixtureModel())
         report, calls = self.study(root, backend, diagnosis, learning, guard, final, memory_chars=80)
@@ -145,12 +149,7 @@ class MeasureP0(unittest.TestCase):
             mode = "controlled-tool-agent"
 
             def execute(self, task, prepared, seed, agent, memory):
-                ids = [u.id for u in prepared.visible.U]
-                observed_input = prepared.payload["messages"][-1]["content"]
-                assert all(content(u) in observed_input for u in prepared.visible.U)
-                event = memory.add("memory_delivery", source="fixture Agent input", selected_ids=ids)
-                agent.add("memory_context", source="fixture Agent input", selected_ids=ids,
-                          output=dict(memory_event=event))
+                record_agent_input(prepared, prepared.payload["messages"], memory, agent)
                 if task.id == "proposal":
                     call = agent.add("tool_call", source="fixture executor", input={"numerator": 1, "denominator": 0})
                     try:
@@ -179,12 +178,16 @@ class MeasureP0(unittest.TestCase):
         proposal = Task("proposal", "Which pet likes the park?", ("Session A: The pet likes the park. Check the speaker.",))
         guard = Task("guard", "Which owl flies at night?", ("Session C: The owl flies at night.",))
         final = Task("final", "Which dog plays fetch?", ("Session D: Answer marker for pet is dog.",))
+        lesson = "Verify the speaker before using a memory."
+        executor = CheckedActionExecutor(lesson)
 
         def diagnosis(view):
             return dict(route="content", reason="Add a missing speaker check.",
                         evidence=[dict(id="history:proposal:0", quote="Check the speaker.")],
-                        trace_evidence=[citation(view, "memory_delivery", "selected_ids")],
-                        change=dict(action="add", target=None, text="Verify the speaker before using a memory."))
+                        behavior_check_id=executor.check_id,
+                        trace_evidence=[citation(view, "memory_delivery", "selected_ids"),
+                                        citation(view, "behavior_check", "output", stream="agent")],
+                        change=dict(action="add", target=None, text=lesson))
 
         for feedback in ("disabled", "oracle"):
             with self.subTest(feedback=feedback):
@@ -192,7 +195,7 @@ class MeasureP0(unittest.TestCase):
                 backend = ExpeL(root / "native", FixtureEmbedding(), FixtureModel(), native_retries=0)
                 backend.learn = Mock(wraps=backend.learn)
                 report, calls = self.study(root, backend, diagnosis, [proposal], guard, final,
-                                           expel_feedback=feedback)
+                                           expel_feedback=feedback, executor=executor)
                 self.assertEqual(report["validation_mode"], "gold-free")
                 self.assertEqual(report["oracle_feedback_enabled"], feedback == "oracle")
                 self.assertEqual(calls, (["proposal", "proposal"] if feedback == "oracle" else []) + ["final", "final"])
@@ -201,6 +204,140 @@ class MeasureP0(unittest.TestCase):
 
 
 class BoundaryValidation(unittest.TestCase):
+    def test_failure_routes_follow_retrieval_ranking_and_delivery_boundaries(self):
+        task = Task("p", "Which pet has the answer marker in Riley's notes?", (
+            "Session A: " + "Old notes " * 30, "Session B: Riley's answer marker for pet is dog."))
+        target = dict(id="history:p:1", quote="answer marker for pet is dog.")
+        with TemporaryDirectory() as root:
+            backend = FixedOrder(root, FixtureEmbedding(), FixtureModel())
+            runtime = Runtime(backend, FixtureModel())
+            base = replace(backend.initial, policy=replace(backend.initial.policy, memory_chars=80))
+            delivery = plain(runtime.run(base, task, 42))
+            # Fixture an observed selector that excludes the target before budget filtering.
+            ranking = plain(delivery)
+            rank = events_at(ranking, "memory", "ranking_result")[-1]
+            filtering = events_at(ranking, "memory", "filtering_result")[-1]
+            rank["selected_ids"].remove(target["id"])
+            filtering["candidate_ids"].remove(target["id"])
+            self.assertIn(target["id"], rank["candidate_ids"])
+            backend.top_n = 1
+            recall = plain(runtime.run(base, task, 42))
+
+        kinds = {"recall": "Retrieval Failure", "ranking": "Ranking Failure", "delivery": "Delivery Failure"}
+        for actual, trace in (("recall", recall), ("ranking", ranking), ("delivery", delivery)):
+            for claimed in kinds:
+                with self.subTest(actual=actual, claimed=claimed):
+                    finding = dict(route=claimed, reason="The target evidence was lost.", evidence=[target], change=None)
+                    if actual == claimed:
+                        self.assertEqual(diagnosis_record(validate_finding(finding, trace), trace)["failure_type"],
+                                         kinds[actual])
+                    else:
+                        with self.assertRaises(ValueError):
+                            validate_finding(finding, trace)
+        # A true field value from an earlier, ineffective ranking result cannot substantiate a diagnosis.
+        old = plain(rank)
+        old["event_id"] = "earlier-ranking"
+        delivery["memory_trace"]["events"].insert(0, old)
+        finding = dict(route="ranking", reason="Wrong boundary cited.", evidence=[target], change=None,
+                       trace_evidence=[event_evidence("memory", old, "selected_ids"),
+                           citation(delivery, "retrieval_result", "candidate_ids"),
+                           citation(delivery, "filtering_result", "selected_ids"),
+                           citation(delivery, "memory_delivery", "selected_ids")])
+        with self.assertRaisesRegex(ValueError, "non-effective"):
+            validate_finding(finding, delivery)
+
+    def test_retrieval_repair_requires_full_payload_after_filtering(self):
+        task = Task("p", "Which pet has the answer marker in Riley's notes?", (
+            "Session A: unrelated.", "Session B: Riley's answer marker for pet is dog. " + "Later details. " * 20))
+        target = dict(id="history:p:1", quote="answer marker for pet is dog.")
+        finding = dict(route="recall", evidence=[target])
+        with TemporaryDirectory() as root:
+            backend = FixedOrder(root, FixtureEmbedding(), FixtureModel(), top_n=1)
+            runtime = Runtime(backend, FixtureModel())
+            base = backend.initial
+            baseline = runtime.run(base, task, 42)
+            backend.top_n = 2
+            complete = plain(runtime.run(base, task, 42))
+            short = runtime.run(replace(base, policy=replace(base.policy, memory_chars=80)), task, 42)
+            dropped = runtime.run(replace(base, delivery="fit-complete",
+                                           policy=replace(base.policy, memory_chars=80)), task, 42)
+            self.assertEqual(repair_pair(finding, baseline, complete, {}, None)["status"], "repaired")
+            for trace, filter_passed in ((short, True), (dropped, False)):
+                result = repair_pair(finding, baseline, trace, {}, None)
+                self.assertEqual(result["status"], "failed")
+                self.assertTrue(result["repair_checks"]["target_evidence_recovered"])
+                self.assertEqual(result["repair_checks"]["target_survives_filtering"], filter_passed)
+                self.assertFalse(result["repair_checks"]["full_evidence_at_agent_input"])
+            events_at(complete, "memory", "memory_delivery")[-1]["input"] = None
+            complete.pop("events")
+            self.assertEqual(repair_pair(finding, baseline, complete, {}, None)["status"], "inconclusive")
+
+    def test_custom_executor_cannot_certify_delivery_with_only_ids_or_wrong_payload(self):
+        class IdOnly:
+            mode = "id-only"
+
+            def execute(self, task, prepared, seed, agent, memory):
+                ids = [u.id for u in prepared.visible.U]
+                event = memory.add("memory_delivery", source="fixture", selected_ids=ids,
+                                   output=dict(payload_ref=ref(prepared.payload), spans=plain(prepared.spans)))
+                agent.add("memory_context", source="fixture", selected_ids=ids, output=dict(memory_event=event))
+                return {"answer": "dog"}
+
+        class WrongPayload(IdOnly):
+            def execute(self, task, prepared, seed, agent, memory):
+                record_agent_input(prepared, [{"role": "user", "content": "Unrelated text."}], memory, agent)
+                return {"answer": "dog"}
+
+        with TemporaryDirectory() as root:
+            backend = FixedOrder(root, FixtureEmbedding(), FixtureModel())
+            task = Task("p", "Which pet likes the park?", ("Session A: The pet likes the park.",))
+            for executor in (IdOnly(), WrongPayload()):
+                with self.subTest(executor=type(executor).__name__):
+                    trace = Runtime(backend, None, executor=executor).run(backend.initial, task, 42)
+                    self.assertIsNone(verified_delivery(trace))
+            model_trace = plain(Runtime(backend, FixtureModel()).run(backend.initial, task, 42))
+            self.assertEqual(verified_delivery(model_trace), model_trace["delivered"])
+            # Pre-fix v3 model traces held this exact request in the legacy event.
+            events_at(model_trace, "memory", "memory_delivery")[-1]["input"] = None
+            self.assertEqual(verified_delivery(model_trace), model_trace["delivered"])
+
+    def test_add_requires_action_fault_persisted_content_and_behavior_change(self):
+        lesson = "Verify the speaker before using a memory."
+        task = Task("p", "Which speaker adopted the pet?", ("Session A: Check the speaker for the adopted pet.",))
+        with TemporaryDirectory() as root:
+            backend = FixedOrder(root, FixtureEmbedding(), FixtureModel())
+            base = backend.initial
+            proposed = as_proposal(base, ContentChange("add", lesson, ("history:p:0",), "speaker", ref(base)))
+            candidate, receipt = backend.apply_operation(base, task, proposed)
+            operation = dict(type="memory-operation", operation_result=plain(receipt))
+            self.assertTrue(verify_operation(backend, base, candidate, operation))
+            self.assertFalse(verify_operation(backend, base, base, operation))
+            wrong = plain(operation)
+            wrong["operation_result"]["operation"]["values"]["Content"] = "Check something else."
+            self.assertFalse(verify_operation(backend, base, candidate, wrong))
+            executor = CheckedActionExecutor(lesson)
+            runtime = Runtime(backend, None, executor=executor)
+            left, right = (plain(runtime.run(state, task, 42)) for state in (base, candidate))
+
+        finding = dict(route="content", evidence=[dict(id="history:p:0", quote="Check the speaker")])
+        id_only = repair_pair(finding, left, right, operation, True)
+        self.assertTrue(id_only["repair_checks"]["changed_content_at_delivery"])
+        self.assertEqual(id_only["status"], "inconclusive")
+        finding["behavior_check_id"] = executor.check_id
+        self.assertEqual(repair_pair(finding, left, right, operation, True)["status"], "repaired")
+        self.assertEqual(repair_pair(finding, left, right, operation, None)["status"], "inconclusive")
+        for disabled in ("unavailable", "missing"):
+            unavailable = plain(left)
+            check = events_at(unavailable, "agent", "behavior_check")[-1]
+            if disabled == "unavailable":
+                check["status"] = "unavailable"
+            else:
+                unavailable["agent_trajectory"]["events"].remove(check)
+            self.assertEqual(repair_pair(finding, unavailable, right, operation, True)["status"], "inconclusive")
+        unchanged = plain(right)
+        events_at(unchanged, "agent", "behavior_check")[-1]["output"]["passed"] = False
+        self.assertEqual(repair_pair(finding, left, unchanged, operation, True)["status"], "failed")
+
     def test_citations_reject_forged_fields_streams_and_unavailable_events(self):
         with TemporaryDirectory() as root:
             runtime = Runtime(FixedOrder(root, FixtureEmbedding(), FixtureModel()), FixtureModel())
@@ -219,7 +356,7 @@ class BoundaryValidation(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "citation"):
                 validate_finding(dict(finding, trace_evidence=[bad]), trace)
 
-    def test_answer_change_alone_does_not_repair_ranking(self):
+    def test_answer_change_alone_does_not_repair_delivery(self):
         with TemporaryDirectory() as root:
             backend = FixedOrder(root, FixtureEmbedding(), FixtureModel())
             runtime = Runtime(backend, FixtureModel())
@@ -227,20 +364,24 @@ class BoundaryValidation(unittest.TestCase):
                 "Session A: " + "Old notes " * 30, "Session B: Answer marker for pet is dog."))
             base = replace(backend.initial, policy=replace(backend.initial.policy, memory_chars=80))
             left = runtime.run(base, task, 42)
-            finding = validate_finding(dict(route="ranking", reason="Order displaced relevant evidence.",
+            finding = validate_finding(dict(route="delivery", reason="The context budget cut the evidence.",
                 evidence=[dict(id="history:p:1", quote="Answer marker for pet is dog.")], change=None), left)
             self.assertEqual(repair_pair(finding, left, dict(left, answer="dog"), {}, None)["status"], "failed")
             right = runtime.run(replace(base, delivery="fit-complete"), task, 42)
             self.assertEqual(repair_pair(finding, left, right, {}, None)["status"], "repaired")
 
-    def test_v2_registration_is_untouched(self):
-        with TemporaryDirectory() as root:
-            path = Path(root)
-            previous = {"protocol": "universal-memory-harness-v2"}
-            publish_json(path / "registration.json", previous)
-            backend = FixedOrder(path / "native", FixtureEmbedding(), FixtureModel())
-            with self.assertRaisesRegex(ValueError, "different protocol"):
-                run_study(path, [Task("p", "Proposal", ())], [Task("f", "Final", ())],
-                    Runtime(backend, FixtureModel()), Mock(), Mock(), every=1, modes=("native",))
-            self.assertEqual(read_json(path / "registration.json"), previous)
-            self.assertFalse((path / "versions").exists())
+    def test_older_registrations_are_untouched(self):
+        for protocol in ("universal-memory-harness-v2", "universal-memory-harness-v3"):
+            with self.subTest(protocol=protocol), TemporaryDirectory() as root:
+                self.check_old_registration(root, protocol)
+
+    def check_old_registration(self, root, protocol):
+        path = Path(root)
+        previous = {"protocol": protocol}
+        publish_json(path / "registration.json", previous)
+        backend = FixedOrder(path / "native", FixtureEmbedding(), FixtureModel())
+        with self.assertRaisesRegex(ValueError, "different protocol"):
+            run_study(path, [Task("p", "Proposal", ())], [Task("f", "Final", ())],
+                Runtime(backend, FixtureModel()), Mock(), Mock(), every=1, modes=("native",))
+        self.assertEqual(read_json(path / "registration.json"), previous)
+        self.assertFalse((path / "versions").exists())

@@ -1,8 +1,8 @@
 """Gold-free checks over paired, independently executed runtime observations."""
 
-from ..core import Status
+from ..core import Kind, Status
 from ..records import ref
-from .traces import events_at, verified_delivery
+from .traces import behavior_check, events_at, verified_delivery
 
 
 def _observed_ids(trace, kind, field):
@@ -10,6 +10,43 @@ def _observed_ids(trace, kind, field):
     if events:
         return set(events[-1][field])
     return None
+
+
+def fault_at_boundary(trace, route, targets):
+    """Return True for the specified fault, or None for an unobserved boundary."""
+    ids = {e["id"] for e in targets}
+    recalled = _observed_ids(trace, "retrieval_result", "candidate_ids")
+    if not ids or recalled is None:
+        return None
+    if route == "recall":
+        return ids.isdisjoint(recalled)
+    order_input = _observed_ids(trace, "ranking_result", "candidate_ids")
+    ranked = _observed_ids(trace, "ranking_result", "selected_ids")
+    filter_input = _observed_ids(trace, "filtering_result", "candidate_ids")
+    admitted = _observed_ids(trace, "filtering_result", "selected_ids")
+    shown = verified_delivery(trace)
+    if order_input is None or ranked is None or filter_input is None or admitted is None or shown is None:
+        return None
+    if (order_input != recalled or filter_input != ranked or not admitted <= ranked <= recalled
+            or not shown.keys() <= admitted):
+        return None
+    if route == "ranking":
+        return ids <= recalled and ids.isdisjoint(ranked)
+    records = {r["id"]: r["fields"]["Content"] for r in trace.get("candidates", [])}
+    cuts = (events_at(trace, "memory", "filtering_result")[-1].get("output") or {}).get("cuts", [])
+
+    def lost(key):
+        original, visible = records.get(key), shown.get(key)
+        if original is None or visible == original:
+            return False
+        if key not in admitted or visible is None:
+            return True
+        return original.startswith(visible) and any(
+            cut.get("subject") == key and cut.get("field") == "Content"
+            and cut.get("visible_chars") == len(visible) and cut.get("original_chars") == len(original)
+            for cut in cuts
+        )
+    return ids <= ranked and all(lost(key) for key in ids)
 
 
 def verify_operation(backend, baseline, candidate, operation):
@@ -31,6 +68,10 @@ def verify_operation(backend, baseline, candidate, operation):
     old = {u.id: u for u in left.U}
     new = {u.id: u for u in right.U}
     before, after = old.pop(key, None), new.pop(key, None)
+    request = native["operation"]
+    if request["kind"] == Kind.ADD and (before is not None or after is None
+            or receipt["after"] != request["values"]["Content"]):
+        return False
     return (old == new and left.R == right.R and left.P == right.P and left.native == right.native
             and (before.fields["Content"] if before else None) == receipt["before"]
             and (after.fields["Content"] if after else None) == receipt["after"])
@@ -51,30 +92,50 @@ def repair_pair(finding, baseline, candidate, operation, integrity):
             for e in candidate.get("observation", []))
     left, right = verified_delivery(baseline), verified_delivery(candidate)
     if route == "recall":
-        before = _observed_ids(baseline, "retrieval_result", "candidate_ids")
         after = _observed_ids(candidate, "retrieval_result", "candidate_ids")
         ids = {e["id"] for e in targets}
-        original_fault = bool(ids - before) if before is not None else None
+        original_fault = fault_at_boundary(baseline, route, targets)
+        expected = {row["id"]: row["record"]["fields"]["Content"]
+                    for row in (baseline.get("recall_audit") or {}).get("omissions", [])}
         recovered = {r["id"]: r["fields"]["Content"] for r in candidate.get("candidates", [])}
+        expected_observed = ids <= expected.keys() and all(e["quote"] in expected[e["id"]] for e in targets)
         checks["target_evidence_recovered"] = (ids <= after and all(
-            e["quote"] in recovered.get(e["id"], "") for e in targets)) if after is not None else None
+            recovered.get(key) == expected[key] for key in ids)) if after is not None and expected_observed else None
+        ranked = _observed_ids(candidate, "ranking_result", "selected_ids")
+        order_input = _observed_ids(candidate, "ranking_result", "candidate_ids")
+        filtered = _observed_ids(candidate, "filtering_result", "selected_ids")
+        filter_input = _observed_ids(candidate, "filtering_result", "candidate_ids")
+        checks["target_survives_filtering"] = (
+            order_input == after and filter_input == ranked and ids <= filtered <= ranked <= after
+        ) if None not in (after, order_input, ranked, filtered, filter_input) else None
+        checks["full_evidence_at_agent_input"] = all(
+            right.get(key) == expected[key] for key in ids
+        ) if right is not None and expected_observed else None
     elif route in {"delivery", "ranking"}:
-        original_fault = any(e["quote"] not in left.get(e["id"], "") for e in targets) if left is not None else None
-        checks["target_evidence_delivered"] = all(e["quote"] in right.get(e["id"], "") for e in targets) if right is not None else None
+        original_fault = fault_at_boundary(baseline, route, targets)
+        expected = {r["id"]: r["fields"]["Content"] for r in baseline.get("candidates", [])}
+        checks["target_evidence_delivered"] = all(
+            e["id"] in expected and right.get(e["id"]) == expected[e["id"]] for e in targets
+        ) if right is not None else None
         if route == "ranking":
-            recalled = _observed_ids(baseline, "ranking_result", "candidate_ids")
             ordered = _observed_ids(candidate, "ranking_result", "selected_ids")
             admitted = _observed_ids(candidate, "filtering_result", "selected_ids")
             ids = {e["id"] for e in targets}
-            original_fault = original_fault and ids <= recalled if recalled is not None else None
             checks["target_admitted_after_ranking"] = ids <= (ordered & admitted) if ordered is not None and admitted is not None else None
-        else:
-            recalled = _observed_ids(baseline, "retrieval_result", "candidate_ids")
-            original_fault = original_fault and {e["id"] for e in targets} <= recalled if recalled is not None else None
     elif route == "content" and native:
         receipt = native["native"]
         key, old, new = receipt["target"], receipt["before"], receipt["after"]
-        original_fault = (key not in left if old is None else left.get(key) == old) if left is not None else None
+        if native["operation"]["kind"] == Kind.ADD:
+            checks["operation_readback_verified"] = integrity
+            check_id = finding.get("behavior_check_id")
+            before = behavior_check(baseline, check_id)
+            after = behavior_check(candidate, check_id)
+            original_fault = not before["output"]["passed"] if before else None
+            checks["expected_behavior_observed"] = after["output"]["passed"] if before and after and (
+                before["provenance"]["source"] == after["provenance"]["source"]
+            ) else None
+        else:
+            original_fault = left.get(key) == old if left is not None else None
         checks["changed_content_at_delivery"] = (key not in right if new is None else right.get(key) == new) if right is not None else None
     elif route == "system" and native and operation["type"] == "system-operation":
         errors = events_at(baseline, "memory", "system_error", status="failed")
