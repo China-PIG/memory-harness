@@ -22,7 +22,7 @@ from .study import MODES, run_study, validate_study
 SYSTEMS = ("reasoningbank", "expel", "mem0", "openviking")
 
 
-def load_longmemeval(path, learning_limit=None, future_limit=None):
+def load_longmemeval(path, learning_limit=None, future_limit=None, *, guard_limit=None):
     rows = list(_rows(Path(path)))
     members, _ = _longmem_split(rows)
     partitions, references = defaultdict(list), {}
@@ -33,7 +33,7 @@ def load_longmemeval(path, learning_limit=None, future_limit=None):
         key = row["question_id"]
         split = members[key]["split"]
         if split in {"dev", "validation", "test"}:
-            partition = "future" if split == "test" else "learning"
+            partition = {"test": "future", "dev": "learning", "validation": "guard"}[split]
             by_split[partition][row["question_type"]].append(row)
     for partition, categories in by_split.items():
         grouped = [sorted(v, key=lambda row: ref(row["question_id"])) for _, v in sorted(categories.items())]
@@ -48,8 +48,9 @@ def load_longmemeval(path, learning_limit=None, future_limit=None):
                 partitions[partition].append(task)
                 references[key] = {k: row[k] for k in ("question", "question_id", "question_type", "answer")}
     learning = partitions["learning"][:learning_limit]
+    guard = partitions["guard"][:guard_limit]
     future = partitions["future"][:future_limit]
-    return learning, future, {t.id: references[t.id] for t in (*learning, *future)}
+    return learning, guard, future, {t.id: references[t.id] for t in (*learning, *guard, *future)}
 
 
 class LongMemEvalJudge:
@@ -62,10 +63,10 @@ class LongMemEvalJudge:
 
 def backend_for(name, out, config, options):
     if name == "openviking":
-        return OpenViking(config[name], **options)
+        return OpenViking(config[name], workspace=out / "openviking", **options)
     embedder = make_embedder(config.get("memory_embedding"))
     if name == "mem0":
-        return Mem0(config.get(name, {}), embedder, **options)
+        return Mem0(config.get(name, {}), embedder, workspace=out / "mem0", **options)
     writer = make_chat(config["experience_writer"], "experience_writer", None)
     if name == "expel":
         settings = config.get("expel", {})
@@ -93,13 +94,15 @@ def main(argv=None):
     parser.add_argument("--arms", nargs="+", choices=MODES, default=("native", "full"))
     parser.add_argument("--learning-limit", type=int)
     parser.add_argument("--future-limit", type=int)
+    parser.add_argument("--guard-limit", type=int)
     parser.add_argument("--download-rubric", action="store_true")
     args = parser.parse_args(argv)
-    if any(value is not None and value < 1 for value in (args.learning_limit, args.future_limit)):
+    if any(value is not None and value < 1 for value in (args.learning_limit, args.guard_limit, args.future_limit)):
         parser.error("Limits must be positive")
     config = read_json(args.config)
     rubric = prepare_rubric(args.upstream, args.download_rubric)
-    learning, future, references = load_longmemeval(args.data, args.learning_limit, args.future_limit)
+    learning, guard, future, references = load_longmemeval(
+        args.data, args.learning_limit, args.future_limit, guard_limit=args.guard_limit)
     # Only environment variable names belong in experiment configuration.
     def check_secrets(value):
         if isinstance(value, dict):
@@ -114,7 +117,7 @@ def main(argv=None):
     if len(set(args.system)) != len(args.system):
         parser.error("Systems must be unique")
     try:
-        validate_study(learning, future, args.maintenance_every, args.seeds, args.replay_seeds, args.arms)
+        validate_study(learning, future, args.maintenance_every, args.seeds, args.replay_seeds, args.arms, guard=guard)
     except ValueError as exc:
         parser.error(str(exc))
     source_files = (*Path(__file__).parent.glob("*.py"), *Path(__file__).parents[1].glob("*.py"),
@@ -134,7 +137,7 @@ def main(argv=None):
             judge = LongMemEvalJudge(AnswerJudge(models["judge"], rubric, out / "grade-cache"), references)
             run_study(out, learning, future, Runtime(backend, models["task"]), Diagnoser(models["diagnosis"]),
                       judge, every=args.maintenance_every, seeds=args.seeds, replay_seeds=args.replay_seeds,
-                      modes=args.arms, memory_chars=config.get("memory_chars", 12000),
+                      modes=args.arms, guard=guard, memory_chars=config.get("memory_chars", 12000),
                       registration=dict(config=config, source_ref=source_ref, reference_ref=ref(references), scoring=ANSWER_TRACK,
                                         rubric_ref=ref(rubric.read_text(encoding="utf-8"))),
                       progress=lambda seed, arm, phase, n: print(name, seed, arm, phase, n, flush=True))

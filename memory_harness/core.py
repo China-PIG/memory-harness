@@ -4,7 +4,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 import json
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 
 class Kind(StrEnum):
@@ -167,6 +167,7 @@ class OperationResult:
     after: MemoryState | None = None
     labels: Labels | None = None
     detail: str = ""
+    native: dict = field(default_factory=dict)
 
     def __post_init__(self):
         if self.status == Status.APPLIED and (
@@ -176,10 +177,31 @@ class OperationResult:
             raise ValueError("An applied operation requires a real state delta and all labels")
 
 
+@runtime_checkable
 class Adapter(Protocol):
-    def read_state(self) -> MemoryState: ...
-    def capabilities(self) -> tuple[Capability, ...]: ...
-    def apply_operation(self, operation: Operation) -> OperationResult: ...
+    """Shared native adapter surface. Discovery gates optional operations."""
+
+    def discover_capabilities(self): ...
+    def read_state(self, *args, **kwargs) -> MemoryState: ...
+    def apply_operation(self, *args, **kwargs): ...
+
+    def observe(self, version, task, query):
+        raise NotImplementedError("Observation is unavailable")
+
+    def snapshot(self, version):
+        raise NotImplementedError("Snapshot is unavailable")
+
+    def restore(self, version):
+        raise NotImplementedError("Restore is unavailable")
+
+    def apply_system_operation(self, version, operation, task=None):
+        raise NotImplementedError("System operations are unavailable")
+
+    def commit(self, candidate):
+        raise NotImplementedError("Commit is unavailable")
+
+    def rollback(self, previous, candidate):
+        raise NotImplementedError("Rollback is unavailable")
 
 
 def observed_labels(operation: Operation, before: MemoryState, after: MemoryState) -> Labels:

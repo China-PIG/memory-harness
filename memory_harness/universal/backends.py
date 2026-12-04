@@ -5,15 +5,17 @@ from pathlib import Path
 
 from memory_system.expel import ExpeLSystem, TrajectoryPool, apply_operations, empty_state
 from memory_system.reasoningbank.retrieval import retrieve
+from memory_system.reasoningbank.system import ReasoningBankSystem
 
-from ..core import MemoryState, Unit
+from ..core import Attribute, Kind, MemoryState, Operation, Scope, Status, Unit
 from ..expel import ExpeLWriter, learn_episode, recall_guidance
 from ..expel_intervention import general_rule
 from ..maintenance_memory import MemoryVersion, append_experience
 from ..model_output import validated_completion
 from ..records import canonical, ref
 from ..trajectory_quality import json_object, public_trajectory
-from .contracts import Capabilities, Observation
+from .adapter import NativeAdapter
+from .contracts import Capabilities, Observation, OperationProposal
 
 
 STRATEGIES = ("native", "query-rerank", "fit-complete", "expanded-recall")
@@ -29,35 +31,62 @@ def content(record):
 
 
 def receipt(change, key, before, after, **native):
-    return dict(action=change.action, target=key, before=before, after=after,
+    return dict(action={Kind.ADD: "add", Kind.UPDATE: "replace", Kind.DELETE: "delete"}[change.operation.kind], target=key, before=before, after=after,
                 source=ref(change), evidence_ids=change.evidence_ids, native=native)
 
 
-def next_record(version, task, change):
-    if ref(version) != change.base_ref or change.action not in OPERATIONS:
+def as_proposal(version, change):
+    kinds = {"add": Kind.ADD, "replace": Kind.UPDATE, "update": Kind.UPDATE, "delete": Kind.DELETE}
+    if change.action not in kinds:
+        raise ValueError("Unknown memory operation")
+    kind = kinds[change.action]
+    key = change.target or "experience:" + ref(change)[:24]
+    if (kind == Kind.ADD) != (change.target is None):
+        raise ValueError("Invalid operation target")
+    operation = Operation(kind, Scope.UNIT, (key,), {} if kind == Kind.DELETE else {"Content": change.text})
+    if change.base_ref != ref(version):
         raise ValueError("Operation does not bind to the current version")
-    general_rule(change.text)
-    previous = {u.id: u for u in version.state.U}.get(change.target)
-    if change.action == "replace" and previous is None:
-        raise ValueError("Replacement target is absent")
-    if change.action == "add" and any(content(item) == change.text for item in version.state.U):
+    return OperationProposal(operation, change.evidence_ids, change.rationale, change.base_ref)
+
+
+def proposed_records(version, task, proposal):
+    operation = proposal.operation
+    key = operation.targets[0]
+    previous = next((u for u in version.state.U if u.id == key), None)
+    if (operation.kind == Kind.ADD) == (previous is not None):
+        raise ValueError("Operation requires a new or existing target as appropriate")
+    if operation.kind == Kind.DELETE:
+        return previous, None
+    text = operation.values[Attribute.CONTENT]
+    general_rule(text)
+    if any(content(u) == text for u in version.state.U):
         raise ValueError("Content is already present")
-    if change.action == "add" and change.target is not None:
-        raise ValueError("ADD cannot name a target")
-    if previous and content(previous) == change.text:
-        raise ValueError("Replacement does not change the content")
-    return previous, unit(
-        previous.id if previous else "experience:" + ref(change)[:24],
-        change.text, kind="experience", query=task.question, source=ref(change),
-    )
+    return previous, unit(key, text, kind="experience", query=task.question, source=ref(proposal))
+
+
+def legacy_change(backend, version, task, change):
+    after, result = backend.apply_operation(version, task, as_proposal(version, change))
+    if result.status != Status.APPLIED:
+        raise ValueError(result.detail)
+    return after, result.native
 
 
 def store_record(version, previous, record):
-    units = tuple(record if previous and u.id == previous.id else u for u in version.state.U)
+    records = tuple(u for u in version.state.U if record is not None or u.id != previous.id)
+    units = tuple(record if previous and u.id == previous.id else u for u in records)
     return replace(version, state=replace(version.state, U=units if previous else (*units, record)))
 
 
-class ReasoningBank:
+class ReasoningBank(NativeAdapter):
+    content_apis = dict.fromkeys((Kind.ADD, Kind.UPDATE, Kind.DELETE), "ReasoningBank versioned bank")
+    storage_api = "immutable bank records and SQLite embedding cache"
+    retrieval_api = "reasoningbank.retrieval.retrieve"
+    system_apis = {"retrieval": "ReasoningBankSystem.lexical_hits"}
+    system_parameters = {"recall_strategy": ("retrieval", ("query-overlap-v1", "cosine"))}
+
+    def default_parameter(self, name):
+        return "cosine"
+
     capabilities = Capabilities("reasoningbank", "repository-query-to-query", OPERATIONS, STRATEGIES,
                                 "immutable bank and content-keyed vector cache", "trajectory self-assessment")
 
@@ -87,6 +116,11 @@ class ReasoningBank:
         records = tuple(replace(u, native={**u.native, "kind": "experience"}) for u in version.state.U)
         return self._rank(records, query.text, self.experience_n)
 
+    def inventory(self, version, task):
+        facts = tuple(unit(f"history:{task.id}:{i}", text, kind="evidence")
+                      for i, text in enumerate(task.history))
+        return (*version.state.U, *facts), "managed bank and task history"
+
     def observe(self, version, task, query):
         offset = len(self.embedder.calls)
         facts = [unit(f"history:{task.id}:{i}", text, kind="evidence")
@@ -94,19 +128,36 @@ class ReasoningBank:
         try:
             guidance = self._guidance(version, task, query)
             limit = self.top_n * (2 if version.delivery == "expanded-recall" else 1)
-            evidence = self._rank(facts, query.text, limit, history=True)
+            strategy = (version.configuration or {}).get("recall_strategy", "cosine")
+            if strategy == "query-overlap-v1":
+                rows = [dict(task_id=u.id, query=content(u), memory_items=[content(u)]) for u in facts]
+                hits = ReasoningBankSystem.lexical_hits(rows, query)[:limit]
+                indexed = {u.id: u for u in facts}
+                evidence = [replace(indexed[h["task_id"]], native={**indexed[h["task_id"]].native,
+                            "retrieval_score": h["score"]}) for h in hits]
+            else:
+                evidence = self._rank(facts, query.text, limit, history=True)
         finally:
             self.calls.extend(self.embedder.calls[offset:])
+        for capability in ("storage", "retrieval", "ranking", "observability"):
+            self.verified(capability, "observed versioned repository retriever")
         return Observation(tuple(guidance + evidence), (
             dict(stage="index", status="observed", boundary="content-keyed embeddings",
                  source_ref=ref(task.history), records=len(facts)),
-            dict(stage="recall", status="observed", boundary="query-to-query cosine", limit=limit),
+            dict(stage="recall", status="observed", boundary="repository retrieval", limit=limit,
+                 native_settings=self.observed_settings(version, facts, strategy)),
         ))
 
-    def change(self, version, task, change):
-        previous, record = next_record(version, task, change)
+    def observed_settings(self, version, records, strategy):
+        return {"recall_strategy": strategy} if records else {}
+
+    change = legacy_change
+
+    def _apply_content(self, version, task, proposal):
+        previous, record = proposed_records(version, task, proposal)
         return store_record(version, previous, record), receipt(
-            change, record.id, content(previous) if previous else None, content(record), operation="bank_record",
+            proposal, (record or previous).id, content(previous) if previous else None,
+            content(record) if record else None, operation="bank_record",
         )
 
     def learn(self, version, task, trace, seed, **_):
@@ -133,6 +184,15 @@ class ReasoningBank:
 
 
 class ExpeL(ReasoningBank):
+    content_apis = {Kind.ADD: "ExpeL ADD", Kind.UPDATE: "ExpeL EDIT"}
+    storage_api = "immutable rule bank and trajectory pool"
+    retrieval_api = "ExpeLSystem.recall"
+    system_apis = {"retrieval": "ExpeLSystem.recall demonstration_top_n"}
+    system_parameters = {"demonstration_top_n": ("retrieval", (1, 2, 4))}
+
+    def default_parameter(self, name):
+        return self.experience_n
+
     capabilities = Capabilities("expel", "repository-ranked-rules-and-successes", OPERATIONS, STRATEGIES,
                                 "immutable rule bank and trajectory ledger", "answer judge, native same-task retry")
 
@@ -155,17 +215,35 @@ class ExpeL(ReasoningBank):
             episode["expel_history_keys"] = task.history_keys
         return episode
 
-    def _guidance(self, version, task, query):
-        return recall_guidance(self.system, version, query, self.episode(task))
+    def inventory(self, version, task):
+        records, _ = super().inventory(version, task)
+        return records, "managed rules and task history; trajectory examples excluded by this audit"
 
-    def change(self, version, task, change):
-        previous, record = next_record(version, task, change)
+    def _guidance(self, version, task, query):
+        from copy import copy
+
+        system = copy(self.system)
+        system.demonstration_top_n = (version.configuration or {}).get("demonstration_top_n", self.experience_n)
+        return recall_guidance(system, version, query, self.episode(task))
+
+    def observed_settings(self, version, records, strategy):
+        return {"demonstration_top_n": (version.configuration or {}).get("demonstration_top_n", self.experience_n)}
+
+    def _verify_system_effect(self, version, task, query, observed, operation, before):
+        old = self.observe(version, task, query)
+        ids = lambda result: [u.id for u in result.units if u.native.get("kind") == "demonstration"]
+        if ids(old) == ids(observed):
+            raise ValueError("ExpeL probe did not exercise the demonstration cutoff")
+        return dict(before_demo_ids=ids(old), after_demo_ids=ids(observed))
+
+    def _apply_content(self, version, task, proposal):
+        previous, record = proposed_records(version, task, proposal)
         op = dict(kind="EDIT" if previous else "ADD", content=content(record))
         if previous:
             op["id"] = previous.id
-        state, receipts = apply_operations(version.state, [op], ref(change))
+        state, receipts = apply_operations(version.state, [op], ref(proposal))
         return replace(version, state=state), receipt(
-            change, receipts[0]["id"], content(previous) if previous else None, content(record),
+            proposal, receipts[0]["id"], content(previous) if previous else None, content(record),
             operation=op, rule_changes=receipts,
         )
 
@@ -180,10 +258,25 @@ class ExpeL(ReasoningBank):
                              lambda index, candidate: attempt(retry(candidate, index)))
 
 
-class NativeCorpus:
-    """Rebuild experiment-owned native state from the committed logical version."""
+class NativeCorpus(NativeAdapter):
+    """Owns persistent bank workspaces and task-scoped evidence indexes."""
 
-    def __init__(self, *, top_n=5, experience_n=2):
+    version_api = "persistent isolated workspace reopen"
+
+    def __init__(self, workspace, *, top_n=5, experience_n=2):
+        from uuid import uuid4
+
+        self.workspace = Path(workspace)
+        self.workspace.mkdir(parents=True, exist_ok=True)
+        identity = self.workspace / "workspace-id"
+        try:
+            with identity.open("x") as handle:
+                handle.write(uuid4().hex)
+        except FileExistsError:
+            pass
+        self.namespace = identity.read_text().strip()
+        if len(self.namespace) != 32 or any(c not in "0123456789abcdef" for c in self.namespace):
+            raise ValueError("Invalid workspace identity")
         self.top_n, self.experience_n = top_n, experience_n
         self.calls = []
 
@@ -191,32 +284,121 @@ class NativeCorpus:
     def initial(self):
         return MemoryVersion(MemoryState())
 
+    def _descriptor(self, records, namespace, configuration):
+        return dict(backend=self.capabilities.system, namespace=namespace, owner=self.namespace,
+                    records_ref=ref(records), configuration_ref=ref([self.storage_configuration(), configuration]),
+                    index_status="ready", index_ref=ref([self.namespace, namespace, records]),
+                    index_ref_type="workspace identity, not a provider index digest")
+
+    def snapshot(self, version):
+        if version.native_snapshot is not None:
+            return self.restore(version)
+        namespace = "bank-" + ref([version.state, version.configuration])
+        with self.workspace_for(namespace, version.state.U):
+            pass
+        self.verified("versioning.snapshot", "retained store with ready native index")
+        self.verified("isolation", "dedicated workspace")
+        return replace(version, native_snapshot=self._descriptor(version.state.U, namespace, version.configuration))
+
+    def _validate_snapshot(self, version):
+        if version.native_snapshot is None:
+            raise ValueError("A native workspace reference is required")
+        namespace = version.native_snapshot["namespace"]
+        if not namespace.startswith(("bank-", "candidate-")) or len(namespace.rsplit("-", 1)[-1]) != 64 or any(
+            c not in "0123456789abcdef" for c in namespace.rsplit("-", 1)[-1]
+        ):
+            raise ValueError("Invalid native workspace namespace")
+        expected = self._descriptor(version.state.U, namespace, version.configuration)
+        if version.native_snapshot != expected:
+            raise ValueError("Native workspace binding does not match logical state/configuration")
+        return namespace
+
+    def restore(self, version):
+        namespace = self._validate_snapshot(version)
+        with self.workspace_for(namespace, version.state.U, reopen=True):
+            pass
+        self.verified("versioning.restore", "reopened persisted native files and verified record readback")
+        return version
+
+    def read_state(self, version):
+        self.restore(version)
+        return version.state
+
+    def commit(self, candidate):
+        result = self.restore(candidate)
+        self.verified("transaction.commit", "committed pointer refers to the reopened native workspace")
+        return result
+
+    def rollback(self, previous, candidate):
+        result = self.restore(previous)
+        if candidate.native_snapshot and candidate.native_snapshot != previous.native_snapshot:
+            namespace = self._validate_snapshot(candidate)
+            if namespace.startswith("candidate-"):
+                self.discard(namespace)
+        self.verified("transaction.rollback", "previous workspace independently reopened")
+        return result
+
+    def inventory(self, version, task):
+        self.read_state(version if version.native_snapshot else self.snapshot(version))
+        evidence = tuple(unit(f"history:{task.id}:{i}", text, kind="evidence")
+                         for i, text in enumerate(task.history))
+        with self.workspace_for("evidence-" + ref(evidence), evidence, reopen=True) as native:
+            verified = tuple(replace(u, fields={Attribute.CONTENT: native.read(u.id)}) for u in evidence)
+        return (*version.state.U, *verified), "readback of managed native workspace; external records excluded"
+
+    def _system_candidate(self, version, operation, configuration):
+        parent = self.snapshot(version)
+        namespace = "candidate-" + ref(operation)
+        with self.workspace_for(namespace, version.state.U, base=version.state.U,
+                                source=parent.native_snapshot["namespace"]):
+            pass
+        return replace(version, configuration=configuration,
+                       native_snapshot=self._descriptor(version.state.U, namespace, configuration))
+
     def observe(self, version, task, query):
         evidence = tuple(unit(f"history:{task.id}:{i}", text, kind="evidence")
                          for i, text in enumerate(task.history))
         limit = self.top_n * (2 if version.delivery == "expanded-recall" else 1)
-        with self.workspace_for(version.state.U, evidence) as native:
-            guidance = native.find(query.text, "experience", self.experience_n) if version.state.U else []
-            facts = native.find(query.text, "evidence", limit) if evidence else []
+        bank = version if version.native_snapshot else self.snapshot(version)
+        namespace = self._validate_snapshot(bank)
+        options = self.retrieval_options(version)
+        with self.workspace_for(namespace, bank.state.U, reopen=True) as native:
+            guidance = native.find(query.text, "experience", self.experience_n, **options) if bank.state.U else []
+        evidence_key = "evidence-" + ref(evidence)
+        with self.workspace_for(evidence_key, evidence) as native:
+            facts = native.find(query.text, "evidence", limit, **options) if evidence else []
             anchors = dict(native.observation)
+        self.verified("storage", "readback of persisted native objects")
+        self.verified("retrieval", "native find/search result")
+        self.verified("ranking", "native returned order")
+        self.verified("observability", "native boundary read and retrieval")
+        if self.async_api:
+            self.verified("async.index", "waited for native write/index completion")
         return Observation(tuple(guidance + facts), (
-            dict(stage="index", status="observed", records=len(evidence) + len(version.state.U), **anchors),
-            dict(stage="recall", status="observed", boundary="native top-k export", limit=limit),
+            dict(stage="index", status="observed", records=len(evidence) + len(bank.state.U),
+                 bank_snapshot=bank.native_snapshot, **anchors),
+            dict(stage="recall", status="observed", boundary=self.retrieval_api, limit=limit,
+                 native_settings=options if evidence or bank.state.U else {}),
         ))
 
-    def change(self, version, task, change):
-        previous, record = next_record(version, task, change)
-        # Keep factual history immutable. Native writes target only the
-        # experiment's explicitly managed experience namespace.
-        with self.workspace_for(version.state.U, ()) as native:
-            native_receipt = native.write(record, replace_existing=previous is not None)
-            if native.read(record.id) != content(record):
-                raise ValueError("Native write readback differs from the proposal")
+    change = legacy_change
+
+    def _apply_content(self, version, task, proposal):
+        previous, record = proposed_records(version, task, proposal)
         after = store_record(version, previous, record)
-        return after, receipt(change, record.id, content(previous) if previous else None,
-                              content(record), **native_receipt)
+        key = (record or previous).id
+        namespace = "candidate-" + ref(proposal)
+        def apply(native):
+            if record is None:
+                return native.delete(key)
+            return native.write(record, replace_existing=previous is not None)
+        parent = self.snapshot(version)
+        with self.workspace_for(namespace, after.state.U, base=version.state.U, apply=apply,
+                                source=parent.native_snapshot["namespace"]) as native:
+            native_receipt = native.receipt
+        after = replace(after, native_snapshot=self._descriptor(after.state.U, namespace, after.configuration))
+        return after, receipt(proposal, key, content(previous) if previous else None,
+                              content(record) if record else None, **native_receipt)
 
     def learn(self, version, task, trace, seed, **_):
-        # Historical sessions are ingested before each query. This mode
-        # evaluates corpus retrieval and maintenance with frozen source facts.
         return version, dict(status="ingest-only", feedback="none")

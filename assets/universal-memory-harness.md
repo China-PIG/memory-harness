@@ -1,25 +1,25 @@
 # Universal Memory Harness
 
-同一份 LongMemEval 任务流可以运行 ReasoningBank、ExpeL、Mem0 OSS 和 OpenViking Context。每个系统内部用同样的任务顺序、作答模型、种子和上下文字符预算比较 `native` 与 `full`。加上 `content` 和 `system` 可以分别观察两种干预。
+同一份 LongMemEval 任务流可以运行 ReasoningBank、ExpeL、Mem0 OSS 和 OpenViking Context。每个系统内部用同样的任务顺序、作答模型、种子和上下文字符预算比较 `native` 与 `full`。`content`、`system` 和 `delivery` 可分别观察内容、原生系统配置和 Harness 交付策略的作用。实现及验收见 [架构说明](umh_architecture_upgrade.md) 和 [验收报告](umh_architecture_upgrade_report.md)。
 
 | 系统 | 存储与检索 | 内容干预 | 在线反馈 |
 | --- | --- | --- | --- |
-| ReasoningBank | 项目已有 query-to-query 向量检索和版本化策略库 | 新增或替换策略条目 | 写入模型自评公开轨迹 |
+| ReasoningBank | 项目已有 query-to-query 向量检索和版本化策略库 | 新增、替换或删除策略条目 | 写入模型自评提取的经验 |
 | ExpeL | 按权重排序规则，检索已验证成功示例，失败时反思并重试 | 原生 `ADD` 或 `EDIT`，保留规则计数和支持出处 | 参考答案裁判给出成败 |
-| Mem0 OSS 2.2.1 | SDK 的 `add(infer=False)` 和 `search`，本地 Qdrant | SDK 的 `add`、`update` 和 `get` 回读 | 摄取原始会话 |
-| OpenViking Context 0.5.7 | 在实验子树内写文件、等待索引、`find` 并读取 L2 | SDK 的 `write(create/replace)` 和 `read` 回读 | 摄取原始会话 |
+| Mem0 OSS 2.2.1 | SDK 的 `add(infer=False)` 和 `search`，本地 Qdrant | SDK 的 `add`、`update`、`delete` 和 `get` 回读 | 摄取原始会话 |
+| OpenViking Context 0.5.7 | 在实验子树内写文件、等待索引、`find` 并读取 L2 | SDK 的 `write(create/replace)`、`rm` 和 `read` 回读 | 摄取原始会话 |
 
 ReasoningBank 和 ExpeL 是项目的 LongMemEval 适配。Mem0 采用原始会话记录模式，OpenViking 默认采用 `vectors_only`。两者的跨题干预目标是 Harness 管理的经验条目，原始会话证据按题隔离。表中的四项结果应以各自的基线解释，在线反馈条件也需要随结果一起报告。[Mem0 OSS](https://github.com/mem0ai/mem0/blob/main/docs/open-source/overview.mdx) · [OpenViking Context API](https://docs.openviking.ai/en/api/01-overview)
 
 ## 实验时序
 
-1. 按仓库已有的 LongMemEval 计划生成学习集和独立测试集。问题别名、源会话族和规范化会话哈希的共享情况均检查。隔离项退出整个实验。LongMemEval-S 当前数据的分配为学习 24 题、独立测试 139 题、隔离 337 题。
-2. 学习集逐题作答，再调用系统适配器的在线写入或摄取。每满 10 题，Harness 诊断已完成任务的候选和交付日志。诊断记录引用条目 ID 和原文片段。内容替换需要完整交付并检查目标仍与原观察一致。
-3. 在同一个窗口末版本上分别重放内容、交付机制和组合候选。系统级操作可以调整原生检索候选数、候选重排或整条记录的交付策略，字符预算固定。每种子配对覆盖必须完整，窗口内任何退化都会拒绝候选，至少需要一次改善。并列时优先单项操作。
-4. 冻结每个系统、实验组和种子的版本后才开始独立作答。测试集答案仅由裁判读取，用于计算配对覆盖、准确率和胜负数。该入口采用官方 LongMemEval rubric 和配置的裁判模型，结果标明实际评分协议。
-5. 版本存储按记忆和交付策略分别记录。Mem0 按候选重建独立本地库，OpenViking 使用每次全新的资源子树并等待索引。候选验证成功后方可成为下一窗口的起始版本。
+1. 按历史隔离规则将 LongMemEval-S 划分为 Proposal 12 题、Guard 12 题、Final 139 题和隔离 337 题。检查题目、源会话族及规范化会话指纹。
+2. Proposal 逐题作答并执行适配器原有的学习或摄取逻辑。每完成 10 题，Harness 使用这些任务的召回、审计和交付记录生成候选。按当前划分，每个种子只触发一次维护，最后两题仍执行在线学习。
+3. 在独立 Guard 上用相同任务、种子和裁判对比维护前后的版本。任一种子出现退化或配对缺失都会拒绝候选。所有配对中至少有一次改善才可提交。ReasoningBank、ExpeL、Mem0 和 OpenViking 各有可验证的原生检索操作。重排和整条交付属于 `delivery`。
+4. 维护通过后，下一轮使用提交版本。Mem0 复制已关闭的 Qdrant 和 SQLite 到独立候选工作区。OpenViking 建立独立资源子树并等待索引。恢复时重新打开原生工作区。
+5. 冻结每个系统、实验组和种子的版本后才开始 Final 作答。Guard 和 Final 的参考答案由裁判用于评分。ExpeL 在线学习在 Proposal 上另用裁判反馈。此入口采用官方 LongMemEval rubric 和配置的裁判模型。
 
-该时序复用 ReasoningBank 的周期维护、内容和机制分别回放，以及 HGEL 的记忆操作回执和独立测试阶段。候选数操作调用原生检索，重排和整条交付在公共边界执行。各后端尚未提供提取器、索引结构或写入机制的替换策略。OpenViking 内部模型开销在 Harness 成本记录中标为未观测。 [ReasoningBank 周期分支](https://github.com/China-PIG/memory-harness/tree/feat/reasoningbank-system-optimization) · [HGEL 分支](https://github.com/China-PIG/memory-harness/tree/codex/hgel-batch)
+该时序复用 ReasoningBank 的周期维护、内容与机制重放，以及 HGEL 的记忆操作回执和独立测试阶段。OpenViking 内部模型开销在 Harness 成本记录中标为未观测。 [ReasoningBank 周期分支](https://github.com/China-PIG/memory-harness/tree/feat/reasoningbank-system-optimization) · [HGEL 分支](https://github.com/China-PIG/memory-harness/tree/codex/hgel-batch)
 
 ## 运行
 
@@ -36,22 +36,20 @@ python -m memory_harness.universal \
   --arms native full
 ```
 
-通过 `--system` 可以只运行一个系统。初次检查可用 `--learning-limit 10 --future-limit 2 --seeds 42 --replay-seeds 42`。同一输出目录按配置、代码指纹、任务和版本恢复，历史错误会保留。修复外部配置后可以用新输出目录运行，获得新的覆盖记录。
+在服务器仓库根目录执行。可先复制示例 JSON 并按实际服务修改端点、模型和鉴权环境变量名。对于已使用 `MAAS_API_KEY` 的 MaaS，运行进程需要在同一会话中读到该环境变量。`--system reasoningbank expel` 可先运行这两个后端。初次检查可追加 `--learning-limit 10 --guard-limit 2 --future-limit 2`，同时将两组种子均设为 `42`，并使用单独的输出目录。选 `--arms native system` 可单独比较原生系统干预。需要五组消融时，使用 `--arms native content system delivery full`。
 
-`registration.json` 绑定输入和版本。每个窗口的原始作答、学习、诊断、候选重放和提交回执可独立检查。最终由 `frozen-heads.json` 与各系统的 `report.json` 给出版本和评估结果。小样本用于核对流程，正式结果应同时看覆盖率、样本量、各种子变化和调用成本。
+首次准备可运行 `python -m memory_harness.benchmark_data --download` 获取仓库锁定的 LongMemEval-S 和 LoCoMo 数据。若上游评测脚本尚未下载，运行命令可追加 `--download-rubric`。相同代码、配置、数据和原生存储可沿用输出目录续跑。升级代码或修改配置后用新目录，以免与既有注册摘要冲突。续跑需保留 `native-cache` 及 OpenViking 的服务端资源子树。
+
+各系统的 `registration.json` 绑定输入、分区和版本。`capability-discovery.json` 与 `capability-verification.json` 记录能力发现及实测状态。窗口下的 `maintenance.json` 提供 `selected_ref`、操作类型及 `proposals[].checks`，可以区分候选未生成、Guard 拒绝和实际提交。最终用 `frozen-heads.json` 和 `report.json` 检查各实验组的冻结版本、`status`、`paired` 的有效配对数与 `study_cost`。若候选没有提交，比较结果反映该次运行的整条流程，其中可能没有实际干预。
 
 ## 验证
 
 ```sh
 python -m unittest discover -s tests
 UMH_TEST_NATIVE=1 UMH_TEST_OPENVIKING=http://127.0.0.1:1933 \
-  python -m unittest discover -s tests -p test_universal.py -v
+  python -m unittest discover -s tests -p test_umh_upgrade.py -v
 ```
 
 原生适配测试验证读取、修改、回读、旧版本隔离和过期操作拒绝。受控实验验证证据引用、内容和系统干预、回归拒绝、版本冻结和断点恢复。受控实验使用可预测的作答和评分以验证干预逻辑。
 
-### 本地验证记录
-
-四个适配均通过受控内容干预测试。测试使用独立的学习和评估用例，先验证候选改善，再检查生效版本的检索与作答。另一个受控实验用 10 题触发系统干预，验证回归拒绝、冻结和版本恢复。
-
-真实 LongMemEval-S 冒烟运行使用 GLM-5.3、BGE-M3 和种子 42，每系统 1 道学习题及 1 道独立评估题。ExpeL 在这次试跑使用 BGE 检索示例。四个系统均得到 1 对有效评分，两个实验组均答对；每个系统只观察到一次交付问题，未达到系统干预所需的两条观察，且没有内容干预提交。正式的 10 题窗口与多种子准确率对照仍需运行。
+本地受控结果、LongMemEval-S 冒烟结果及各自的证据范围见 [验收报告](umh_architecture_upgrade_report.md)。

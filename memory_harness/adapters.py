@@ -5,10 +5,10 @@ from pathlib import Path
 import sqlite3
 
 from ._store_operations import UNIT_OPERATIONS, _applied, _check_unit_change, _unit_capability
-from .core import Attribute, Kind, MemoryState, OperationResult, Organization, Status, Unit
+from .core import Adapter, Attribute, Kind, MemoryState, OperationResult, Organization, Status, Unit
 
 
-class LangGraphSQLiteAdapter:
+class LangGraphSQLiteAdapter(Adapter):
     """LangGraph long-term SqliteStore, one exact namespace without index or TTL."""
 
     def __init__(self, path: Path, namespace: tuple[str, ...]):
@@ -42,6 +42,14 @@ class LangGraphSQLiteAdapter:
         group = Organization("namespace", "namespace", tuple(u.id for u in units),
                              native={"path": list(self.namespace)})
         return MemoryState(tuple(units), P=(group,), native={"backend": "langgraph-sqlite"})
+
+    def discover_capabilities(self):
+        from .universal.contracts import Feature, Manifest, Support
+
+        return Manifest({"system": "langgraph-sqlite"}, {
+            f"content.{item.kind}": Feature(Support.UNVERIFIED, "SqliteStore", constraints="one namespace")
+            for item in self.capabilities()
+        })
 
     def capabilities(self):
         return UNIT_OPERATIONS

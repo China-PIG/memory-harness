@@ -1,6 +1,6 @@
 """Versioned full memory states and persistent application of existing operations."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .core import Attribute, MemoryState, Unit
@@ -13,6 +13,8 @@ class MemoryVersion:
     state: MemoryState
     policy: ContextPolicy = ContextPolicy()
     delivery: str = "native"
+    native_snapshot: dict | None = field(default=None, metadata={"omit_if_none": True})
+    configuration: dict | None = field(default=None, metadata={"omit_if_none": True})
 
 
 class MemoryArchive:
@@ -26,23 +28,30 @@ class MemoryArchive:
         return save_new(self.path, self.refs(version) if self.partitioned else plain(version))
 
     def refs(self, version):
-        return dict(bank_ref=save_new(self.path / "banks", plain(version.state)),
+        refs = dict(bank_ref=save_new(self.path / "banks", plain(version.state)),
                     policy_ref=save_new(self.path / "policies", dict(context=plain(version.policy),
                                                                       delivery=version.delivery)))
+        if version.native_snapshot is not None or version.configuration is not None:
+            refs["native_ref"] = save_new(self.path / "native", dict(
+                snapshot=version.native_snapshot, configuration=version.configuration))
+        return refs
 
     def read(self, key):
         raw = load(self.path, key)
         if "state" in raw:
             return MemoryVersion(restore_state(raw["state"]), ContextPolicy(**raw["policy"]),
-                                 raw.get("delivery", "native"))
+                                 raw.get("delivery", "native"), raw.get("native_snapshot"), raw.get("configuration"))
         bank = load(self.path / "banks", raw["bank_ref"])
         policy = load(self.path / "policies", raw["policy_ref"])
-        return MemoryVersion(restore_state(bank), ContextPolicy(**policy["context"]), policy["delivery"])
+        native = load(self.path / "native", raw["native_ref"]) if "native_ref" in raw else {}
+        return MemoryVersion(restore_state(bank), ContextPolicy(**policy["context"]), policy["delivery"],
+                             native.get("snapshot"), native.get("configuration"))
 
     def rollback(self, current_ref, previous_ref, component):
         current, previous = self.read(current_ref), self.read(previous_ref)
         if component == "bank":
-            version = replace(current, state=previous.state)
+            version = replace(current, state=previous.state, native_snapshot=previous.native_snapshot,
+                              configuration=previous.configuration)
         elif component == "policy":
             version = replace(current, policy=previous.policy, delivery=previous.delivery)
         else:

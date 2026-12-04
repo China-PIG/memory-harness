@@ -111,9 +111,12 @@ class NativeContracts(unittest.TestCase):
                         evidence=[dict(id=key, quote="I adopted a dog as a pet.")],
                         change=dict(action="add", target=None, text=lesson))
 
+        guard = Task("guard", "Which pet am I checking? Check the speaker.",
+                     ("Session Gamma\nuser: I adopted a dog from a shelter.",))
         with TemporaryDirectory() as path:
             report = run_study(path, [learning], [future], Runtime(backend, GuidedModel()), diagnose,
-                               lambda _, answer: int(answer == "dog"), every=1, seeds=(42,), replay_seeds=(42,))
+                               lambda _, answer: int(answer == "dog"), every=1, seeds=(42,), replay_seeds=(42,),
+                               guard=[guard])
             self.assertEqual(report["status"], "complete")
             self.assertEqual(report["paired"]["full"]["42"]["delta"], 1)
             self.assertTrue(report["cycles"][1]["maintenance"]["selected_ref"])
@@ -175,7 +178,8 @@ class StudyContracts(unittest.TestCase):
                 return int(answer == "dog")
 
             runtime = Runtime(backend, FixtureModel())
-            options = dict(every=10, seeds=(42,), replay_seeds=(42, 43), memory_chars=130)
+            guard = [task(f"guard-{i}", f"G{i}") for i in range(3)]
+            options = dict(every=10, seeds=(42,), replay_seeds=(42, 43), memory_chars=130, guard=guard)
             report = run_study(root, learning, future, runtime, diagnose, judge, **options)
             self.assertEqual(report["paired"]["full"]["42"]["delta"], 1)
             self.assertEqual(report["status"], "complete")
@@ -189,13 +193,13 @@ class StudyContracts(unittest.TestCase):
             restored = archive.rollback(head, report["heads"]["42"]["native"], "policy")
             self.assertEqual(archive.read(restored), native)
             self.assertEqual(ref(run_study(root, learning, future, runtime, diagnose, judge, **options)), ref(report))
-            self.assertEqual(len(calls), 62)
+            self.assertEqual(len(calls), 20)
 
     def test_independent_history_and_evidence_contract(self):
         first = task("learn", "A")
         shifted = replace(task("future", "B"), history=first.history)
         with self.assertRaisesRegex(ValueError, "shares"):
-            validate_study([first], [shifted], 1, (42,), (42,), ("native", "full"))
+            validate_study([first], [shifted], 1, (42,), (42,), ("native", "full"), guard=[task("guard", "C")])
         self.assertIsNone(pairs_summary([(None, 1)])["delta"])
         trace = dict(candidates=[dict(id="x", fields={"Content": "a sufficiently long quote"},
                                       native=dict(kind="evidence"))],
@@ -225,13 +229,15 @@ class StudyContracts(unittest.TestCase):
             def evaluate(state, t, seed):
                 return dict(ref=ref([state, t.id, seed]), score=int(t.id == "guard" or bool(state.state.U)))
 
-            after, report = controller.maintain(current, [(t, trace) for t in learning], 42, mode="full",
-                replay_seeds=(42, 43), save=ref, evaluate=evaluate)
+            guards = [task("guard", "G1"), task("benefit", "G2")]
+            window = [(learning[0], trace)]
+            after, report = controller.maintain(current, window, 42, mode="full",
+                replay_seeds=(42, 43), save=ref, evaluate=evaluate, guard=guards)
             self.assertEqual(len(after.state.U), 1)
             self.assertEqual(report["proposals"][0]["operation"]["action"], "add")
             self.assertEqual(report["selected_ref"], ref(after))
-            rejected, report = controller.maintain(current, [(t, trace) for t in learning], 42, mode="full",
-                replay_seeds=(42,), save=ref,
+            rejected, report = controller.maintain(current, window, 42, mode="full",
+                replay_seeds=(42,), save=ref, guard=guards,
                 evaluate=lambda state, t, s: dict(ref=ref(state), score=int(bool(state.state.U) != (t.id == "guard"))))
             self.assertEqual(rejected, current)
             self.assertIsNone(report["selected_ref"])

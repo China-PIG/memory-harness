@@ -8,25 +8,31 @@ from ..benchmark_native import bind, locked, read_json
 from ..maintenance_memory import MemoryArchive
 from ..records import ContextPolicy, plain, publish_json, ref, usage
 from .controller import Controller, pairs_summary
+from .traces import TraceCollector
+from ..trajectory_quality import score_trajectory
 
 
-MODES = ("native", "content", "system", "full")
+MODES = ("native", "content", "system", "delivery", "full")
 
 
-def validate_study(learning, future, every, seeds, replay_seeds, modes):
+def validate_study(learning, future, every, seeds, replay_seeds, modes, *, guard=None):
     if type(every) is not int or every < 1:
         raise ValueError("The maintenance interval must be positive")
     if not learning or not future:
         raise ValueError("Learning and independent evaluation must both contain tasks")
-    tasks = (*learning, *future)
+    if len(modes) > 1 and not guard:
+        raise ValueError("Intervention experiments require an independent Guard Set")
+    guard = tuple(guard or ())
+    tasks = (*learning, *guard, *future)
     if len({t.id for t in tasks}) != len(tasks):
         raise ValueError("Task IDs must be unique across phases")
     def keys(items):
         return {k for t in items for k in t.history_keys} | {
             ref(" ".join(x.casefold().split())) for t in items for x in (t.question, *t.history)
         }
-    if keys(learning) & keys(future):
-        raise ValueError("The final evaluation shares questions or history with learning")
+    partitions = (keys(learning), keys(guard), keys(future))
+    if any(left & right for index, left in enumerate(partitions) for right in partitions[index + 1:]):
+        raise ValueError("A study partition shares questions or history with another partition")
     for values in (seeds, replay_seeds):
         if not values or any(type(seed) is not int for seed in values) or len(set(values)) < len(values):
             raise ValueError("Seeds must be unique integers")
@@ -51,10 +57,11 @@ def model_ledger(runtime, diagnose, judge):
 
 def run_study(root, learning, future, runtime, diagnose, judge, *,
               every=10, seeds=(42, 43), replay_seeds=(42, 43), modes=("native", "full"),
-              memory_chars=12000, registration=None, progress=None):
+              memory_chars=12000, registration=None, progress=None, guard=None):
     """Judge is evaluator-only except for ExpeL's explicitly declared native learning."""
     learning, future = tuple(learning), tuple(future)
-    validate_study(learning, future, every, seeds, replay_seeds, modes)
+    guard = None if guard is None else tuple(guard)
+    validate_study(learning, future, every, seeds, replay_seeds, modes, guard=guard)
     root = Path(root)
     backend = runtime.backend
     archive = MemoryArchive(root / "versions", partitioned=True)
@@ -85,13 +92,13 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
         publish_json(path, dict(binding=binding, value=value, cost=cost))
         return plain(value)
 
-    def run_answer(state, task, seed, path):
+    def run_answer(state, task, seed, path, *, audit=True):
         def generate():
             try:
-                return runtime.run(state, task, seed)
+                return runtime.run(state, task, seed, audit=audit)
             except (RuntimeError, ValueError, OSError, KeyError) as err:
                 return dict(status="execution_error", task_id=task.id, error=str(err))
-        return artifact(path, [ref(state), task, seed], generate)
+        return artifact(path, [ref(state), task, seed, audit], generate)
 
     def grade(task, trace):
         if trace["status"] != "completed":
@@ -105,19 +112,25 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
             return None
 
     def evaluate(state, task, seed, path):
-        trace = run_answer(state, task, seed, path / "answer.json")
+        trace = run_answer(state, task, seed, path / "answer.json", audit=False)
         score = artifact(path / "score.json", ref(trace), lambda: grade(task, trace))
-        return dict(score=score, ref=str(path / "answer.json"), status=trace["status"])
+        return dict(score=score, ref=str(path / "answer.json"), status=trace["status"],
+                    trajectory_scores=score_trajectory(trace, score))
 
     with locked(root):
-        bind(root / "registration.json", dict(protocol="universal-memory-harness-v1",
-            capabilities=backend.capabilities, every=every, modes=modes, seeds=seeds, replay_seeds=replay_seeds,
+        initial = backend.snapshot(initial)
+        bind(root / "registration.json", dict(protocol="universal-memory-harness-v2",
+            capabilities=backend.capabilities, validation="independent_guard" if guard else "native_only", every=every, modes=modes, seeds=seeds, replay_seeds=replay_seeds,
             initial_ref=archive.save(initial), memory_chars=memory_chars,
             learning=[dict(id=t.id, input_ref=ref(t)) for t in learning],
+            guard=[dict(id=t.id, input_ref=ref(t)) for t in guard or ()],
             future=[dict(id=t.id, input_ref=ref(t)) for t in future],
             selection="complete paired replay, no losses on guard cases, at least one win",
             settings=registration))
 
+        manifest_initial = root / "capability-discovery.json"
+        if not manifest_initial.exists():
+            bind(manifest_initial, backend.discover_capabilities())
         cycles, rows, heads = [], [], {}
         for seed in seeds:
             heads[str(seed)] = {}
@@ -148,7 +161,20 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
                                     if learn_online is None:
                                         return dict(status="observed", after_ref=archive.save(current))
                                     after, details = learn_online(current, task, trace, seed, score=native_score, retry=retry)
-                                    return dict(status="learned", after_ref=archive.save(after), details=details)
+                                    memory = TraceCollector("memory", backend.capabilities.system, after, task.id)
+                                    agent = TraceCollector("agent", backend.capabilities.system, after, task.id)
+                                    parent = trace.get("agent_trajectory", {}).get("id")
+                                    if after.state != current.state:
+                                        event = memory.add("memory_write", source="native learning",
+                                            output=dict(before=ref(current), after=ref(after),
+                                                        native_operations=details.get("native_operations")))
+                                        agent.add("memory_write", source="learning runner",
+                                                  output=dict(memory_event=event, parent_trajectory=parent))
+                                    if details.get("native_retries"):
+                                        agent.add("agent_retry", source="ExpeL learning runner",
+                                                  output=dict(attempts=details["native_retries"], parent_trajectory=parent))
+                                    return dict(status="learned", after_ref=archive.save(after), details=details,
+                                                memory_trace=memory.export(), agent_trajectory=agent.export())
                                 except (RuntimeError, ValueError, OSError, KeyError) as err:
                                     return dict(status="learning_error", after_ref=archive.save(current), error=str(err))
                             update = artifact(visit / "learning.json", [ref(trace), ref(current)], learn)
@@ -161,16 +187,15 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
                     maintenance = None
                     if arm != "native" and len(window) == every:
                         def check(state, task, s):
-                            index = next(i for i, t in enumerate(window) if t.id == task.id)
-                            target = path / "replay" / ref(state) / f"s{s}-{index + 1}"
+                            target = path / "replay" / ref(state) / f"s{s}-{ref(task.id)[:24]}"
                             return evaluate(state, task, s, target)
                         def maintain():
                             after, report = controller.maintain(current, events, seed, mode=arm,
-                                replay_seeds=replay_seeds, save=archive.save, evaluate=check)
+                                replay_seeds=replay_seeds, save=archive.save, evaluate=check, isolation_key=str(path), guard=guard)
                             return dict(after_ref=archive.save(after), **report)
                         maintenance = artifact(path / "maintenance.json",
                             [ref(current), [ref(t) for _, t in events], arm, replay_seeds], maintain)
-                        current = archive.read(maintenance["after_ref"])
+                        current = backend.restore(archive.read(maintenance["after_ref"]))
                     cycle = dict(seed=seed, arm=arm, window=start // every + 1, before_ref=before,
                                  after_ref=archive.save(current), learning=learning_results, maintenance=maintenance)
                     bind(root / path / "checkpoint.json", cycle)
@@ -180,7 +205,7 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
         bind(root / "frozen-heads.json", heads)
         for seed in seeds:
             for arm in modes:
-                current = archive.read(heads[str(seed)][arm])
+                current = backend.restore(archive.read(heads[str(seed)][arm]))
                 for index, task in enumerate(future, 1):
                     if progress:
                         progress(seed, arm, "held-out", index)
@@ -214,9 +239,18 @@ def run_study(root, learning, future, runtime, diagnose, judge, *,
         learning_ok = all(row["status"] in {"learned", "observed"} for cycle in cycles for row in cycle["learning"])
         diagnosis_ok = all(row["status"] == "observed" for cycle in cycles
                            for row in (cycle["maintenance"] or {}).get("diagnoses", []))
-        complete = learning_ok and diagnosis_ok and all(r["score"] is not None for r in rows)
+        validation_ok = all(
+            check["planned"] == check["paired"]
+            for cycle in cycles for candidate in (cycle["maintenance"] or {}).get("proposals", [])
+            for check in candidate.get("checks", [])
+        )
+        complete = learning_ok and diagnosis_ok and validation_ok and all(r["score"] is not None for r in rows)
+        manifest_final = root / "capability-verification.json"
+        if not manifest_final.exists():
+            bind(manifest_final, backend.discover_capabilities())
         report = dict(backend=backend.capabilities.system, heads=heads, cycles=cycles, rows=rows,
-                      study_cost=study_cost, status="complete" if complete else "incomplete",
+                      validation="independent_guard" if guard else "native_only",
+                      capability_manifest=read_json(manifest_final), study_cost=study_cost, status="complete" if complete else "incomplete",
                       metrics=metrics, paired=comparisons)
         bind(root / "report.json", report)
         return report
