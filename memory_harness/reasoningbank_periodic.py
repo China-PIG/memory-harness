@@ -15,6 +15,7 @@ from .maintenance_memory import MemoryArchive, MemoryVersion, append_experience
 from .reasoningbank_components import ProceduralPolicy, ProceduralWriter
 from .reasoningbank_controller import REPLAY_GATES, SYSTEM_STAGES, WindowController, artifact
 from .reasoningbank_stages import EvidenceLocator, StagedReasoningBank
+from .reasoningbank_system_operations import SystemOperationAgent
 from .records import ContextPolicy, plain, ref
 from .server_models import make_chat, make_embedder
 from .trajectory_quality import TrajectoryQualityScorer, repairable
@@ -124,10 +125,14 @@ def schedule_rollback(root, seed, component, prior_window):
 
 def cycle_summary(cycles):
     windows = [c["maintenance"] for c in cycles if c["maintenance"] is not None]
-    return dict(windows=len(windows), bank_commits=sum(w["committed"]["bank"] for w in windows),
-                policy_commits=sum(w["committed"]["policy"] for w in windows),
-                routes=dict(Counter(r["route"] for w in windows for r in w["routes"])),
-                scoring_status=dict(Counter(r["quality_status"] for w in windows for r in w["routes"])))
+    summary = dict(windows=len(windows), bank_commits=sum(w["committed"]["bank"] for w in windows),
+                   policy_commits=sum(w["committed"]["policy"] for w in windows),
+                   routes=dict(Counter(r["route"] for w in windows for r in w["routes"])),
+                   scoring_status=dict(Counter(r["quality_status"] for w in windows for r in w["routes"])))
+    selections = Counter(w["controlled_replay"]["selected"]["arm"] for w in windows if "controlled_replay" in w)
+    if selections:
+        summary["selected_operations"] = dict(selections)
+    return summary
 
 
 def run_periodic(tasks, root, factory, *, every=10, seeds=(42, 43), context=ContextPolicy(),
@@ -258,8 +263,10 @@ def main(argv=None):
     parser.add_argument("--memory-attempts", type=int, default=3)
     parser.add_argument("--replay-gate", choices=REPLAY_GATES,
                         help="Use window-net to allow a one-grade decrease with no net loss per metric")
-    parser.add_argument("--system-stages", nargs="+", choices=SYSTEM_STAGES, default=("delivery",),
-                        help="System strategies the Harness can search (default: delivery)")
+    parser.add_argument("--system-operation", choices=("trace-agent", "preset"), default="trace-agent",
+                        help="Propose from memory system traces, or run the original preset search")
+    parser.add_argument("--system-stages", nargs="+", choices=SYSTEM_STAGES,
+                        help="Enabled System Operation stages (default: all for trace-agent, delivery for preset)")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--preflight", action="store_true", help="Probe all configured runtime roles before executing")
     parser.add_argument("--rollback", choices=("bank", "policy"))
@@ -281,6 +288,8 @@ def main(argv=None):
         parser.error("Task and replay seeds must each be unique")
     if args.replay_gate is None:
         args.replay_gate = "window-net" if args.memory_system == "expel" else "strict"
+    if args.system_stages is None:
+        args.system_stages = SYSTEM_STAGES if args.system_operation == "trace-agent" else ("delivery",)
     if len(set(args.system_stages)) != len(args.system_stages):
         parser.error("System stages must be unique")
     if not args.prepare_only and args.config is None:
@@ -342,6 +351,13 @@ def main(argv=None):
             from memory_system.expel.mpnet import MpnetFaiss
 
             demo_retriever = MpnetFaiss()
+    preflight_roles = {role: config[role] for role in roles}
+    preflight_roles["evidence_locator"] = config.get("evidence_locator", config["trajectory_judge"])
+    system_config = config.get("system_operation", config["decision"])
+    if expel:
+        preflight_roles["answer_judge"] = judge_config
+    if args.system_operation == "trace-agent":
+        preflight_roles["system_operation"] = system_config
 
     def factory(arm, seed, path, archive):
         task = make_chat(config["task"], "task", seed)
@@ -366,19 +382,17 @@ def main(argv=None):
             decision = make_chat(config["decision"], "decision", seed)
             controller_type, operation = ((ExpeLWindowController, OperationPolicy(decision)) if expel
                                           else (WindowController, ProceduralPolicy(decision)))
+            system_operation = (SystemOperationAgent(make_chat(system_config, "system_operation", seed))
+                                if args.system_operation == "trace-agent" else None)
             controller = controller_type(runtime, TrajectoryQualityScorer(judge, "trajectory-quality-v3"),
                 EvidenceLocator(evidence), operation,
                 archive, threshold=args.threshold, memory_attempts=args.memory_attempts, replay_seeds=args.replay_seeds,
-                replay_gate=args.replay_gate, system_stages=args.system_stages)
+                replay_gate=args.replay_gate, system_stages=args.system_stages, system_operation=system_operation)
         return runtime, writer, controller
 
     if args.preflight:
         seed = args.seeds[0]
-        for role in (*roles, "evidence_locator", *(("answer_judge",) if expel else ())):
-            if role == "evidence_locator":
-                section = config.get(role, config["trajectory_judge"])
-            else:
-                section = judge_config if role == "answer_judge" else config[role]
+        for role, section in preflight_roles.items():
             model = make_chat(section, role, seed)
             model.complete([dict(role="user", content="Reply with the single word READY.")])
             print(f"{role} is responding", flush=True)
@@ -391,6 +405,8 @@ def main(argv=None):
                         threshold=args.threshold, memory_attempts=args.memory_attempts,
                         replay_seeds=args.replay_seeds, sources=source_refs(expel=expel),
                         replay_gate=args.replay_gate, system_stages=args.system_stages,
+                        system_operation=args.system_operation,
+                        system_operation_config=system_config if args.system_operation == "trace-agent" else None,
                         embedding_tokenizer=TOKENIZER_SHA, embedding_token_limit=TOKEN_LIMIT)
     if expel:
         registration.update(expel=backend_settings, answer_judge=judge_config, reference_ref=ref(stream.references),

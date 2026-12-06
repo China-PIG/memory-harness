@@ -76,7 +76,7 @@ def _render(source, header_end, pieces, indices):
     return text, spans
 
 
-def select_passages(batch, top_n, memory_chars):
+def select_passages(batch, top_n, memory_chars, *, initial_share=100, prefer_opening=True):
     """Keep one hit per source while packing source-aligned excerpts before delivery."""
     if top_n < 1 or memory_chars < 0:
         raise ValueError("Invalid passage delivery budget")
@@ -117,6 +117,7 @@ def select_passages(batch, top_n, memory_chars):
                 cash = amounts and any(CURRENCY.search(source[pieces[i].start:pieces[i].end]) for i in indices)
                 options.append((rank, indices, words, score, cash))
 
+    initial_allowance = allowance * initial_share // 100
     selected = [set() for _ in units]
     lengths = [0 for _ in units]
     covered = set()
@@ -127,13 +128,13 @@ def select_passages(batch, top_n, memory_chars):
         candidates = sorted(
             (x for x in options if x[0] == rank),
             key=lambda x: (
-                -(rank == 0 and x[1] == (0,) and len(x[2]) >= 2),
+                -(prefer_opening and rank == 0 and x[1] == (0,) and len(x[2]) >= 2),
                 -x[4], -x[3], x[1],
             ),
         )
         for _, indices, words, _, _ in candidates:
             rendered, _ = _render(source, header, pieces, indices)
-            if len(rendered) <= allowance:
+            if len(rendered) <= initial_allowance:
                 selected[rank].update(indices)
                 lengths[rank] = len(rendered)
                 covered.update(words)

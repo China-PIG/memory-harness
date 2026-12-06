@@ -10,7 +10,7 @@ from .evidence import diagnose, verify
 from .maintenance_memory import apply_decision, transplant
 from .policies import StageProposalPolicy, parse
 from .reasoningbank_stages import (
-    DELIVERIES, EXPANDED_RECALL, LEXICAL_HISTORY, NATIVE, coverage, expectations, ranges_for, saved_capture,
+    DELIVERIES, EXPANDED_RECALL, LEXICAL_HISTORY, NATIVE, candidate_units, coverage, expectations, ranges_for, saved_capture,
 )
 from .records import ContextObservation, DecisionSnapshot, plain, publish_json, ref
 from .stage_aggregation import aggregate_reports
@@ -86,20 +86,22 @@ def stage_findings(snapshot, checkpoint, records, anchors):
 
 class WindowController:
     def __init__(self, runtime, scorer, locator, operation, archive, *, threshold=0.75, memory_attempts=3,
-                 replay_seeds=None, replay_gate="strict", system_stages=("delivery",)):
+                 replay_seeds=None, replay_gate="strict", system_stages=("delivery",), system_operation=None):
         self.runtime, self.scorer, self.locator, self.operation = runtime, scorer, locator, operation
         self.archive, self.threshold, self.memory_attempts = archive, threshold, memory_attempts
         self.replay_seeds = replay_seeds
         self.replay_gate = replay_gate
         self.system_stages = system_stages
+        self.system_operation = system_operation
 
-    def assess(self, row, current, folder):
+    def assess(self, row, folder):
         result = row["result"]
         snapshot, checkpoint = saved_capture(result)
         packet = artifact(folder / "diagnosis.json", ref(result), lambda: dict(
             quality=score_result(self.scorer, checkpoint.query.text, dict(result, snapshot=snapshot)),
             evidence=self.locator.locate(checkpoint)))
-        pipeline = self.runtime.stage_harness(current.delivery, current.rank, current.recall).pipeline
+        observed = self.archive.read(row["version_ref"])
+        pipeline = self.runtime.stage_harness(observed.delivery, observed.rank, observed.recall).pipeline
         _, records = pipeline.execute(checkpoint, (), {})
         seen, findings = stage_findings(snapshot, checkpoint, records, packet["evidence"]["anchors"])
         missing = any(f["dropped_stage"] in {"context", "recall"} for f in findings)
@@ -184,29 +186,33 @@ class WindowController:
                                 candidates=[name for name, _ in candidates], support=dict(support),
                                 aggregation=aggregate)
 
-    def pair(self, item, historical, candidate, seed, folder, preserve=()):
+    def pair(self, item, historical, candidate, seed, folder, preserve=(), baseline=None):
         snapshot, checkpoint = item["snapshot"], item["checkpoint"]
         ident = checkpoint.query.id
         official = snapshot.original_observation.prepared
-        replay = self.runtime.stage_harness(historical.delivery, historical.rank, historical.recall)
+        patches = [StagePatch(stage, getattr(candidate, stage)) for stage in SYSTEM_STAGES
+                   if getattr(candidate, stage) != getattr(historical, stage)]
+        replay = self.runtime.stage_harness(historical.delivery, historical.rank, historical.recall, patches=patches)
         hits, _ = replay.pipeline.execute(checkpoint, (), {})
         original_retrieval, original_prepared, _ = replay.prepare_delivery(
             hits, snapshot.context_seed, historical.policy, historical.delivery)
         if ref(original_prepared) != ref(official) or ref(original_retrieval) != ref(snapshot.retrieval):
             raise ValueError("Cannot reproduce the recorded baseline from its checkpoint")
         if candidate.state == historical.state:
-            # System replay uses exactly the upstream input realized during the original task.
-            patches = [StagePatch(stage, getattr(candidate, stage)) for stage in ("recall", "rank")
-                       if getattr(candidate, stage) != getattr(historical, stage)]
-            if patches:
-                hits, _ = replay.pipeline.execute(checkpoint, patches, {})
+            upstream = [p for p in patches if p.stage != "delivery"]
+            if upstream:
+                hits, _ = replay.pipeline.execute(checkpoint, upstream, {})
             retrieval, prepared, _ = replay.prepare_delivery(hits, snapshot.context_seed, candidate.policy,
                                                                candidate.delivery)
             changed = DecisionSnapshot(retrieval, prepared.visible, ContextObservation(prepared),
                                        snapshot.context_seed)
             changed_checkpoint = checkpoint
         else:
-            changed, detail = self.runtime.capture(candidate, item["row"]["task"])
+            task = item["row"]["task"]
+            if self.system_operation is None:
+                changed, detail = self.runtime.capture(candidate, task)
+            else:
+                changed, detail = self.runtime.capture_with_edited_bank(candidate, task, checkpoint)
             _, changed_checkpoint = saved_capture(plain(dict(snapshot=changed, stage_trace=detail)))
         modified = changed.original_observation.prepared
         artifact(folder / "modified-capture.json", [ref(candidate), ref(checkpoint), ident],
@@ -217,6 +223,9 @@ class WindowController:
         rank = {"absent": 0, "partial": 1, "complete": 2}
         loss = any(rank[a] > rank[b] for a, b in zip(item["seen"], after, strict=True))
         gain = after.count("complete") - item["seen"].count("complete")
+        recovered = [finding["expectation_ref"] for old, new, finding in
+                     zip(item["seen"], after, item["findings"], strict=True)
+                     if old != "complete" and new == "complete"]
         preserved = all(row["status"] == "pass" for row in verify(modified, [
             dict(kind="evidence_present", text=text) for text in preserve]))
         if checkpoint.system == "expel" and all(getattr(candidate, stage) == getattr(historical, stage)
@@ -226,7 +235,8 @@ class WindowController:
                        for key, ranges in earlier.items() if key.startswith("history:") for start, end in ranges]
             preserved = preserved and all(status == "complete" for status in coverage(delivered, factual))
         result = dict(task_id=ident, seed=seed, evidence_before=item["seen"], evidence_after=after,
-                      coverage_gain=gain, before_context_ref=ref(official), after_context_ref=ref(modified),
+                      coverage_gain=gain, recovered_evidence=recovered,
+                      before_context_ref=ref(official), after_context_ref=ref(modified),
                       evidence_preserved=not loss and preserved,
                       evidence_located=item["packet"]["evidence"]["status"] == "located")
         if official.policy != modified.policy:
@@ -246,7 +256,7 @@ class WindowController:
                                                     dict(trace=trace, snapshot=snap))) if trace["delivery_verified"] else {}
             return trace, quality
 
-        left, a = evaluate(snapshot, folder / "before")
+        left, a = evaluate(snapshot, baseline or folder / "before")
         right, b = evaluate(changed, folder / "after")
         metrics_a = [a.get("quality"), a.get("dimensions", {}).get("evidence_grounding"),
                      a.get("dimensions", {}).get("answer_quality")]
@@ -264,15 +274,16 @@ class WindowController:
                     metrics_before=metrics_a, metrics_after=metrics_b,
                     before_trace_ref=ref(left), after_trace_ref=ref(right))
 
-    def validate(self, items, folder, seed, *, patch=None, edit=None):
+    def validate(self, items, folder, seed, *, patch=None, edit=None, baseline=None, witnesses=(),
+                 memory_replay=()):
         pairs = []
         for item in items:
+            ident = item["row"]["task"]["id"]
             historical = self.archive.read(item["row"]["version_ref"])
             candidate = replace(historical, **{patch.stage: patch.strategy}) if patch else historical
             preserve = ()
             if edit:
                 before, after, source, required = edit
-                ident = item["row"]["task"]["id"]
                 # A later experience cannot be edited in an earlier version where
                 # it did not exist. Project the patch only onto applicable units.
                 past_ids = {u.id for u in historical.state.U}
@@ -286,32 +297,40 @@ class WindowController:
                 try:
                     candidate = transplant(before, after, candidate, use_patch_position=self.runtime.system == "reasoningbank")
                 except ValueError as exc:
-                    pairs.append(dict(task_id=ident, valid=False, improved=False, error=str(exc)))
+                    pairs.extend(dict(task_id=ident, seed=replay_seed, valid=False, improved=False,
+                                      error=str(exc)) for replay_seed in self.replay_seeds or (seed,))
                     continue
                 if source == ident:
                     preserve = required
             for replay_seed in self.replay_seeds or (seed,):
-                ident = item["row"]["task"]["id"]
                 path = folder / ident / str(replay_seed)
                 try:
                     pair = artifact(path / "pair.json", [item["row"]["version_ref"], ref(candidate),
                                     ref(item["row"]["result"]), ref(item["packet"]), replay_seed, preserve],
-                                    lambda: self.pair(item, historical, candidate, replay_seed, path, preserve))
+                                    lambda: self.pair(item, historical, candidate, replay_seed, path, preserve,
+                                                      baseline / ident / str(replay_seed) if baseline else None))
                 except (ValueError, RuntimeError, OSError) as exc:
                     pair = dict(task_id=ident, seed=replay_seed, valid=False, improved=False, error=str(exc))
                 pairs.append(pair)
         improving = {p["task_id"] for p in pairs if p["improved"]}
         expected = len(items) * len(self.replay_seeds or (seed,))
+        memory_recovered = {(p["task_id"], p["seed"], evidence) for p in memory_replay
+                            for evidence in p.get("recovered_evidence", [])}
+        cited = {(w["task_id"], w["evidence_ref"]) for w in witnesses}
+        supports_hypothesis = not cited or any(
+            (p["task_id"], evidence) in cited and (p["task_id"], p["seed"], evidence) not in memory_recovered
+            for p in pairs for evidence in p.get("recovered_evidence", []))
         # Memory edits must improve their source task. System policies must
         # improve delivery across the window and help at least one task behavior.
         accepted = (
             bool(pairs) and len(pairs) == expected and passes_replay_gate(pairs, self.replay_gate)
             and bool(improving)
-            and (not patch or sum(p["coverage_gain"] for p in pairs) > 0)
+            and (not patch or (supports_hypothesis and sum(p["coverage_gain"] for p in pairs) > 0))
             and (not edit or edit[2] in improving)
         )
         return dict(status="accepted" if accepted else "rejected", gate=self.replay_gate, pairs=pairs,
-                    expected_pairs=expected, improving_tasks=sorted(improving))
+                    expected_pairs=expected, improving_tasks=sorted(improving),
+                    supports_hypothesis=supports_hypothesis)
 
     def propose(self, row, snapshot, historical, assessment, path):
         trace = row["result"]["trace"]
@@ -323,7 +342,9 @@ class WindowController:
 
     def maintain(self, completed, current, seed, folder):
         # This method has no task provider. All inputs are frozen records from one arm/window.
-        items = [self.assess(row, current, folder / row["task"]["id"]) for row in completed]
+        items = [self.assess(row, folder / row["task"]["id"]) for row in completed]
+        if self.system_operation is not None:
+            return self.compare_operations(items, current, seed, folder)
         choices, system = self.system_candidate(items, current, folder)
         policy_patch = None
         system["task_replay_candidates"] = {}
@@ -336,22 +357,15 @@ class WindowController:
                 break
         operations, selected = [], None
         for item in [r for r in items if r["route"] == "memory"][:self.memory_attempts]:
-            row, snapshot = item["row"], item["snapshot"]
-            ident = row["task"]["id"]
-            historical = self.archive.read(row["version_ref"])
-            quality = item["packet"]["quality"]
-            assessment = {k: quality.get(k) for k in
-                          ("profile", "overall_score", "dimensions", "reason", "observed_issue")}
-            path = folder / ident
+            ident = item["row"]["task"]["id"]
             try:
-                decision, candidate = self.propose(row, snapshot, historical, assessment, path)
-                if decision["decision"] == "NOOP":
+                proposal = self.propose_memory(item, current, folder)
+                if proposal is None:
                     operations.append(dict(task_id=ident, status="noop"))
                     continue
-                projected = transplant(historical, candidate, current, use_patch_position=self.runtime.system == "reasoningbank")
-                edit = historical, candidate, ident, decision["must_preserve"]
-                evaluation = self.validate(items, path / "memory-task-replay", seed, edit=edit)
-                operations.append(dict(task_id=ident, decision_ref=ref(decision),
+                edit, projected, decision_ref = proposal
+                evaluation = self.validate(items, folder / ident / "memory-task-replay", seed, edit=edit)
+                operations.append(dict(task_id=ident, decision_ref=decision_ref,
                                        candidate_ref=self.archive.save(projected), **evaluation))
                 if evaluation["status"] == "accepted":
                     selected = edit, projected
@@ -367,10 +381,119 @@ class WindowController:
         new = selected[1] if selected else current
         if policy_patch:
             new = replace(new, **{policy_patch.stage: policy_patch.strategy})
-        return new, dict(system=system, operations=operations, joint=joint,
-                         routes=[dict(task_id=i["row"]["task"]["id"], route=i["route"],
-                                      findings=i["findings"],
-                                      quality_status=i["packet"]["quality"]["status"]) for i in items],
-                         committed=dict(bank=new.state != current.state,
-                                        policy=any(getattr(new, stage) != getattr(current, stage)
-                                                   for stage in SYSTEM_STAGES)))
+        return new, dict(self.maintenance_record(items, current, new), system=system, operations=operations, joint=joint)
+
+    def propose_memory(self, item, current, folder):
+        row, snapshot = item["row"], item["snapshot"]
+        ident = row["task"]["id"]
+        historical = self.archive.read(row["version_ref"])
+        quality = item["packet"]["quality"]
+        assessment = {k: quality.get(k) for k in
+                      ("profile", "overall_score", "dimensions", "reason", "observed_issue")}
+        decision, candidate = self.propose(row, snapshot, historical, assessment, folder / ident)
+        if decision["decision"] == "NOOP":
+            return None
+        projected = transplant(historical, candidate, current, use_patch_position=self.runtime.system == "reasoningbank")
+        if projected.state == current.state:
+            return None
+        return (historical, candidate, ident, decision["must_preserve"]), projected, ref(decision)
+
+    def compare_operations(self, items, current, seed, folder):
+        system = self.propose_system(items, current, folder)
+        operations, edits = [], []
+        # The two agents can propose fixes for the same completed task.
+        low_quality = [item for item in items if repairable(item["packet"]["quality"], self.threshold)]
+        for item in low_quality[:self.memory_attempts]:
+            ident = item["row"]["task"]["id"]
+            try:
+                candidate = self.propose_memory(item, current, folder)
+                if candidate is None:
+                    operations.append(dict(task_id=ident, status="noop"))
+                    continue
+                edit, projected, decision_ref = candidate
+                edits.append((ident, edit, projected))
+                operations.append(dict(task_id=ident, status="proposed", decision_ref=decision_ref,
+                                       candidate_ref=self.archive.save(projected)))
+            except (ValueError, TypeError, IndexError, RuntimeError, OSError, KeyError) as exc:
+                operations.append(dict(task_id=ident, status="proposal_error", error=str(exc)))
+
+        patches = [(f"system-{n}", StagePatch(p["stage"], p["strategy"]), p["witnesses"])
+                   for n, p in enumerate(system["proposals"], 1)]
+        replays, ranked, memory_replays = [], [], {}
+
+        def replay(arm, patch=None, memory=None):
+            system_id, change, witnesses = patch if patch else (None, None, ())
+            memory_id, edit, version = memory if memory else (None, None, current)
+            if change:
+                version = replace(version, **{change.stage: change.strategy})
+            name = "-".join(part for part in (system_id, memory_id) if part)
+            check = self.validate(items, folder / "controlled-replay" / arm / name, seed,
+                                  patch=change, edit=edit, witnesses=witnesses,
+                                  baseline=folder / "controlled-replay" / "baseline",
+                                  memory_replay=memory_replays[memory_id] if arm == "joint" else ())
+            if arm == "memory_only":
+                memory_replays[memory_id] = check["pairs"]
+            metrics = {metric: fsum(p.get(metric, 0) for p in check["pairs"])
+                       for metric in ("answer_quality_gain", "groundedness_gain", "quality_gain", "coverage_gain")}
+            record = dict(arm=arm, candidate=name, system_id=system_id, memory_id=memory_id,
+                          patch=plain(change), candidate_ref=self.archive.save(version), metrics=metrics, **check)
+            replays.append(record)
+            if check["status"] == "accepted":
+                complexity = int(change is not None) + int(edit is not None)
+                ranked.append((tuple(metrics.values()), -complexity, record, version))
+
+        for memory in edits:
+            replay("memory_only", memory=memory)
+        for patch in patches:
+            replay("system_only", patch=patch)
+        for patch in patches:
+            for memory in edits:
+                replay("joint", patch=patch, memory=memory)
+        if ranked:
+            _, _, winner, new = max(ranked, key=lambda entry: entry[:2])
+            selected = {k: winner[k] for k in ("arm", "candidate", "patch", "candidate_ref", "metrics")}
+            if winner["patch"]:
+                patch = winner["patch"]
+                system[f"accepted_{patch['stage']}"] = patch["strategy"]
+        else:
+            new, selected = current, dict(arm="noop", candidate_ref=self.archive.save(current))
+        return new, dict(self.maintenance_record(items, current, new), system=system, operations=operations,
+                         controlled_replay=dict(trials=replays, selected=selected))
+
+    def propose_system(self, items, current, folder):
+        if not items:
+            return dict(status="no_observed_traces", proposals=[])
+        traces = []
+        for item in items:
+            row, checkpoint = item["row"], item["checkpoint"]
+            recorded = row["result"]["stage_trace"]
+            prepared = item["snapshot"].original_observation.prepared
+            journeys = [dict(evidence_ref=f["expectation_ref"], source=anchor["source"],
+                             quote=anchor["quote"], source_start=anchor["start"], source_end=anchor["end"],
+                             coverage=status, loss_intervals=f["loss_intervals"],
+                             hops=[{k: hop.get(k) for k in ("stage", "observed", "reason")}
+                                   for hop in f["stages"]])
+                        for f, anchor, status in zip(item["findings"], item["packet"]["evidence"]["anchors"],
+                                                     item["seen"], strict=True)]
+            candidates = [dict(unit_id=u.id, retrieval_score=u.native.get("retrieval_score"),
+                               characters=len(u.fields["Content"])) for u in candidate_units(checkpoint.source)
+                          if u.native.get("immutable_history")]
+            ranking = next(record for record in recorded["stages"] if record["stage"] == "rank")
+            traces.append(dict(task_id=checkpoint.query.id, objective=checkpoint.query.text,
+                               stages=[{k: record[k] for k in ("stage", "strategy", "input_ref", "output_ref")
+                                        if k in record} for record in recorded["stages"]],
+                               candidates=candidates, ranked_units=ranking["ranked_units"],
+                               memory_chars=prepared.policy.memory_chars, source_ranges=recorded["source_ranges"],
+                               truncations=prepared.truncations, evidence_status=item["packet"]["evidence"]["status"],
+                               evidence_journeys=journeys))
+        policy = {stage: getattr(current, stage) for stage in SYSTEM_STAGES}
+        return artifact(folder / "system-proposals.json", [traces, policy, self.system_stages],
+                        lambda: self.system_operation.propose(traces, policy, self.system_stages))
+
+    @staticmethod
+    def maintenance_record(items, current, new):
+        return dict(routes=[dict(task_id=i["row"]["task"]["id"], route=i["route"], findings=i["findings"],
+                                 quality_status=i["packet"]["quality"]["status"]) for i in items],
+                    committed=dict(bank=new.state != current.state,
+                                   policy=any(getattr(new, stage) != getattr(current, stage)
+                                              for stage in SYSTEM_STAGES)))
