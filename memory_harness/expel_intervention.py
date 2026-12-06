@@ -114,10 +114,14 @@ def apply(version, trajectory, decision, *, origin='hgel'):
 
 
 class OperationPolicy:
-    def __init__(self, model):
+    def __init__(self, model, *, instructions=INSTRUCTIONS):
         self.model = model
+        self.instructions = instructions
 
-    def decide(self, trajectory, diagnosis):
+    def decide(self, trajectory, diagnosis, *, guidance=()):
         assessment = {k: diagnosis.get(k) for k in ('profile', 'overall_score', 'dimensions', 'reason', 'observed_issue')}
-        return self.model.complete([dict(role='system', content=INSTRUCTIONS),
-            dict(role='user', content=canonical(dict(trajectory=trajectory, diagnosis=assessment)))])
+        payload = dict(trajectory=trajectory, diagnosis=assessment)
+        if guidance:
+            payload["learned_guidance"] = guidance
+        return self.model.complete([dict(role='system', content=self.instructions),
+            dict(role='user', content=canonical(payload))])

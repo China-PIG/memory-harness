@@ -5,6 +5,27 @@ ExpeL 和 ReasoningBank 必须使用不同的输出目录。每个系统分别�
 harness 三个分支。模型配置、题单、种子和评审口径保持一致，比较各系统内 Harness
 相对 native/replay 的增量。跨系统比较应使用相同代码版本新建结果目录。
 
+## 三轮 ExpeL 对照
+
+三轮都用 seed 42、每 10 题维护和同一份 LongMemEval-S 题序。Native 和 Harness 都用 ExpeL
+原生的规则、成功示例和在线学习，最终按首次作答评分。系统操作作用于事实会话的召回、
+排序和交付。ExpeL 规则的增删改由 Memory Operation Agent 单独提出。
+
+| 分支 | 控制和干预 |
+| --- | --- |
+| `codex/expel-window-net` | `window-net`，预设交付策略 |
+| `codex/expel-system-operation-agent` | `window-net`，Agent 根据轨迹提出召回、排序或交付操作，三路重放 |
+| `codex/expel-trimem-prompts` | `answer-net`，三路重放，加两位操作 Agent 的提示词更新 |
+
+在服务器新开 tmux 会话，从第三条分支运行 `bash scripts/run-expel-series.sh`。脚本克隆前两条分支，
+逐轮运行和评分。它复用原仓库的数据、题序、rubric、Python 环境和正在运行的 Qwen 服务，
+默认读取已有 seed 42 的 `reasoningbank-seed42-window-net/run-config.json`。如需使用上一轮的
+ExpeL 专用配置，可用 `EXPEL_CONFIG=/absolute/path/to/config.json` 指定。各轮使用该配置中的
+同一套 ExpeL 设置，缺省为轨迹示例、BGE 示例检索和一次原生重试。
+
+轨迹、日志和评分分别保存在 `~/memory-harness-output-v2/expel-seed42-<variant>` 及同名
+带 `-eval` 后缀的目录。脚本遇到阶段退出错误会停止。恢复后可重新运行，已有检查点会复用。
+
 ## 双组周期系统干预
 
 `memory_harness.reasoningbank_periodic --memory-system expel` 沿用

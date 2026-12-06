@@ -14,6 +14,7 @@ from .core import MemoryState
 from .maintenance_memory import MemoryArchive, MemoryVersion, append_experience
 from .reasoningbank_components import ProceduralPolicy, ProceduralWriter
 from .reasoningbank_controller import REPLAY_GATES, SYSTEM_STAGES, WindowController, artifact
+from .reasoningbank_prompt_evolution import PromptEvolution
 from .reasoningbank_stages import EvidenceLocator, StagedReasoningBank
 from .reasoningbank_system_operations import SystemOperationAgent
 from .records import ContextPolicy, plain, ref
@@ -132,6 +133,9 @@ def cycle_summary(cycles):
     selections = Counter(w["controlled_replay"]["selected"]["arm"] for w in windows if "controlled_replay" in w)
     if selections:
         summary["selected_operations"] = dict(selections)
+    revisions = Counter(w["prompt_evolution"]["status"] for w in windows if "prompt_evolution" in w)
+    if revisions:
+        summary["prompt_evolution"] = dict(revisions)
     return summary
 
 
@@ -175,6 +179,9 @@ def run_periodic(tasks, root, factory, *, every=10, seeds=(42, 43), context=Cont
                         rows.extend(cycle["rows"])
                         cycles.append(cycle)
                         history = archive.read(cycle["after_ref"])
+                        revision = (cycle["maintenance"] or {}).get("prompt_evolution")
+                        if revision:
+                            controller.prompt_guidance = revision["guidance"]
                         continue
                     before_ref = archive.save(history)
                     rollback_path = prefix / "rollback.json"
@@ -262,7 +269,9 @@ def main(argv=None):
     parser.add_argument("--threshold", type=float, default=0.75)
     parser.add_argument("--memory-attempts", type=int, default=3)
     parser.add_argument("--replay-gate", choices=REPLAY_GATES,
-                        help="Use window-net to allow a one-grade decrease with no net loss per metric")
+                        help="Acceptance rule (default: answer-net for trace-agent, strict for preset)")
+    parser.add_argument("--prompt-evolution", action=argparse.BooleanOptionalAction, default=None,
+                        help="Revise the operation prompts from replay feedback (default: on for trace-agent)")
     parser.add_argument("--system-operation", choices=("trace-agent", "preset"), default="trace-agent",
                         help="Propose from memory system traces, or run the original preset search")
     parser.add_argument("--system-stages", nargs="+", choices=SYSTEM_STAGES,
@@ -286,10 +295,15 @@ def main(argv=None):
         args.replay_seeds and len(set(args.replay_seeds)) != len(args.replay_seeds)
     ):
         parser.error("Task and replay seeds must each be unique")
+    trace_agent = args.system_operation == "trace-agent"
     if args.replay_gate is None:
-        args.replay_gate = "window-net" if args.memory_system == "expel" else "strict"
+        args.replay_gate = "answer-net" if trace_agent else ("window-net" if args.memory_system == "expel" else "strict")
+    if args.prompt_evolution is None:
+        args.prompt_evolution = trace_agent
+    if args.prompt_evolution and not trace_agent:
+        parser.error("Prompt evolution requires --system-operation trace-agent")
     if args.system_stages is None:
-        args.system_stages = SYSTEM_STAGES if args.system_operation == "trace-agent" else ("delivery",)
+        args.system_stages = SYSTEM_STAGES if trace_agent else ("delivery",)
     if len(set(args.system_stages)) != len(args.system_stages):
         parser.error("System stages must be unique")
     if not args.prepare_only and args.config is None:
@@ -336,7 +350,7 @@ def main(argv=None):
         from memory_system.expel import TrajectoryPool, empty_state
         from .expel import ExpeLWriter
         from .expel_intervention import OperationPolicy
-        from .expel_periodic import ExpeLWindowController, OnlineExpeL, StagedExpeL
+        from .expel_periodic import EXPEL_MEMORY_OPERATION_PROMPT, ExpeLWindowController, OnlineExpeL, StagedExpeL
         from .reasoningbank_benchmark import AnswerJudge, answer_judge_config, prepare_rubric
 
         initial_state = empty_state()
@@ -356,8 +370,10 @@ def main(argv=None):
     system_config = config.get("system_operation", config["decision"])
     if expel:
         preflight_roles["answer_judge"] = judge_config
-    if args.system_operation == "trace-agent":
+    if trace_agent:
         preflight_roles["system_operation"] = system_config
+    if args.prompt_evolution:
+        preflight_roles["prompt_evolution"] = config.get("prompt_evolution", config["decision"])
 
     def factory(arm, seed, path, archive):
         task = make_chat(config["task"], "task", seed)
@@ -380,14 +396,17 @@ def main(argv=None):
             judge = make_chat(config["trajectory_judge"], "trajectory_judge", seed)
             evidence = make_chat(config.get("evidence_locator", config["trajectory_judge"]), "evidence_locator", seed)
             decision = make_chat(config["decision"], "decision", seed)
-            controller_type, operation = ((ExpeLWindowController, OperationPolicy(decision)) if expel
+            controller_type, operation = ((ExpeLWindowController, OperationPolicy(decision, instructions=EXPEL_MEMORY_OPERATION_PROMPT)) if expel
                                           else (WindowController, ProceduralPolicy(decision)))
             system_operation = (SystemOperationAgent(make_chat(system_config, "system_operation", seed))
-                                if args.system_operation == "trace-agent" else None)
+                                if trace_agent else None)
+            evolution = (PromptEvolution(make_chat(preflight_roles["prompt_evolution"], "prompt_evolution", seed))
+                         if args.prompt_evolution else None)
             controller = controller_type(runtime, TrajectoryQualityScorer(judge, "trajectory-quality-v3"),
                 EvidenceLocator(evidence), operation,
                 archive, threshold=args.threshold, memory_attempts=args.memory_attempts, replay_seeds=args.replay_seeds,
-                replay_gate=args.replay_gate, system_stages=args.system_stages, system_operation=system_operation)
+                replay_gate=args.replay_gate, system_stages=args.system_stages, system_operation=system_operation,
+                prompt_evolution=evolution)
         return runtime, writer, controller
 
     if args.preflight:
@@ -406,7 +425,8 @@ def main(argv=None):
                         replay_seeds=args.replay_seeds, sources=source_refs(expel=expel),
                         replay_gate=args.replay_gate, system_stages=args.system_stages,
                         system_operation=args.system_operation,
-                        system_operation_config=system_config if args.system_operation == "trace-agent" else None,
+                        system_operation_config=system_config if trace_agent else None,
+                        prompt_evolution_config=preflight_roles.get("prompt_evolution"),
                         embedding_tokenizer=TOKENIZER_SHA, embedding_token_limit=TOKEN_LIMIT)
     if expel:
         registration.update(expel=backend_settings, answer_judge=judge_config, reference_ref=ref(stream.references),

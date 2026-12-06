@@ -3,7 +3,7 @@
 from memory_system.expel import ExpeLSystem
 
 from .expel import learn_episode, recall_guidance
-from .expel_intervention import apply, parse, record
+from .expel_intervention import INSTRUCTIONS, apply, parse, record
 from .longmemeval_offline import LongMemTask
 from .reasoningbank_components import LongMemRetrieval
 from .reasoningbank_controller import WindowController, artifact
@@ -35,14 +35,28 @@ class StagedExpeL(StagedReasoningBank):
         return LongMemTask.prompt(query, trajectory_examples=self.trajectory_examples)
 
 
+EXPEL_MEMORY_OPERATION_PROMPT = INSTRUCTIONS + """
+In periodic maintenance, use the observed answer, delivered evidence and feedback to identify
+a reusable change to the ExpeL rule bank. If relevant evidence was delivered but mishandled,
+look for a missing or misleading transferable rule. Add a missing method, refine a conflicting
+rule, or remove one that should never apply. Preserve unrelated working rules. If evidence
+was lost before reaching the task agent, leave that problem to System Operation.
+Treat learned_guidance as optional advice within this fixed rule-operation protocol.
+"""
+
+
 class ExpeLWindowController(WindowController):
-    def propose(self, row, snapshot, historical, assessment, path):
+    memory_operation_prompt = EXPEL_MEMORY_OPERATION_PROMPT
+
+    def propose(self, row, snapshot, historical, assessment, path, guidance=()):
         trajectory = record(historical, row["task"], dict(row["result"], snapshot=snapshot))
-        proposal = artifact(path / "proposal.json", [ref(trajectory), ref(assessment)],
-                            lambda: self.operation.decide(trajectory, assessment))
+        suffix = f"-{ref(guidance)[:16]}" if guidance else ""
+        options = {"guidance": guidance} if guidance else {}
+        proposal = artifact(path / f"proposal{suffix}.json", [ref(trajectory), ref(assessment), guidance],
+                            lambda: self.operation.decide(trajectory, assessment, **options))
         decision = parse(proposal)
         candidate, receipts = apply(historical, trajectory, decision, origin="expel-system-periodic")
-        artifact(path / "rule-operations.json", [ref(trajectory), ref(decision)], lambda: receipts)
+        artifact(path / f"rule-operations{suffix}.json", [ref(trajectory), ref(decision)], lambda: receipts)
         return decision, candidate
 
 

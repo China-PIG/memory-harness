@@ -124,3 +124,101 @@ class ExpeLPeriodicTests(TestCase):
             counts = {arm: len(log) for arm, log in calls.items()}
             self.assertEqual(run_periodic(stream.tasks, root, factory, **options), report)
             self.assertEqual({arm: len(log) for arm, log in calls.items()}, counts)
+
+    def test_trace_and_prompt_evolution_keep_expel_rule_operations_and_roll_forward(self):
+        from memory_harness.agents import ChatModel
+        from memory_harness.expel_intervention import OperationPolicy
+        from memory_harness.expel_periodic import EXPEL_MEMORY_OPERATION_PROMPT
+        from memory_harness.reasoningbank_prompt_evolution import PromptEvolution
+        from memory_harness.reasoningbank_system_operations import SystemOperationAgent
+
+        better_rule = "Check the distinct relevant observations before answering."
+
+        class RuleModel(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                payload = json.loads(messages[-1]["content"])
+                assert GOLD not in messages[-1]["content"]
+                guidance = payload.get("learned_guidance", [])
+                content = better_rule if guidance else REPAIR
+                return json.dumps(dict(decision="operate", rationale="Check the source observations.",
+                    must_preserve=[], proposal=dict(kind="expel_operations",
+                        operations=[dict(kind="ADD", content=content)])))
+
+        class SystemModel(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                traces = json.loads(messages[-1]["content"])["memory_system_traces"]
+                witnesses = [dict(task_id=trace["task_id"], evidence_ref=journey["evidence_ref"])
+                             for trace in traces for journey in trace["evidence_journeys"]
+                             if any(gap["first_absent"] == "recall" for gap in journey["loss_intervals"])]
+                proposals = [dict(hypothesis="The relevant session was below the initial limit.",
+                                  stage="recall", parameters=dict(limit=6), witnesses=witnesses)] if witnesses else []
+                return json.dumps(dict(proposals=proposals))
+
+        class ReflectionModel(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                payload = json.loads(messages[-1]["content"])
+                assert "expel_operations" in payload["prompts"]["memory_operation"]
+                assert GOLD not in messages[-1]["content"]
+                return json.dumps(dict(role="memory_operation", guidance=[better_rule],
+                    task_ids=[case["task_id"] for case in payload["feedback"]["cases"]],
+                    rationale="The initial method misses distinct observations."))
+
+        class Task(TaskModel):
+            def invoke(self, payload):
+                self.calls.append(dict(request=payload))
+                context = payload["messages"][-1]["content"]
+                answer = {False: WRONG, True: "The bicycle is in the garage."}[EVIDENCE in context]
+                if better_rule in context and EVIDENCE in context:
+                    answer = CORRECT
+                elif REPAIR in context:
+                    answer = "It is in a garage."
+                return dict(content=answer)
+
+        class ReplayScorer(Scorer):
+            def score(self, objective, trace, snapshot):
+                score = super().score(objective, trace, snapshot)
+                quality = {WRONG: 1, "It is in a garage.": 2,
+                           "The bicycle is in the garage.": 3, CORRECT: 4}[trace["answer"]]
+                return dict(score, quality=quality / 4,
+                            dimensions=dict(answer_quality=quality, evidence_grounding=quality))
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = ModelConfig(model="test", endpoint="test://model", protocol="openai")
+            histories = [f"Session {i} | 2025/01/01\nuser: Unrelated note {i}." for i in range(1, 6)]
+            histories.append("Session 6 | 2025/01/01\nuser: " + EVIDENCE)
+            tasks = tuple(dict(id=f"task-{i:04d}", question="Where is the bicycle?",
+                               history=histories, expel_history_keys=[f"source-{i}"]) for i in range(1, 4))
+            refs = {task["id"]: dict(answer=GOLD) for task in tasks}
+            rules = RuleModel(model, "rules")
+
+            def factory(arm, seed, path, archive):
+                pool = TrajectoryPool(path / "expel-trajectories")
+                runtime = StagedExpeL(Embedder(), Task(model, "task"), path / "vectors.sqlite", pool,
+                                     demonstration_format="trajectory", recall_search=True)
+                writer = OnlineExpeL(ExpeLWriter(WriterModel(), pool, demonstration_format="trajectory"),
+                                     runtime, Judge(), refs, native_retries=1)
+                controller = ExpeLWindowController(runtime, ReplayScorer(), EvidenceLocator(LocatorModel(model, "evidence")),
+                    OperationPolicy(rules, instructions=EXPEL_MEMORY_OPERATION_PROMPT), archive,
+                    replay_gate="answer-net", system_stages=("recall",), memory_attempts=1,
+                    system_operation=SystemOperationAgent(SystemModel(model, "system")),
+                    prompt_evolution=PromptEvolution(ReflectionModel(model, "reflection")))
+                return runtime, writer, controller
+
+            report = run_periodic(tasks, root, factory, seeds=(42,), every=2, protocol=EXPEL_PROTOCOL,
+                                  initial_state=empty_state())
+            arm = root / "seed-42/harness"
+            window = read_json(arm / "windows/0001/checkpoint.json")
+            maintenance = window["maintenance"]
+            replay = maintenance["controlled_replay"]
+            self.assertEqual({row["arm"] for row in replay["trials"]}, {"memory_only", "system_only", "joint"})
+            self.assertEqual(replay["selected"]["arm"], "joint")
+            self.assertEqual(maintenance["prompt_evolution"]["status"], "accepted")
+            version = MemoryArchive(arm / "versions").read(window["after_ref"])
+            self.assertEqual(version.recall, 'trace-policy-v1:{"limit": 6}')
+            self.assertIn(better_rule, [unit.fields["Content"] for unit in version.state.U])
+            self.assertEqual(report["rows"][-1]["answer"], CORRECT)
+            self.assertEqual(len(rules.calls), 2)

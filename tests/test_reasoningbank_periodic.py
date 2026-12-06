@@ -11,6 +11,8 @@ from memory_harness.maintenance_memory import MemoryArchive, MemoryVersion, appe
 from memory_harness.reasoningbank_benchmark import evaluate
 from memory_harness.reasoningbank_controller import WindowController, decision_from, passes_replay_gate
 from memory_harness.reasoningbank_periodic import PROTOCOL, load_stream, run_periodic, schedule_rollback
+from memory_harness.reasoningbank_components import ProceduralPolicy
+from memory_harness.reasoningbank_prompt_evolution import PromptEvolution, validate_revision
 from memory_harness.reasoningbank_stages import EXPANDED_RECALL, LEXICAL_HISTORY, EvidenceLocator, StagedReasoningBank
 from memory_harness.agents import ChatModel, ModelConfig
 from memory_harness.records import ContextPolicy, ref
@@ -114,6 +116,132 @@ class ReasoningBankPeriodicTests(unittest.TestCase):
         self.assertFalse(passes_replay_gate([gain, dict(small_loss, comparable=False)], "window-net"))
         self.assertFalse(passes_replay_gate([gain, dict(small_loss, answer_quality_gain=-2)], "window-net"))
         self.assertFalse(passes_replay_gate([gain, small_loss, small_loss, small_loss], "window-net"))
+
+    def test_answer_net_uses_one_window_score(self):
+        gain = dict(valid=False, comparable=True, answer_quality_gain=3, groundedness_gain=-3)
+        loss = dict(valid=False, comparable=True, answer_quality_gain=-2)
+        self.assertTrue(passes_replay_gate([gain, loss], "answer-net"))
+        self.assertFalse(passes_replay_gate([gain, dict(loss, answer_quality_gain=-3)], "answer-net"))
+        self.assertFalse(passes_replay_gate([gain, dict(loss, comparable=False)], "answer-net"))
+
+    def test_prompt_evolution_replays_and_restores_accepted_guidance(self):
+        rule = "When two facts answer different facets, check evidence for each facet before answering."
+
+        class Reflector(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                data = json.loads(messages[-1]["content"])
+                assert set(data["prompts"]) == {"memory_operation", "system_operation"}
+                assert "reference_answer" not in messages[-1]["content"]
+                return json.dumps(dict(role="memory_operation", guidance=[rule],
+                    task_ids=[case["task_id"] for case in data["feedback"]["cases"]],
+                    rationale="Several answers ignored distinct pieces of evidence."))
+
+        class MemoryModel(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                data = json.loads(messages[-1]["content"])
+                if data["learned_guidance"] == [rule] and (accept or data["query"]["id"] == "task-0003"):
+                    return json.dumps(Add().decide(None, None, None))
+                return json.dumps(Noop().decide())
+
+        class SystemModel(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                return json.dumps(dict(proposals=[]))
+
+        class NeedsGuidance(TaskModel):
+            def invoke(self, payload):
+                self.calls.append(dict(request=payload))
+                content = payload["messages"][-1]["content"]
+                return dict(content="The downtown garage." if REPAIR in content
+                            else "The delivered notes are insufficient.")
+
+        for accept in (True, False):
+            with self.subTest(accept=accept), TemporaryDirectory() as directory:
+                root = Path(directory)
+                calls = {(arm, 42): [] for arm in ("native", "harness")}
+                cfg = ModelConfig(model="test", endpoint="test://feedback", protocol="openai")
+                reflection = Reflector(cfg, "reflection")
+                memory = MemoryModel(cfg, "decision")
+                create = factory(ProceduralPolicy(memory), calls, task_model=NeedsGuidance, memory_attempts=1,
+                                 replay_gate="answer-net", system_operation=SystemOperationAgent(SystemModel(cfg, "system")),
+                                 prompt_evolution=PromptEvolution(reflection))
+                stream = tasks(5, truncated=False)
+                if accept:
+                    original = StagedReasoningBank.run
+
+                    def interrupt(runtime, version, task, seed):
+                        if task["id"] == "task-0003" and "harness" in runtime.retrieval.cache_path.parts:
+                            raise BgeRateLimitExhausted("pause after committed prompt revision")
+                        return original(runtime, version, task, seed)
+
+                    with patch.object(StagedReasoningBank, "run", interrupt):
+                        with self.assertRaises(BgeRateLimitExhausted):
+                            run_periodic(stream, root, create, seeds=(42,), every=2)
+                report = run_periodic(stream, root, create, seeds=(42,), every=2)
+                windows = root / "seed-42/harness/windows"
+                first = read_json(windows / "0001/checkpoint.json")["maintenance"]
+                revision = first["prompt_evolution"]
+                self.assertEqual(revision["status"], "accepted" if accept else "rejected")
+                self.assertEqual(revision["guidance"], {"memory_operation": [rule]} if accept else {})
+                self.assertEqual(revision["before"], 0)
+                self.assertEqual(revision["after"], 4 if accept else 0)
+                self.assertTrue((windows / "0001/maintenance/prompt-replay.json").is_file())
+                self.assertEqual(report["rows"][7]["answer"], "The downtown garage." if accept
+                                 else "The delivered notes are insufficient.")
+                first_online = report["rows"][5:7]
+                self.assertTrue(all(r["answer"] == "The delivered notes are insufficient." for r in first_online))
+                self.assertEqual(len(reflection.calls), 1 if accept else 2)
+                if not accept:
+                    third = [json.loads(c["request"][-1]["content"])["learned_guidance"] for c in memory.calls
+                             if json.loads(c["request"][-1]["content"])["query"]["id"] == "task-0003"]
+                    self.assertEqual(third[0], [])
+
+    def test_system_prompt_revision_changes_the_proposal_and_next_window(self):
+        rule = "When a long opening hides a relevant later turn, prioritize the turn containing the fact."
+
+        class Reflector(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                data = json.loads(messages[-1]["content"])
+                return json.dumps(dict(role="system_operation", guidance=[rule],
+                    task_ids=[case["task_id"] for case in data["feedback"]["cases"]],
+                    rationale="Delivery cut off relevant later turns in several tasks."))
+
+        class SystemModel(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                data = json.loads(messages[-1]["content"])
+                witnesses = [dict(task_id=trace["task_id"], evidence_ref=journey["evidence_ref"])
+                             for trace in data["memory_system_traces"] for journey in trace["evidence_journeys"]
+                             if any(gap["first_absent"] == "context" for gap in journey["loss_intervals"])]
+                if data["learned_guidance"] != [rule] or not witnesses:
+                    return json.dumps(dict(proposals=[]))
+                return json.dumps(dict(proposals=[dict(hypothesis="Long prefixes hid relevant later turns.",
+                    stage="delivery", parameters=dict(initial_share=35, prefer_opening=0), witnesses=witnesses)]))
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = {(arm, 42): [] for arm in ("native", "harness")}
+            cfg = ModelConfig(model="test", endpoint="test://feedback", protocol="openai")
+            system = SystemModel(cfg, "system")
+            create = factory(Noop(), calls, replay_gate="answer-net", system_operation=SystemOperationAgent(system),
+                             prompt_evolution=PromptEvolution(Reflector(cfg, "reflection")))
+            report = run_periodic(tasks(5), root, create, seeds=(42,), every=2, context=ContextPolicy(memory_chars=550))
+            receipt = read_json(root / "seed-42/harness/windows/0001/checkpoint.json")["maintenance"]
+            self.assertEqual(receipt["prompt_evolution"]["guidance"], {"system_operation": [rule]})
+            self.assertEqual(receipt["controlled_replay"]["selected"]["arm"], "system_only")
+            self.assertEqual(report["rows"][-1]["answer"], "The downtown garage.")
+            guidance = [json.loads(call["request"][-1]["content"])["learned_guidance"] for call in system.calls]
+            self.assertEqual(guidance, [[], [rule], [rule]])
+
+    def test_prompt_revision_requires_recurring_observations(self):
+        proposal = dict(role="system_operation", guidance=["Prefer independent source evidence for multi-fact questions."],
+                        task_ids=["a", "b"], rationale="Both tasks lost a separate supporting passage.")
+        self.assertEqual(validate_revision(proposal, {}, {"a", "b"}), proposal)
+        with self.assertRaises(ValueError):
+            validate_revision(proposal, {}, {"a"})
 
     def test_rank_only_commit_changes_next_tasks_without_changing_recall_or_delivery(self):
         long_history = "Session 1 | 2023/01/01\nassistant: " + "Unrelated chatter. " * 220
