@@ -1,0 +1,64 @@
+{
+  "protocol": "reasoningbank-system-periodic-v1",
+  "source_commit": "5617a248f36c930ff68036819c859a7cd276da89",
+  "benchmark": "LongMemEval-S cleaned",
+  "original_stream_ref": "c0c0a600212eddd5dd048128e910403a9d4d74811a3099206bb1be40cad5814d",
+  "planned_seeds": [
+    42,
+    43
+  ],
+  "archived_seeds": [
+    42
+  ],
+  "task_count_per_arm": 500,
+  "maintenance_interval": 10,
+  "artifacts": {
+    "reasoningbank-seed42-20261204-100545-public.tar.gz": {
+      "kind": "experiment_traces",
+      "storage": "git-lfs",
+      "bytes": 477856338,
+      "sha256": "416a0ec25c374504303d0b79368b03cdd96a4f28d2caf84cfa45cd3d5e235d7d",
+      "archive_entries": 9774,
+      "checkpoints": 100
+    },
+    "longmemeval-summary.json": {
+      "kind": "per_task_scores_and_summary",
+      "bytes": 149917,
+      "sha256": "07117e3b5250688919616eddaf427721329851f8cdfa93d5b16218e3ed66dcd9"
+    }
+  },
+  "trace_provenance": {
+    "original_local_archive": "reasoningbank-seed42-20261204-100545.tar.gz",
+    "original_local_archive_sha256": "60d305b45a79a8e4761c155ba72416450235e65cead98e968997a4828c510aae",
+    "public_trace_redactions": [
+      {
+        "archive_member": "observed-inputs/task-0157.json",
+        "replacements": {
+          "pem_block": 1
+        }
+      },
+      {
+        "archive_member": "observed-inputs/task-0419.json",
+        "replacements": {
+          "github_token": 3
+        }
+      }
+    ]
+  },
+  "maintenance": {
+    "bank_commits": 5,
+    "policy_commits": 1,
+    "delivery_switch": {
+      "window": 38,
+      "strategy": "multi-passages-v1",
+      "first_affected_ordinal": 381
+    }
+  },
+  "full_run_paired_outcomes": {
+    "both_correct": 123,
+    "both_incorrect": 215,
+    "incorrect_to_correct": 30,
+    "correct_to_incorrect": 14,
+    "without_both_scores": 118
+  }
+}

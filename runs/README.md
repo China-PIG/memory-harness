@@ -29,6 +29,19 @@
 
 归档清单记录了每个快照文件的 SHA-256 与原始路径。逐调用请求、响应和运行缓存保存在 `runs/local/`。失败审计中的逐次尝试路径相对于 `runs/local/reasoningbank-maas-validation/`。 [归档清单](reasoningbank-maas-2026-11-22/source-manifest.json)
 
+## ReasoningBank 周期维护实验全量归档
+
+2026-12-04 的 seed 42 运行覆盖 LongMemEval-S 的全部 500 题，包含原生 ReasoningBank 和 ReasoningBank + Harness 两组的 1,000 个计划题位。Harness 每 10 题维护一次，提交了 5 次经验库修改，并从第 381 题起启用 `multi-passages-v1`。
+
+| 评估范围 | 双侧有分 / 计划题数 | 原生 | Harness | 差值 |
+| --- | ---: | ---: | ---: | ---: |
+| 全程 | 382 / 500 | 137 / 382（35.86%） | 153 / 382（40.05%） | +4.19 个百分点 |
+| 首个维护窗口后 | 373 / 490 | 135 / 373（36.19%） | 151 / 373（40.48%） | +4.29 个百分点 |
+
+逐题评分保留两组的所有题位，包括缺答和评审失败。轨迹包包含首次作答、经验库与策略版本、100 个窗口检查点、维护重放及向量缓存。公开版对两条基准会话中的凭据形式片段做了局部遮盖。归档清单保留遮盖范围、文件 SHA-256 和实验代码提交。
+
+[逐题评分](reasoningbank-system-periodic-2026-12-04/seed-42/longmemeval-summary.json) · [归档清单](reasoningbank-system-periodic-2026-12-04/seed-42/archive-manifest.json) · [完整运行轨迹（Git LFS）](reasoningbank-system-periodic-2026-12-04/seed-42/reasoningbank-seed42-20261204-100545-public.tar.gz)
+
 ## 报告目录
 
 - `local/` 保存启动脚本产生的本地批次。

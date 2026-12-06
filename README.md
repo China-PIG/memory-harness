@@ -193,3 +193,5 @@ python3 -m venv .venv
 ### ReasoningBank 周期维护对照实验
 
 原生 ReasoningBank 与 ReasoningBank + Harness 分别连续完成 LongMemEval 500 题。Harness 每 10 题维护经验库和证据交付策略，使用当前已完成窗口配对重放，并在下一题启用验收通过的版本。[运行和评估命令](assets/reasoningbank-system-periodic.md)
+
+Seed 42 的全量运行轨迹与逐题评分已归档。382 道双侧有分题上，首次作答正确率从 35.86% 提升到 40.05%。[结果和完整轨迹](runs/README.md#reasoningbank-周期维护实验全量归档)
