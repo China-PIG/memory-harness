@@ -50,12 +50,12 @@ class LongMemRetrieval:
         self.embedder, self.cache_path = embedder, Path(cache_path)
         self.top_n, self.experience_top_n, self.experience_chars = top_n, experience_top_n, experience_chars
 
-    def recall(self, version, episode):
+    def recall(self, version, episode, *, factual_limit=None):
         query = Query(episode["id"], episode["question"])
         histories = [dict(task_id=f"history:{episode['id']}:{i}", query=text, memory_items=[text])
                      for i, text in enumerate(episode["history"], 1)]
         factual_hits = retrieve(histories, query.text, embedder=self.embedder, cache_path=self.cache_path,
-                                top_k=self.top_n)
+                                top_k=self.top_n if factual_limit is None else factual_limit)
         factual = [Unit(hit["task_id"], dict(Content=hit["memory_items"][0]),
                         dict(retrieval_score=hit["score"], immutable_history=True)) for hit in factual_hits]
         procedures = self.guidance(version, query)

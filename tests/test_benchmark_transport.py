@@ -141,6 +141,50 @@ class BgePacingTests(TestCase):
                 transport._await_slot(state, 1_100_000_000)
             self.assertEqual(waits, [2, 65])
 
+    def test_opt_in_retry_observes_cooldown_and_keeps_both_call_records(self):
+        limited = RuntimeError("HTTP 429: Too many requests, 100 per minute")
+        result = {"model": "bge-m3", "data": [{"index": 0, "embedding": [1.0, 0.0]}]}
+        backend = retrieval.BgeM3("fixture")
+        backend.dimensions = 2
+        now = [100_000_000_000]
+        waits = []
+
+        def advance(duration):
+            waits.append(duration)
+            now[0] += round(duration * 1e9)
+
+        with TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "ledger"
+            ledger.write_text("98000000000 1100000000\n")
+            with (
+                mock.patch.object(transport, "_state_path", return_value=ledger),
+                mock.patch.object(transport, "monotonic_ns", side_effect=lambda: now[0]),
+                mock.patch.object(transport, "sleep", side_effect=advance),
+                mock.patch.object(retrieval, "post_json", side_effect=[limited, result]) as send,
+            ):
+                self.assertEqual(transport.RetryingBge(backend).embed(["query"]), [[1.0, 0.0]])
+        self.assertEqual(waits, [65])
+        self.assertEqual(send.call_args_list, [send.call_args] * 2)
+        self.assertEqual(len(backend.calls), 2)
+        self.assertEqual(backend.calls[0]["error"], str(limited))
+        self.assertNotIn("error", backend.calls[1])
+
+    def test_opt_in_retry_pauses_after_three_429s_and_leaves_403_terminal(self):
+        backend = retrieval.BgeM3("fixture")
+        for error, expected_error, attempts in (
+            (RuntimeError("HTTP 429: quota"), transport.BgeRateLimitExhausted, 3),
+            (RuntimeError("HTTP 403: rejected"), RuntimeError, 1),
+        ):
+            with self.subTest(error=str(error)):
+                with (
+                    mock.patch.object(transport, "_await_slot"),
+                    mock.patch.object(transport, "_apply_cooldown"),
+                    mock.patch.object(retrieval, "post_json", side_effect=error) as send,
+                ):
+                    with self.assertRaises(expected_error):
+                        transport.RetryingBge(backend).embed(["query"])
+                self.assertEqual(send.call_count, attempts)
+
 
 def _receive_429(state, quota):
     error = RuntimeError(

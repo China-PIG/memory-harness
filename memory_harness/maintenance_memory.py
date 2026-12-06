@@ -17,6 +17,8 @@ class MemoryVersion:
     state: MemoryState
     policy: ContextPolicy = ContextPolicy()
     delivery: str = "native"
+    rank: str = "native"
+    recall: str = "native"
 
 
 class MemoryArchive:
@@ -29,28 +31,33 @@ class MemoryArchive:
         return save_new(self.path, self.refs(version))
 
     def refs(self, version):
+        policy = dict(context=plain(version.policy), delivery=version.delivery)
+        policy.update({stage: getattr(version, stage) for stage in ("rank", "recall")
+                       if getattr(version, stage) != "native"})
         return dict(bank_ref=save_new(self.path / "banks", plain(version.state)),
-                    policy_ref=save_new(self.path / "policies", dict(context=plain(version.policy),
-                                                                     delivery=version.delivery)))
+                    policy_ref=save_new(self.path / "policies", policy))
 
     def read(self, key):
         raw = load(self.path, key)
         if "state" in raw:  # Archives written by the earlier periodic study.
             return MemoryVersion(restore_state(raw["state"]), ContextPolicy(**raw["policy"]),
-                                 raw.get("delivery", "native"))
+                                 raw.get("delivery", "native"), raw.get("rank", "native"),
+                                 raw.get("recall", "native"))
         return self.read_parts(raw["bank_ref"], raw["policy_ref"])
 
     def read_parts(self, bank_ref, policy_ref):
         bank = load(self.path / "banks", bank_ref)
         policy = load(self.path / "policies", policy_ref)
-        return MemoryVersion(restore_state(bank), ContextPolicy(**policy["context"]), policy["delivery"])
+        return MemoryVersion(restore_state(bank), ContextPolicy(**policy["context"]), policy["delivery"],
+                             policy.get("rank", "native"), policy.get("recall", "native"))
 
     def rollback(self, current_ref, previous_ref, component):
         current, previous = self.read(current_ref), self.read(previous_ref)
         if component == "bank":
             version = replace(current, state=previous.state)
         elif component == "policy":
-            version = replace(current, policy=previous.policy, delivery=previous.delivery)
+            version = replace(current, policy=previous.policy, delivery=previous.delivery,
+                              rank=previous.rank, recall=previous.recall)
         else:
             raise ValueError("Expected bank or policy")
         return self.save(version)
@@ -132,8 +139,10 @@ def transplant(before, after, current):
         else getattr(current.state, field) for field in ("R", "P", "native")))
     from .view import validate
     validate(state)
-    if before.delivery != after.delivery:
-        if current.delivery != before.delivery:
-            raise ValueError("Delivery strategy changed since capture")
-        current = replace(current, delivery=after.delivery)
+    for stage in ("delivery", "rank", "recall"):
+        original, modified = getattr(before, stage), getattr(after, stage)
+        if original != modified:
+            if getattr(current, stage) != original:
+                raise ValueError(f"Strategy for {stage} changed since capture")
+            current = replace(current, **{stage: modified})
     return replace(current, state=state, policy=after.policy if after.policy != before.policy else current.policy)
