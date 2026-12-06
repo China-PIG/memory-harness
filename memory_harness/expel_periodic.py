@@ -25,8 +25,9 @@ class StagedExpeL(StagedReasoningBank):
     system = "expel"
     recall_strategy = "expel-ranked-rules-and-demonstrations"
 
-    def __init__(self, embedder, task_model, cache_path, pool, *, demonstration_format, demonstration_retriever=None):
-        super().__init__(embedder, task_model, cache_path)
+    def __init__(self, embedder, task_model, cache_path, pool, *, demonstration_format, demonstration_retriever=None,
+                 recall_search=False):
+        super().__init__(embedder, task_model, cache_path, recall_search=recall_search)
         self.retrieval = ExpeLRetrieval(embedder, cache_path, pool, demonstration_format, demonstration_retriever)
         self.trajectory_examples = demonstration_format == "trajectory"
 

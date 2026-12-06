@@ -2,14 +2,16 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from memory_harness.benchmark_native import bind, read_json
+from memory_harness.benchmark_transport import BgeRateLimitExhausted
 from memory_harness.core import MemoryState
 from memory_harness.maintenance_memory import MemoryArchive, MemoryVersion, append_experience
 from memory_harness.reasoningbank_benchmark import evaluate
-from memory_harness.reasoningbank_controller import WindowController, decision_from
+from memory_harness.reasoningbank_controller import WindowController, decision_from, passes_replay_gate
 from memory_harness.reasoningbank_periodic import PROTOCOL, load_stream, run_periodic, schedule_rollback
-from memory_harness.reasoningbank_stages import EvidenceLocator, StagedReasoningBank
+from memory_harness.reasoningbank_stages import EXPANDED_RECALL, LEXICAL_HISTORY, EvidenceLocator, StagedReasoningBank
 from memory_harness.agents import ChatModel, ModelConfig
 from memory_harness.records import ContextPolicy, ref
 from memory_harness.trajectory_v3 import PROFILE
@@ -78,15 +80,17 @@ class Add:
                             position=0, fields=dict(Content=REPAIR, Provenance="model-claimed-source")))]))
 
 
-def factory(operation, calls, locator_calls=None, task_model=TaskModel):
+def factory(operation, calls, locator_calls=None, task_model=TaskModel, **controller_options):
     def create(arm, seed, root, archive):
         model = task_model(ModelConfig(model="test", endpoint="test://task", protocol="openai"), "task")
         model.calls = calls[arm, seed]
-        runtime = StagedReasoningBank(Embedder(), model, root / "vectors.sqlite")
+        runtime = StagedReasoningBank(Embedder(), model, root / "vectors.sqlite",
+                                     recall_search="recall" in controller_options.get("system_stages", ()))
         locator = LocatorModel(ModelConfig(model="test", endpoint="test://locator", protocol="openai"), "evidence")
         if locator_calls is not None:
             locator.calls = locator_calls
-        controller = WindowController(runtime, Scorer(), EvidenceLocator(locator), operation, archive)
+        controller = WindowController(runtime, Scorer(), EvidenceLocator(locator), operation, archive,
+                                      **controller_options)
         return runtime, Writer(), controller
     return create
 
@@ -100,6 +104,92 @@ def tasks(n, *, truncated=True):
 
 
 class ReasoningBankPeriodicTests(unittest.TestCase):
+    def test_window_net_allows_only_comparable_small_regressions_without_net_loss(self):
+        gain = dict(valid=True, comparable=True, quality_gain=0.5, groundedness_gain=2, answer_quality_gain=2)
+        small_loss = dict(valid=False, comparable=True, quality_gain=-0.25, groundedness_gain=-1,
+                          answer_quality_gain=-1)
+        self.assertFalse(passes_replay_gate([gain, small_loss], "strict"))
+        self.assertTrue(passes_replay_gate([gain, small_loss], "window-net"))
+        self.assertFalse(passes_replay_gate([gain, dict(small_loss, comparable=False)], "window-net"))
+        self.assertFalse(passes_replay_gate([gain, dict(small_loss, answer_quality_gain=-2)], "window-net"))
+        self.assertFalse(passes_replay_gate([gain, small_loss, small_loss, small_loss], "window-net"))
+
+    def test_rank_only_commit_changes_next_tasks_without_changing_recall_or_delivery(self):
+        long_history = "Session 1 | 2023/01/01\nassistant: " + "Unrelated chatter. " * 220
+        short_history = "Session 2 | 2023/01/02\nuser: " + EVIDENCE
+        stream = tuple(dict(task, history=[long_history, short_history]) for task in tasks(3))
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = {(arm, 42): [] for arm in ("native", "harness")}
+            report = run_periodic(stream, root, factory(Noop(), calls, system_stages=("rank",)),
+                                  seeds=(42,), every=2, context=ContextPolicy(memory_chars=550))
+            harness = root / "seed-42/harness"
+            cycle = read_json(harness / "windows/0001/checkpoint.json")
+            self.assertEqual(cycle["maintenance"]["system"]["accepted_rank"], LEXICAL_HISTORY)
+            self.assertEqual(cycle["maintenance"]["committed"], dict(bank=False, policy=True))
+            self.assertEqual(report["rows"][-1]["answer"], "The downtown garage.")
+            self.assertEqual(report["rows"][2]["answer"], "The delivered notes are insufficient.")
+            record = read_json(harness / "stream/task-0003/run.json")["value"]["stage_trace"]
+            self.assertEqual([s["strategy"] for s in record["stages"]],
+                             ["reasoningbank-bge-v1", LEXICAL_HISTORY, "native"])
+            sources = [u["id"] for u in record["checkpoint"]["source"]["units"]]
+            self.assertEqual(sources[-2:], ["history:task-0003:1", "history:task-0003:2"])
+
+    def test_recall_only_commit_delivers_previously_excluded_conversation(self):
+        histories = [f"Session {i} | 2023/01/01\nuser: Unrelated message {i}." for i in range(1, 6)]
+        histories.append("Session 6 | 2023/01/01\nuser: " + EVIDENCE)
+        stream = tuple(dict(task, history=histories) for task in tasks(3))
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = {(arm, 42): [] for arm in ("native", "harness")}
+            create = factory(Noop(), calls, replay_gate="window-net",
+                             system_stages=("delivery", "rank", "recall"))
+            report = run_periodic(stream, root, create, seeds=(42,), every=2)
+            harness = root / "seed-42/harness"
+            cycle = read_json(harness / "windows/0001/checkpoint.json")
+            self.assertEqual(cycle["maintenance"]["system"]["accepted_recall"], EXPANDED_RECALL)
+            self.assertEqual(cycle["maintenance"]["committed"], dict(bank=False, policy=True))
+            self.assertEqual(report["rows"][-1]["answer"], "The downtown garage.")
+            self.assertEqual(report["rows"][2]["answer"], "The delivered notes are insufficient.")
+            control = StagedReasoningBank(Embedder(), None, root / "control.sqlite")
+            snapshot, _ = control.capture(MemoryVersion(MemoryState(())), stream[0])
+            first = read_json(harness / "stream/task-0001/run.json")["value"]["snapshot"]
+            self.assertEqual(first["original_observation"]["prepared"]["payload"],
+                             snapshot.original_observation.prepared.payload)
+            record = read_json(harness / "stream/task-0003/run.json")["value"]["stage_trace"]
+            self.assertEqual([s["strategy"] for s in record["stages"]], [EXPANDED_RECALL, "native", "native"])
+            self.assertEqual(record["checkpoint"]["start"], "recall")
+            self.assertEqual(run_periodic(stream, root, create, seeds=(42,), every=2), report)
+
+    def test_exhausted_rate_limit_resumes_without_saving_a_missing_answer(self):
+        def run_with_quota_limit(runtime, version, task, seed):
+            if task["id"] == "task-0002":
+                raise BgeRateLimitExhausted("test quota limit")
+            return run(runtime, version, task, seed)
+
+        run = StagedReasoningBank.run
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = {(arm, 42): [] for arm in ("native", "harness")}
+            create = factory(Noop(), calls)
+            stream = tasks(2, truncated=False)
+            native = root / "seed-42" / "native"
+
+            with patch.object(StagedReasoningBank, "run", run_with_quota_limit):
+                with self.assertRaises(BgeRateLimitExhausted):
+                    run_periodic(stream, root, create, every=2, seeds=(42,))
+
+            self.assertTrue((native / "stream/task-0001/experience.json").is_file())
+            self.assertFalse((native / "stream/task-0002/run.json").exists())
+            self.assertFalse((native / "windows/0001/checkpoint.json").exists())
+            self.assertEqual(len(calls["native", 42]), 1)
+
+            report = run_periodic(stream, root, create, every=2, seeds=(42,))
+            self.assertEqual(report["status"], "completed")
+            self.assertEqual(report["summary"]["native"]["predictions"], 2)
+            self.assertEqual(report["summary"]["harness"]["predictions"], 2)
+            self.assertEqual(len(calls["native", 42]), 2)
+
     def test_delivery_search_commit_next_window_and_resume(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -177,7 +267,7 @@ class ReasoningBankPeriodicTests(unittest.TestCase):
             first = MemoryVersion(MemoryState(()))
             from dataclasses import replace
             current = replace(append_experience(first, "task-0001", "objective", [LESSON], "trace"),
-                              delivery="multi-passages-v1")
+                              delivery="multi-passages-v1", rank=LEXICAL_HISTORY, recall=EXPANDED_RECALL)
             bind(root / "registration.json", dict(protocol=PROTOCOL, total=30, every=10, seeds=[42]))
             windows = root / "seed-42/harness/windows"
             bind(windows / "0001/checkpoint.json", dict(after_ref=archive.save(first)))
@@ -186,9 +276,13 @@ class ReasoningBankPeriodicTests(unittest.TestCase):
             rollback = archive.read(read_json(rollback_path)["after_ref"])
             self.assertEqual(rollback.state, current.state)
             self.assertEqual(rollback.delivery, "native")
+            self.assertEqual(rollback.rank, "native")
+            self.assertEqual(rollback.recall, "native")
             bank = archive.read(archive.rollback(archive.save(current), archive.save(first), "bank"))
             self.assertEqual(bank.state, first.state)
             self.assertEqual(bank.delivery, current.delivery)
+            self.assertEqual(bank.rank, current.rank)
+            self.assertEqual(bank.recall, current.recall)
 
     def test_label_projection_and_first_answer_only_evaluation(self):
         raw = dict(question_id="qid_abs", question_type="gold-type", question="objective",

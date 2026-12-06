@@ -1,20 +1,40 @@
-"""Offline Memory Bank and delivery policy maintenance for one completed window."""
+"""Offline memory bank and system policy maintenance for one completed window."""
 
 from collections import defaultdict
 from copy import deepcopy
 from dataclasses import replace
+from math import fsum
 
 from .benchmark_native import read_json
 from .evidence import diagnose, verify
 from .maintenance_memory import apply_decision, transplant
 from .policies import StageProposalPolicy, parse
-from .reasoningbank_stages import DELIVERIES, coverage, expectations, ranges_for, saved_capture
+from .reasoningbank_stages import (
+    DELIVERIES, EXPANDED_RECALL, LEXICAL_HISTORY, NATIVE, coverage, expectations, ranges_for, saved_capture,
+)
 from .records import ContextObservation, DecisionSnapshot, plain, publish_json, ref
 from .stage_aggregation import aggregate_reports
 from .stage_analysis import search_arms, search_results
-from .stages import native_rank, retrieve_snapshot
+from .stage_replay import StagePatch
 from .trajectory_quality import repairable, score_result
 from .trajectory_v3 import trajectory_input
+
+
+REPLAY_GATES = ("strict", "window-net")
+SYSTEM_STAGES = ("delivery", "rank", "recall")
+MINOR_REGRESSION_LIMITS = {"quality_gain": 0.25, "groundedness_gain": 1, "answer_quality_gain": 1}
+
+
+def passes_replay_gate(pairs, gate):
+    if all(p["valid"] for p in pairs):
+        return True
+    if gate != "window-net" or any(not (p["valid"] or p.get("comparable")) for p in pairs):
+        return False
+    for metric, limit in MINOR_REGRESSION_LIMITS.items():
+        deltas = [p.get(metric, 0) for p in pairs]
+        if min(deltas) < -limit or fsum(deltas) < 0:
+            return False
+    return True
 
 
 def artifact(path, inputs, compute):
@@ -55,32 +75,34 @@ def decision_from(raw, trace_ref):
     return decision
 
 
-def stage_findings(snapshot, checkpoint, anchors):
+def stage_findings(snapshot, checkpoint, records, anchors):
     prepared = snapshot.original_observation.prepared
     seen = coverage(ranges_for(snapshot.retrieval, prepared, checkpoint.source), anchors)
-    # The checkpoint starts at rank. Its recall records are already realized upstream.
-    ranked = retrieve_snapshot(checkpoint.source, native_rank(checkpoint.source, checkpoint.top_n),
-                               checkpoint.top_n)
-    records = [dict(stage="recall", output=checkpoint.source, output_ref=ref(checkpoint.source)),
-               dict(stage="rank", output=ranked, output_ref=ref(ranked))]
-    return seen, diagnose(records, prepared, expectations(anchors, seen), prepared)
+    observed_stage = "index" if checkpoint.start == "recall" else "recall"
+    observed = checkpoint.source.store if checkpoint.start == "recall" else checkpoint.source
+    source = dict(stage=observed_stage, output=observed, output_ref=ref(observed))
+    return seen, diagnose([source, *records], prepared, expectations(anchors, seen), prepared)
 
 
 class WindowController:
     def __init__(self, runtime, scorer, locator, operation, archive, *, threshold=0.75, memory_attempts=3,
-                 replay_seeds=None):
+                 replay_seeds=None, replay_gate="strict", system_stages=("delivery",)):
         self.runtime, self.scorer, self.locator, self.operation = runtime, scorer, locator, operation
         self.archive, self.threshold, self.memory_attempts = archive, threshold, memory_attempts
         self.replay_seeds = replay_seeds
+        self.replay_gate = replay_gate
+        self.system_stages = system_stages
 
-    def assess(self, row, folder):
+    def assess(self, row, current, folder):
         result = row["result"]
         snapshot, checkpoint = saved_capture(result)
         packet = artifact(folder / "diagnosis.json", ref(result), lambda: dict(
             quality=score_result(self.scorer, checkpoint.query.text, dict(result, snapshot=snapshot)),
             evidence=self.locator.locate(checkpoint)))
-        seen, findings = stage_findings(snapshot, checkpoint, packet["evidence"]["anchors"])
-        missing = any(f["dropped_stage"] == "context" for f in findings)
+        pipeline = self.runtime.stage_harness(current.delivery, current.rank, current.recall).pipeline
+        _, records = pipeline.execute(checkpoint, (), {})
+        seen, findings = stage_findings(snapshot, checkpoint, records, packet["evidence"]["anchors"])
+        missing = any(f["dropped_stage"] in {"context", "recall"} for f in findings)
         if missing:
             route = "system"
         elif repairable(packet["quality"], self.threshold):
@@ -91,49 +113,64 @@ class WindowController:
                     seen=seen, findings=findings, route=route)
 
     def system_candidate(self, rows, current, folder):
-        choices = search_arms(dict(strategies={"delivery": tuple(DELIVERIES)},
-                                   current_delivery=current.delivery, fused=(), disabled=()))
-        rules = [dict(stage="context", patch_stage="delivery", strategy=patches[0].strategy, observed=False,
-                      dropped_stage="context", context_status="fail",
-                      when_stages={"rank": True}, basis="Relevant recalled evidence lost at delivery")
-                 for patches in choices.values()]
+        choices = {}
+        if "delivery" in self.system_stages:
+            choices.update(search_arms(dict(strategies={"delivery": tuple(DELIVERIES)},
+                                            current_delivery=current.delivery, fused=(), disabled=())))
+        if "rank" in self.system_stages:
+            choices.update({f"rank/{rank}": [StagePatch("rank", rank)]
+                            for rank in (NATIVE, LEXICAL_HISTORY) if rank != current.rank})
+        if "recall" in self.system_stages and current.recall == NATIVE:
+            choices[f"recall/{EXPANDED_RECALL}"] = [StagePatch("recall", EXPANDED_RECALL)]
+        rules = []
+        for (patch,) in choices.values():
+            if patch.stage == "recall":
+                rules.append(dict(stage="recall", patch_stage="recall", strategy=patch.strategy, observed=False,
+                                  dropped_stage="recall", context_status="fail", when_stages={"index": True},
+                                  basis="Relevant evidence in the BGE pool excluded by the recall limit"))
+            else:
+                rules.append(dict(stage="context", patch_stage=patch.stage, strategy=patch.strategy, observed=False,
+                                  dropped_stage="context", context_status="fail", when_stages={"rank": True},
+                                  basis="Relevant recalled evidence lost at delivery"))
         proposer = StageProposalPolicy(rules)
         affected = [row for row in rows if row["route"] == "system"]
         reports, support = [], defaultdict(list)
         if len(affected) < 2:
             return [], dict(status="no_shared_delivery_defect", affected=len(affected))
+        if not choices:
+            return [], dict(status="no_system_alternative", affected=len(affected))
         for item in rows:
             snapshot, checkpoint = item["snapshot"], item["checkpoint"]
             evidence = item["packet"]["evidence"]
             ident = checkpoint.query.id
             proposals = proposer.propose(item["findings"])
-            proposed = {p["patch"].strategy for p in proposals}
+            proposed = {p["patch"] for p in proposals}
             anchors = evidence["anchors"]
             specs = expectations(anchors, item["seen"])
-            names = {name: patches for name, patches in choices.items() if patches[0].strategy in proposed}
+            names = {name for name, patches in choices.items() if patches[0] in proposed}
             # Search every allowed alternative on every task so protected evidence is
             # checked even on tasks that did not generate a proposal.
             replay = artifact(folder / ident / "stage-search.json",
-                              [ref(checkpoint), current.delivery, specs, plain(choices)],
-                              lambda: self.runtime.stage_harness(current.delivery).run(
+                              [ref(checkpoint), current.delivery, current.rank, current.recall, specs, plain(choices)],
+                              lambda: self.runtime.stage_harness(current.delivery, current.rank, current.recall).run(
                                   checkpoint, snapshot.context_seed, current.policy, snapshot,
                                   arms=dict(baseline=[], **choices), task_id=ident,
-                                  comparisons=[("baseline", name, specs, {"delivery": True})
-                                               for name in choices]))
+                                  comparisons=[("baseline", name, specs, {patches[0].stage: True})
+                                               for name, patches in choices.items()]))
             reports.append((ident, dict(system=checkpoint.system, case={"id": ident}, stage_replay=replay)))
             if replay["status"] != "completed":
                 continue
             for result in search_results(replay)["candidates"]:
                 name = result["arm"]
-                strategy = choices[name][0].strategy
+                patch = choices[name][0]
                 comparison = next(c for c in replay["comparisons"] if c["arms"][1] == name)
                 support[name].append(dict(task_id=ident, gain=result["coverage_gain"],
                     regressions=result["regressions"], eligible=result["eligible"] and name in names,
                     effect=next(c["status"] for c in comparison["stage_effect_checks"]
-                                if c["stage"] == "delivery"),
+                                if c["stage"] == patch.stage),
                     evidence_refs=[dict(rule_ref=p["rule_ref"], stage_ref=p["evidence_ref"],
                                         expectation_ref=ref(p["expectation"]))
-                                   for p in proposals if p["patch"].strategy == strategy],
+                                   for p in proposals if p["patch"] == patch],
                     comparison_ref=ref(comparison), replay_ref=ref(replay)))
         aggregate = aggregate_reports(reports)
         eligible = [
@@ -142,15 +179,16 @@ class WindowController:
             and all(not r["regressions"] for r in reviews)
         ]
         eligible.sort(key=lambda name: (-sum(r["gain"] for r in support[name]), name))
-        strategies = [choices[name][0].strategy for name in eligible]
-        return strategies, dict(status="stage_candidate" if strategies else "stage_rejected",
-                                candidates=strategies, support=dict(support), aggregation=aggregate)
+        candidates = [(name.removeprefix("delivery/"), choices[name][0]) for name in eligible]
+        return candidates, dict(status="stage_candidate" if candidates else "stage_rejected",
+                                candidates=[name for name, _ in candidates], support=dict(support),
+                                aggregation=aggregate)
 
     def pair(self, item, historical, candidate, seed, folder, preserve=()):
         snapshot, checkpoint = item["snapshot"], item["checkpoint"]
         ident = checkpoint.query.id
         official = snapshot.original_observation.prepared
-        replay = self.runtime.stage_harness(historical.delivery)
+        replay = self.runtime.stage_harness(historical.delivery, historical.rank, historical.recall)
         hits, _ = replay.pipeline.execute(checkpoint, (), {})
         original_retrieval, original_prepared, _ = replay.prepare_delivery(
             hits, snapshot.context_seed, historical.policy, historical.delivery)
@@ -158,6 +196,10 @@ class WindowController:
             raise ValueError("Cannot reproduce the recorded baseline from its checkpoint")
         if candidate.state == historical.state:
             # System replay uses exactly the upstream input realized during the original task.
+            patches = [StagePatch(stage, getattr(candidate, stage)) for stage in ("recall", "rank")
+                       if getattr(candidate, stage) != getattr(historical, stage)]
+            if patches:
+                hits, _ = replay.pipeline.execute(checkpoint, patches, {})
             retrieval, prepared, _ = replay.prepare_delivery(hits, snapshot.context_seed, candidate.policy,
                                                                candidate.delivery)
             changed = DecisionSnapshot(retrieval, prepared.visible, ContextObservation(prepared),
@@ -177,7 +219,8 @@ class WindowController:
         gain = after.count("complete") - item["seen"].count("complete")
         preserved = all(row["status"] == "pass" for row in verify(modified, [
             dict(kind="evidence_present", text=text) for text in preserve]))
-        if checkpoint.system == "expel" and candidate.delivery == historical.delivery:
+        if checkpoint.system == "expel" and all(getattr(candidate, stage) == getattr(historical, stage)
+                                               for stage in SYSTEM_STAGES):
             earlier = ranges_for(snapshot.retrieval, official, checkpoint.source)
             factual = [dict(source=key, start=start, end=end)
                        for key, ranges in earlier.items() if key.startswith("history:") for start, end in ranges]
@@ -215,16 +258,17 @@ class WindowController:
                       and left["budgets"] == right["budgets"]
                       and None not in metrics_a and None not in metrics_b)
         deltas = [y - x for x, y in zip(metrics_a, metrics_b, strict=True)] if comparable else [0, 0, 0]
-        return dict(result, valid=comparable and min(deltas) >= 0, improved=any(d > 0 for d in deltas),
+        return dict(result, comparable=comparable, valid=comparable and min(deltas) >= 0,
+                    improved=any(d > 0 for d in deltas),
                     quality_gain=deltas[0], groundedness_gain=deltas[1], answer_quality_gain=deltas[2],
                     metrics_before=metrics_a, metrics_after=metrics_b,
                     before_trace_ref=ref(left), after_trace_ref=ref(right))
 
-    def validate(self, items, folder, seed, *, delivery=None, edit=None):
+    def validate(self, items, folder, seed, *, patch=None, edit=None):
         pairs = []
         for item in items:
             historical = self.archive.read(item["row"]["version_ref"])
-            candidate = replace(historical, delivery=delivery or historical.delivery)
+            candidate = replace(historical, **{patch.stage: patch.strategy}) if patch else historical
             preserve = ()
             if edit:
                 before, after, source, required = edit
@@ -261,12 +305,12 @@ class WindowController:
         # Memory edits must improve their source task. System policies must
         # improve delivery across the window and help at least one task behavior.
         accepted = (
-            bool(pairs) and len(pairs) == expected and all(p["valid"] for p in pairs)
+            bool(pairs) and len(pairs) == expected and passes_replay_gate(pairs, self.replay_gate)
             and bool(improving)
-            and (not delivery or sum(p["coverage_gain"] for p in pairs) > 0)
+            and (not patch or sum(p["coverage_gain"] for p in pairs) > 0)
             and (not edit or edit[2] in improving)
         )
-        return dict(status="accepted" if accepted else "rejected", pairs=pairs,
+        return dict(status="accepted" if accepted else "rejected", gate=self.replay_gate, pairs=pairs,
                     expected_pairs=expected, improving_tasks=sorted(improving))
 
     def propose(self, row, snapshot, historical, assessment, path):
@@ -279,16 +323,16 @@ class WindowController:
 
     def maintain(self, completed, current, seed, folder):
         # This method has no task provider. All inputs are frozen records from one arm/window.
-        items = [self.assess(row, folder / row["task"]["id"]) for row in completed]
+        items = [self.assess(row, current, folder / row["task"]["id"]) for row in completed]
         choices, system = self.system_candidate(items, current, folder)
-        strategy = None
+        policy_patch = None
         system["task_replay_candidates"] = {}
-        for choice in choices:
-            check = self.validate(items, folder / "system-task-replay" / choice, seed, delivery=choice)
-            system["task_replay_candidates"][choice] = check
+        for name, patch in choices:
+            check = self.validate(items, folder / "system-task-replay" / name, seed, patch=patch)
+            system["task_replay_candidates"][name] = check
             if check["status"] == "accepted":
-                strategy = choice
-                system["accepted_delivery"] = choice
+                policy_patch = patch
+                system[f"accepted_{patch.stage}"] = patch.strategy
                 break
         operations, selected = [], None
         for item in [r for r in items if r["route"] == "memory"][:self.memory_attempts]:
@@ -315,16 +359,18 @@ class WindowController:
             except (ValueError, TypeError, IndexError, RuntimeError, OSError, KeyError) as exc:
                 operations.append(dict(task_id=ident, status="proposal_error", error=str(exc)))
         joint = None
-        if strategy and selected:
-            joint = self.validate(items, folder / "joint-task-replay", seed, delivery=strategy, edit=selected[0])
+        if policy_patch and selected:
+            joint = self.validate(items, folder / "joint-task-replay", seed, patch=policy_patch, edit=selected[0])
             if joint["status"] != "accepted":
                 # Favor the verified system improvement when the combination regresses.
                 selected = None
         new = selected[1] if selected else current
-        if strategy:
-            new = replace(new, delivery=strategy)
+        if policy_patch:
+            new = replace(new, **{policy_patch.stage: policy_patch.strategy})
         return new, dict(system=system, operations=operations, joint=joint,
                          routes=[dict(task_id=i["row"]["task"]["id"], route=i["route"],
                                       findings=i["findings"],
                                       quality_status=i["packet"]["quality"]["status"]) for i in items],
-                         committed=dict(bank=new.state != current.state, policy=new.delivery != current.delivery))
+                         committed=dict(bank=new.state != current.state,
+                                        policy=any(getattr(new, stage) != getattr(current, stage)
+                                                   for stage in SYSTEM_STAGES)))

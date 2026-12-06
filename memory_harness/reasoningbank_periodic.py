@@ -9,11 +9,11 @@ from memory_system.bounded_reasoningbank import LengthBoundedBge, TOKEN_LIMIT, T
 
 from .benchmark_data import _history_keys, _longmem_history, _rows
 from .benchmark_native import bind, locked, read_json
-from .benchmark_transport import bge_pacing
+from .benchmark_transport import BgeRateLimitExhausted, RetryingBge
 from .core import MemoryState
 from .maintenance_memory import MemoryArchive, MemoryVersion, append_experience
 from .reasoningbank_components import ProceduralPolicy, ProceduralWriter
-from .reasoningbank_controller import WindowController, artifact
+from .reasoningbank_controller import REPLAY_GATES, SYSTEM_STAGES, WindowController, artifact
 from .reasoningbank_stages import EvidenceLocator, StagedReasoningBank
 from .records import ContextPolicy, plain, ref
 from .server_models import make_chat, make_embedder
@@ -256,6 +256,10 @@ def main(argv=None):
     parser.add_argument("--replay-seeds", type=int, nargs="+", help="Defaults to the original task seed")
     parser.add_argument("--threshold", type=float, default=0.75)
     parser.add_argument("--memory-attempts", type=int, default=3)
+    parser.add_argument("--replay-gate", choices=REPLAY_GATES,
+                        help="Use window-net to allow a one-grade decrease with no net loss per metric")
+    parser.add_argument("--system-stages", nargs="+", choices=SYSTEM_STAGES, default=("delivery",),
+                        help="System strategies the Harness can search (default: delivery)")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--preflight", action="store_true", help="Probe all configured runtime roles before executing")
     parser.add_argument("--rollback", choices=("bank", "policy"))
@@ -275,6 +279,10 @@ def main(argv=None):
         args.replay_seeds and len(set(args.replay_seeds)) != len(args.replay_seeds)
     ):
         parser.error("Task and replay seeds must each be unique")
+    if args.replay_gate is None:
+        args.replay_gate = "window-net" if args.memory_system == "expel" else "strict"
+    if len(set(args.system_stages)) != len(args.system_stages):
+        parser.error("System stages must be unique")
     if not args.prepare_only and args.config is None:
         parser.error("--config is required when running models")
     repairable({}, args.threshold)
@@ -337,18 +345,19 @@ def main(argv=None):
 
     def factory(arm, seed, path, archive):
         task = make_chat(config["task"], "task", seed)
-        embedder = LengthBoundedBge(make_embedder(config.get("memory_embedding")))
+        embedder = LengthBoundedBge(RetryingBge(make_embedder(config.get("memory_embedding"))))
         cache_path = path / "cache" / "embeddings.sqlite"
         writer_model = make_chat(config["experience_writer"], "experience_writer", seed)
         if expel:
             pool = TrajectoryPool(path / "expel-trajectories")
             runtime = StagedExpeL(embedder, task, cache_path, pool,
-                demonstration_format=backend_settings["demonstration_format"], demonstration_retriever=demo_retriever)
+                demonstration_format=backend_settings["demonstration_format"], demonstration_retriever=demo_retriever,
+                recall_search="recall" in args.system_stages)
             learner = ExpeLWriter(writer_model, pool, success_batch_size=backend_settings["success_batch_size"],
                                   demonstration_format=backend_settings["demonstration_format"])
             writer = OnlineExpeL(learner, runtime, online_judge, stream.references, backend_settings["native_retries"])
         else:
-            runtime = StagedReasoningBank(embedder, task, cache_path)
+            runtime = StagedReasoningBank(embedder, task, cache_path, recall_search="recall" in args.system_stages)
             writer = ProceduralWriter(writer_model)
         controller = None
         if arm == "harness":
@@ -359,7 +368,8 @@ def main(argv=None):
                                           else (WindowController, ProceduralPolicy(decision)))
             controller = controller_type(runtime, TrajectoryQualityScorer(judge, "trajectory-quality-v3"),
                 EvidenceLocator(evidence), operation,
-                archive, threshold=args.threshold, memory_attempts=args.memory_attempts, replay_seeds=args.replay_seeds)
+                archive, threshold=args.threshold, memory_attempts=args.memory_attempts, replay_seeds=args.replay_seeds,
+                replay_gate=args.replay_gate, system_stages=args.system_stages)
         return runtime, writer, controller
 
     if args.preflight:
@@ -372,8 +382,7 @@ def main(argv=None):
             model = make_chat(section, role, seed)
             model.complete([dict(role="user", content="Reply with the single word READY.")])
             print(f"{role} is responding", flush=True)
-        with bge_pacing(args.out):
-            make_embedder(config.get("memory_embedding")).embed(["Health check"])
+        RetryingBge(make_embedder(config.get("memory_embedding"))).embed(["Health check"])
         print("memory_embedding is responding", flush=True)
 
     registration = dict(config={name: config[name] for name in roles},
@@ -381,15 +390,18 @@ def main(argv=None):
                         evidence_locator=config.get("evidence_locator"),
                         threshold=args.threshold, memory_attempts=args.memory_attempts,
                         replay_seeds=args.replay_seeds, sources=source_refs(expel=expel),
+                        replay_gate=args.replay_gate, system_stages=args.system_stages,
                         embedding_tokenizer=TOKENIZER_SHA, embedding_token_limit=TOKEN_LIMIT)
     if expel:
         registration.update(expel=backend_settings, answer_judge=judge_config, reference_ref=ref(stream.references),
                             expel_retrieval_profile=demo_retriever.profile if demo_retriever else None)
-    with bge_pacing(args.out):
-        report = run_periodic(stream.tasks, args.out, factory, every=args.maintenance_every, seeds=args.seeds,
-                              context=context, registration=registration, protocol=protocol, initial_state=initial_state)
+    report = run_periodic(stream.tasks, args.out, factory, every=args.maintenance_every, seeds=args.seeds,
+                          context=context, registration=registration, protocol=protocol, initial_state=initial_state)
     print(plain(dict(arms=report["summary"], maintenance=report["maintenance"])), flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BgeRateLimitExhausted as exc:
+        raise SystemExit(str(exc)) from None

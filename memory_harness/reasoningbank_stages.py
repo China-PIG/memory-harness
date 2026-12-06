@@ -8,19 +8,24 @@ from memory_system import prefix_passages
 
 from . import benchmark_multi_passages
 from .agents import HttpAgentClient
+from .benchmark_candidates import _question, _words
 from .benchmark_evidence import _coverage, _visible_ranges
 from .context import ContextPipeline
 from .model_output import OutputValidationError, validated_completion
 from .pipeline import AnswerSession
 from .reasoningbank_components import LongMemRetrieval, LongMemTask
-from .records import ContextObservation, DecisionSnapshot, Query, canonical, plain, ref, restore_decision
+from .records import ContextObservation, DecisionSnapshot, Query, canonical, plain, ref, restore_decision, restore_state
 from .stage_replay import StageReplayHarness
-from .stages import CandidateBatch, StageCheckpoint, StagePipeline, native_rank, retrieve_snapshot
-from .core import Unit
+from .stages import CandidateBatch, IndexedStore, StageCheckpoint, StagePipeline, native_rank, retrieve_snapshot
+from .core import MemoryState, Unit
 from .trajectory_quality import json_object
 
 
 NATIVE = "native"
+LEXICAL_HISTORY = "lexical-history-v1"
+EXPANDED_RECALL = "top-10-v1"
+NATIVE_FACTS = 5
+EXPANDED_FACTS = 10
 SELECTORS = {prefix_passages.VERSION: prefix_passages.select_passages,
              benchmark_multi_passages.VERSION: benchmark_multi_passages.select_passages}
 EVIDENCE_PROMPT = """Find conversation excerpts that materially help answer the objective.
@@ -63,7 +68,33 @@ def delivery_strategy(select):
 
 DELIVERIES = {NATIVE: lambda ranked, policy: ranked,
               **{name: delivery_strategy(select) for name, select in SELECTORS.items()}}
-RANKERS = StagePipeline({("rank", NATIVE): lambda _: native_rank}, {"rank": NATIVE})
+
+
+def lexical_history_rank(batch, top_n):
+    """Reorder the same factual hits. Keep procedural guidance in its native order."""
+    terms = set(_words(_question(batch.query.text)))
+
+    def priority(unit):
+        if not unit.native.get("immutable_history"):
+            return (0, 0)
+        return (1, -len(terms.intersection(_words(unit.fields["Content"]))))
+
+    return tuple(sorted(batch.units, key=priority)[:top_n])
+
+
+def recall_from_pool(request, limit):
+    units = request.indexed.store.U
+    guidance = tuple(u for u in units if not u.native.get("immutable_history"))
+    facts = tuple(u for u in units if u.native.get("immutable_history"))
+    return CandidateBatch(request.query, guidance + facts[:limit], request.indexed.indexed_store_ref)
+
+
+RANKERS = StagePipeline({
+    ("rank", NATIVE): lambda _: native_rank,
+    ("rank", LEXICAL_HISTORY): lambda _: lexical_history_rank,
+    ("recall", NATIVE): lambda _: lambda request: recall_from_pool(request, NATIVE_FACTS),
+    ("recall", EXPANDED_RECALL): lambda _: lambda request: recall_from_pool(request, EXPANDED_FACTS),
+}, {"rank": NATIVE, "recall": NATIVE})
 
 
 def saved_capture(result):
@@ -72,14 +103,21 @@ def saved_capture(result):
     raw = recorded["checkpoint"]
     source = raw["source"]
     query = Query(**raw["query"])
-    batch = CandidateBatch(query, tuple(Unit(**u) for u in source["units"]), source["store_ref"])
-    checkpoint = StageCheckpoint(raw["system"], query, raw["top_n"], "rank", batch,
+    if raw["start"] == "recall":
+        input_state = IndexedStore(restore_state(source["store"]), source["index"], source["indexed_store_ref"])
+    else:
+        input_state = CandidateBatch(query, tuple(Unit(**u) for u in source["units"]), source["store_ref"])
+    checkpoint = StageCheckpoint(raw["system"], query, raw["top_n"], raw["start"], input_state,
                                  raw["original_stage_refs"])
     return snapshot, checkpoint
 
 
+def candidate_units(source):
+    return source.store.U if isinstance(source, IndexedStore) else source.units
+
+
 def ranges_for(retrieval, prepared, candidates):
-    originals = {unit.id: unit.fields["Content"] for unit in candidates.units}
+    originals = {unit.id: unit.fields["Content"] for unit in candidate_units(candidates)}
     return _visible_ranges(retrieval, prepared, originals)[0]
 
 
@@ -100,7 +138,7 @@ class EvidenceLocator:
         self.model = model
 
     def locate(self, checkpoint):
-        texts = {u.id: u.fields["Content"] for u in checkpoint.source.units
+        texts = {u.id: u.fields["Content"] for u in candidate_units(checkpoint.source)
                  if u.native.get("immutable_history")}
         if not texts:
             return dict(status="located", anchors=[], attempts=[])
@@ -140,32 +178,44 @@ class StagedReasoningBank:
     system = "reasoningbank"
     recall_strategy = "reasoningbank-bge-v1"
 
-    def __init__(self, embedder, task_model, cache_path):
+    def __init__(self, embedder, task_model, cache_path, *, recall_search=False):
         self.embedder, self.task_model = embedder, task_model
         self.retrieval = LongMemRetrieval(embedder, cache_path)
         self.contexts = ContextPipeline()
+        self.recall_search = recall_search
 
-    def stage_harness(self, delivery):
-        return StageReplayHarness(self.contexts, pipeline=RANKERS, delivery=DELIVERIES,
+    def stage_harness(self, delivery, rank=NATIVE, recall=NATIVE):
+        pipeline = (RANKERS if rank == recall == NATIVE
+                    else StagePipeline(RANKERS.factories, {"rank": rank, "recall": recall}))
+        return StageReplayHarness(self.contexts, pipeline=pipeline, delivery=DELIVERIES,
                                   default_delivery=delivery)
 
     def context_seed(self, query):
         return LongMemTask.context_seed(query)
 
     def capture(self, version, episode):
-        batch = self.retrieval.recall(version, episode)
-        rank_size = max(self.retrieval.top_n + self.retrieval.experience_top_n, len(batch.units))
-        checkpoint = StageCheckpoint(self.system, batch.query, rank_size, "rank", batch, {})
-        ranked, records = RANKERS.execute(checkpoint, (), {})
+        recall_search = self.recall_search or version.recall != NATIVE
+        factual_limit = EXPANDED_FACTS if recall_search else self.retrieval.top_n
+        batch = self.retrieval.recall(version, episode, factual_limit=factual_limit)
+        rank_size = max(factual_limit + self.retrieval.experience_top_n, len(batch.units))
+        if recall_search:
+            store = MemoryState(batch.units)
+            index = IndexedStore(store, {"bge_pool_ref": batch.store_ref}, ref(store))
+            checkpoint = StageCheckpoint(self.system, batch.query, rank_size, "recall", index, {})
+        else:
+            checkpoint = StageCheckpoint(self.system, batch.query, rank_size, "rank", batch, {})
+        harness = self.stage_harness(version.delivery, version.rank, version.recall)
+        ranked, records = harness.pipeline.execute(checkpoint, (), {})
         seed = self.context_seed(batch.query)
-        retrieval, prepared, delivery = self.stage_harness(version.delivery).prepare_delivery(
-            ranked, seed, version.policy, version.delivery)
+        retrieval, prepared, delivery = harness.prepare_delivery(ranked, seed, version.policy, version.delivery)
         snapshot = DecisionSnapshot(retrieval, prepared.visible, ContextObservation(prepared), seed)
-        recall = dict(stage="recall", strategy=self.recall_strategy, input_ref=batch.store_ref,
-                      output_ref=ref(batch))
-        records = [recall, *records, delivery]
+        if checkpoint.start == "rank":
+            recall = dict(stage="recall", strategy=self.recall_strategy, input_ref=batch.store_ref,
+                          output_ref=ref(batch))
+            records = [recall, *records]
+        records.append(delivery)
         checkpoint = replace(checkpoint, original_stage_refs={r["stage"]: r["output_ref"] for r in records})
-        positions = ranges_for(retrieval, prepared, batch)
+        positions = ranges_for(retrieval, prepared, checkpoint.source)
         stage_refs = [{k: v for k, v in r.items() if k != "output"} for r in records]
         stage_refs[1]["ranked_units"] = [list(hit.unit_ids) for hit in ranked.hits]
         return snapshot, dict(checkpoint=checkpoint, stages=stage_refs, source_ranges=positions)

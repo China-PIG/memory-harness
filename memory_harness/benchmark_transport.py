@@ -21,6 +21,36 @@ _original = None
 _installed = None
 
 
+class BgeRateLimitExhausted(Exception):
+    """Pause a study that can resume after the embedding service recovers."""
+
+
+class RetryingBge:
+    """Retry Huawei BGE quota responses through the shared dispatch ledger."""
+
+    def __init__(self, backend):
+        self.backend = backend
+        self.endpoint, self.model = backend.endpoint, backend.model
+        self.calls = backend.calls
+
+    def embed(self, texts):
+        if (self.endpoint, self.model) != (retrieval.BgeConfig.endpoint, retrieval.BgeConfig.model):
+            return self.backend.embed(texts)
+
+        with bge_pacing():
+            for attempt in range(1, 4):
+                try:
+                    return self.backend.embed(texts)
+                except RuntimeError as exc:
+                    if not _cooldown_ns(exc):
+                        raise
+                    if attempt == 3:
+                        raise BgeRateLimitExhausted(
+                            "Huawei BGE returned HTTP 429 on all three attempts. "
+                            "Rerun the same command and output directory to resume."
+                        ) from exc
+
+
 def verify_ollama_model(endpoint, model, expected_digest, timeout):
     url = urlsplit(endpoint)
     tags_url = urlunsplit((url.scheme, url.netloc, "/api/tags", "", ""))
