@@ -9,9 +9,11 @@ from .benchmark_native import read_json
 from .evidence import diagnose, verify
 from .maintenance_memory import apply_decision, transplant
 from .policies import StageProposalPolicy, parse
+from .reasoningbank_components import MEMORY_OPERATION_PROMPT
 from .reasoningbank_stages import (
     DELIVERIES, EXPANDED_RECALL, LEXICAL_HISTORY, NATIVE, candidate_units, coverage, expectations, ranges_for, saved_capture,
 )
+from .reasoningbank_system_operations import SYSTEM_OPERATION_PROMPT
 from .records import ContextObservation, DecisionSnapshot, plain, publish_json, ref
 from .stage_aggregation import aggregate_reports
 from .stage_analysis import search_arms, search_results
@@ -20,12 +22,15 @@ from .trajectory_quality import repairable, score_result
 from .trajectory_v3 import trajectory_input
 
 
-REPLAY_GATES = ("strict", "window-net")
+REPLAY_GATES = ("strict", "window-net", "answer-net")
 SYSTEM_STAGES = ("delivery", "rank", "recall")
 MINOR_REGRESSION_LIMITS = {"quality_gain": 0.25, "groundedness_gain": 1, "answer_quality_gain": 1}
 
 
 def passes_replay_gate(pairs, gate):
+    if gate == "answer-net":
+        return (bool(pairs) and all(p.get("comparable") for p in pairs)
+                and fsum(p["answer_quality_gain"] for p in pairs) > 0)
     if all(p["valid"] for p in pairs):
         return True
     if gate != "window-net" or any(not (p["valid"] or p.get("comparable")) for p in pairs):
@@ -86,13 +91,16 @@ def stage_findings(snapshot, checkpoint, records, anchors):
 
 class WindowController:
     def __init__(self, runtime, scorer, locator, operation, archive, *, threshold=0.75, memory_attempts=3,
-                 replay_seeds=None, replay_gate="strict", system_stages=("delivery",), system_operation=None):
+                 replay_seeds=None, replay_gate="strict", system_stages=("delivery",), system_operation=None,
+                 prompt_evolution=None):
         self.runtime, self.scorer, self.locator, self.operation = runtime, scorer, locator, operation
         self.archive, self.threshold, self.memory_attempts = archive, threshold, memory_attempts
         self.replay_seeds = replay_seeds
         self.replay_gate = replay_gate
         self.system_stages = system_stages
         self.system_operation = system_operation
+        self.prompt_evolution = prompt_evolution
+        self.prompt_guidance = {}
 
     def assess(self, row, folder):
         result = row["result"]
@@ -237,10 +245,11 @@ class WindowController:
                       evidence_located=item["packet"]["evidence"]["status"] == "located")
         if official.policy != modified.policy:
             raise ValueError("The registered context budget must match on both sides")
-        if result["evidence_preserved"] and official.payload == modified.payload:
-            return dict(result, valid=True, improved=False, quality_gain=0, groundedness_gain=0,
-                        reason="identical_task_input")
-        if not result["evidence_located"] or not result["evidence_preserved"]:
+        evidence_ok = result["evidence_located"] and result["evidence_preserved"]
+        if official.payload == modified.payload and (result["evidence_preserved"] or self.replay_gate == "answer-net"):
+            return dict(result, valid=True, comparable=True, improved=False, quality_gain=0, groundedness_gain=0,
+                        answer_quality_gain=0, reason="identical_task_input")
+        if self.replay_gate != "answer-net" and not evidence_ok:
             return dict(result, valid=False, improved=False, quality_gain=0, groundedness_gain=0)
 
         def evaluate(snap, path):
@@ -258,12 +267,14 @@ class WindowController:
                      a.get("dimensions", {}).get("answer_quality")]
         metrics_b = [b.get("quality"), b.get("dimensions", {}).get("evidence_grounding"),
                      b.get("dimensions", {}).get("answer_quality")]
+        required_metrics = slice(-1, None) if self.replay_gate == "answer-net" else slice(None)
         comparable = (a.get("status") == b.get("status") == "scored"
                       and left["initial_state_ref"] == right["initial_state_ref"]
                       and left["execution_config"] == right["execution_config"]
                       and left["budgets"] == right["budgets"]
-                      and None not in metrics_a and None not in metrics_b)
-        deltas = [y - x for x, y in zip(metrics_a, metrics_b, strict=True)] if comparable else [0, 0, 0]
+                      and None not in metrics_a[required_metrics] and None not in metrics_b[required_metrics])
+        deltas = [y - x if comparable and None not in (x, y) else 0
+                  for x, y in zip(metrics_a, metrics_b, strict=True)]
         return dict(result, comparable=comparable, valid=comparable and min(deltas) >= 0,
                     improved=any(d > 0 for d in deltas),
                     quality_gain=deltas[0], groundedness_gain=deltas[1], answer_quality_gain=deltas[2],
@@ -318,12 +329,11 @@ class WindowController:
             for p in pairs for evidence in p.get("recovered_evidence", []))
         # Memory edits must improve their source task. System policies must
         # improve delivery across the window and help at least one task behavior.
-        accepted = (
-            bool(pairs) and len(pairs) == expected and passes_replay_gate(pairs, self.replay_gate)
-            and bool(improving)
-            and (not patch or (supports_hypothesis and sum(p["coverage_gain"] for p in pairs) > 0))
-            and (not edit or edit[2] in improving)
-        )
+        accepted = bool(pairs) and len(pairs) == expected and passes_replay_gate(pairs, self.replay_gate)
+        if accepted and self.replay_gate != "answer-net":
+            accepted = (bool(improving)
+                        and (not patch or (supports_hypothesis and sum(p["coverage_gain"] for p in pairs) > 0))
+                        and (not edit or edit[2] in improving))
         return dict(status="accepted" if accepted else "rejected", gate=self.replay_gate, pairs=pairs,
                     expected_pairs=expected, improving_tasks=sorted(improving),
                     supports_hypothesis=supports_hypothesis)
@@ -332,7 +342,10 @@ class WindowController:
         # This method has no task provider. All inputs are frozen records from one arm/window.
         items = [self.assess(row, folder / row["task"]["id"]) for row in completed]
         if self.system_operation is not None:
-            return self.compare_operations(items, current, seed, folder)
+            version, maintenance = self.compare_operations(items, current, seed, folder, self.prompt_guidance)
+            if self.prompt_evolution is None:
+                return version, maintenance
+            return self.evolve_prompts(items, current, seed, folder, version, maintenance)
         choices, system = self.system_candidate(items, current, folder)
         policy_patch = None
         system["task_replay_candidates"] = {}
@@ -371,7 +384,7 @@ class WindowController:
             new = replace(new, **{policy_patch.stage: policy_patch.strategy})
         return new, dict(self.maintenance_record(items, current, new), system=system, operations=operations, joint=joint)
 
-    def propose_memory(self, item, current, folder):
+    def propose_memory(self, item, current, folder, guidance=()):
         row, snapshot = item["row"], item["snapshot"]
         ident = row["task"]["id"]
         historical = self.archive.read(row["version_ref"])
@@ -379,9 +392,11 @@ class WindowController:
         quality = item["packet"]["quality"]
         assessment = {k: quality.get(k) for k in
                       ("profile", "overall_score", "dimensions", "reason", "observed_issue")}
-        proposal = artifact(folder / ident / "proposal.json", [ref(row), ref(assessment)],
+        name = f"proposal-{ref(guidance)[:16]}.json" if guidance else "proposal.json"
+        options = {"guidance": guidance} if guidance else {}
+        proposal = artifact(folder / ident / name, [ref(row), ref(assessment), guidance],
                             lambda: self.operation.decide(snapshot,
-                                trajectory_input(row["task"]["question"], trace, snapshot), assessment))
+                                trajectory_input(row["task"]["question"], trace, snapshot), assessment, **options))
         decision = decision_from(proposal, ref(trace))
         if decision["decision"] == "NOOP":
             return None
@@ -391,27 +406,28 @@ class WindowController:
             return None
         return (historical, candidate, ident, decision["must_preserve"]), projected, ref(decision)
 
-    def compare_operations(self, items, current, seed, folder):
-        system = self.propose_system(items, current, folder)
+    def compare_operations(self, items, current, seed, folder, guidance):
+        system = self.propose_system(items, current, folder, guidance.get("system_operation", ()))
         operations, edits = [], []
         # The two agents can propose fixes for the same completed task.
         low_quality = [item for item in items if repairable(item["packet"]["quality"], self.threshold)]
         for item in low_quality[:self.memory_attempts]:
             ident = item["row"]["task"]["id"]
             try:
-                candidate = self.propose_memory(item, current, folder)
+                candidate = self.propose_memory(item, current, folder, guidance.get("memory_operation", ()))
                 if candidate is None:
                     operations.append(dict(task_id=ident, status="noop"))
                     continue
                 edit, projected, decision_ref = candidate
-                edits.append((ident, edit, projected))
+                edits.append((f"{ident}-{ref(edit)[:16]}", edit, projected))
                 operations.append(dict(task_id=ident, status="proposed", decision_ref=decision_ref,
                                        candidate_ref=self.archive.save(projected)))
             except (ValueError, TypeError, IndexError, RuntimeError, OSError, KeyError) as exc:
                 operations.append(dict(task_id=ident, status="proposal_error", error=str(exc)))
 
-        patches = [(f"system-{n}", StagePatch(p["stage"], p["strategy"]), p["witnesses"])
-                   for n, p in enumerate(system["proposals"], 1)]
+        patches = [(f"system-{ref([p['stage'], p['strategy']])[:16]}",
+                    StagePatch(p["stage"], p["strategy"]), p["witnesses"])
+                   for p in system["proposals"]]
         replays, ranked, memory_replays = [], [], {}
 
         def replay(arm, patch=None, memory=None):
@@ -453,7 +469,7 @@ class WindowController:
         return new, dict(self.maintenance_record(items, current, new), system=system, operations=operations,
                          controlled_replay=dict(trials=replays, selected=selected))
 
-    def propose_system(self, items, current, folder):
+    def propose_system(self, items, current, folder, guidance=()):
         if not items:
             return dict(status="no_observed_traces", proposals=[])
         traces = []
@@ -480,8 +496,58 @@ class WindowController:
                                truncations=prepared.truncations, evidence_status=item["packet"]["evidence"]["status"],
                                evidence_journeys=journeys))
         policy = {stage: getattr(current, stage) for stage in SYSTEM_STAGES}
-        return artifact(folder / "system-proposals.json", [traces, policy, self.system_stages],
-                        lambda: self.system_operation.propose(traces, policy, self.system_stages))
+        name = f"system-proposals-{ref(guidance)[:16]}.json" if guidance else "system-proposals.json"
+        options = {"guidance": guidance} if guidance else {}
+        return artifact(folder / name, [traces, policy, self.system_stages, guidance],
+                        lambda: self.system_operation.propose(traces, policy, self.system_stages, **options))
+
+    def evolve_prompts(self, items, current, seed, folder, version, maintenance):
+        guidance = self.prompt_guidance
+        cases = []
+        for item in items:
+            quality = item["packet"]["quality"]
+            if quality["status"] != "scored":
+                continue
+            losses = [gap for finding in item["findings"] for gap in finding["loss_intervals"]]
+            if not losses and not repairable(quality, self.threshold):
+                continue
+            cases.append(dict(task_id=item["checkpoint"].query.id, quality=quality.get("quality"),
+                              answer_quality=quality.get("dimensions", {}).get("answer_quality"),
+                              observed_issue=quality.get("observed_issue"), reason=quality.get("reason"),
+                              losses=losses))
+        if len(cases) < 2:
+            result = dict(status="insufficient_feedback", guidance=guidance)
+            return version, dict(maintenance, prompt_evolution=result)
+        replay = maintenance["controlled_replay"]
+        case_ids = {case["task_id"] for case in cases}
+        trials = [dict(arm=t["arm"], candidate=t["candidate"], status=t["status"],
+                       metrics=t["metrics"], patch=t["patch"],
+                       cases=[dict(task_id=p["task_id"], answer_quality_gain=p.get("answer_quality_gain"),
+                                   coverage_gain=p.get("coverage_gain"))
+                              for p in t["pairs"] if p.get("comparable") and p["task_id"] in case_ids])
+                  for t in replay["trials"]]
+        prompts = dict(memory_operation=MEMORY_OPERATION_PROMPT, system_operation=SYSTEM_OPERATION_PROMPT)
+        system_proposals = [{key: p[key] for key in ("hypothesis", "stage", "parameters", "witnesses")}
+                            for p in maintenance["system"]["proposals"]]
+        feedback = dict(cases=cases, trials=trials, selected=replay["selected"], system_proposals=system_proposals)
+        proposal = artifact(folder / "prompt-revision.json", [prompts, guidance, feedback],
+                            lambda: self.prompt_evolution.revise(prompts, guidance, feedback))
+        result = dict(status=proposal["status"], guidance=guidance, proposal_ref=ref(proposal))
+        if proposal["status"] == "proposed":
+            revision = proposal["revision"]
+            revised = dict(guidance, **{revision["role"]: revision["guidance"]})
+            trial_version, trial = self.compare_operations(items, current, seed, folder, revised)
+            before = replay["selected"].get("metrics", {}).get("answer_quality_gain", 0)
+            after = trial["controlled_replay"]["selected"].get("metrics", {}).get("answer_quality_gain", 0)
+            accepted = after > before
+            result.update(status="accepted" if accepted else "rejected", revision=revision,
+                          guidance=revised if accepted else guidance, before=before, after=after,
+                          baseline_selected=replay["selected"])
+            artifact(folder / "prompt-replay.json", [ref(maintenance), ref(proposal)], lambda: trial)
+            if accepted:
+                self.prompt_guidance = revised
+                version, maintenance = trial_version, trial
+        return version, dict(maintenance, prompt_evolution=result)
 
     @staticmethod
     def maintenance_record(items, current, new):
