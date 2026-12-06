@@ -3,6 +3,7 @@
 from collections import defaultdict
 from copy import deepcopy
 from dataclasses import replace
+from functools import partial
 
 from memory_system import prefix_passages
 
@@ -14,6 +15,7 @@ from .context import ContextPipeline
 from .model_output import OutputValidationError, validated_completion
 from .pipeline import AnswerSession
 from .reasoningbank_components import LongMemRetrieval, LongMemTask
+from .reasoningbank_system_operations import strategy_parameters
 from .records import ContextObservation, DecisionSnapshot, Query, canonical, plain, ref, restore_decision, restore_state
 from .stage_replay import StageReplayHarness
 from .stages import CandidateBatch, IndexedStore, StageCheckpoint, StagePipeline, native_rank, retrieve_snapshot
@@ -80,6 +82,22 @@ def lexical_history_rank(batch, top_n):
         return (1, -len(terms.intersection(_words(unit.fields["Content"]))))
 
     return tuple(sorted(batch.units, key=priority)[:top_n])
+
+
+def blended_history_rank(batch, top_n, lexical_weight):
+    terms = set(_words(_question(batch.query.text)))
+    guidance = [unit for unit in batch.units if not unit.native.get("immutable_history")]
+    facts = [unit for unit in batch.units if unit.native.get("immutable_history")]
+    size = len(facts)
+    term_count = max(1, len(terms))
+
+    def priority(indexed_unit):
+        index, unit = indexed_unit
+        overlap = len(terms.intersection(_words(unit.fields["Content"])))
+        return (100 - lexical_weight) * (size - index) * term_count + lexical_weight * overlap * size
+
+    ranked = [unit for _, unit in sorted(enumerate(facts), key=priority, reverse=True)]
+    return tuple((guidance + ranked)[:top_n])
 
 
 def recall_from_pool(request, limit):
@@ -181,11 +199,22 @@ class StagedReasoningBank:
         self.contexts = ContextPipeline()
         self.recall_search = recall_search
 
-    def stage_harness(self, delivery, rank=NATIVE, recall=NATIVE):
-        pipeline = (RANKERS if rank == recall == NATIVE
-                    else StagePipeline(RANKERS.factories, {"rank": rank, "recall": recall}))
-        return StageReplayHarness(self.contexts, pipeline=pipeline, delivery=DELIVERIES,
-                                  default_delivery=delivery)
+    def stage_harness(self, delivery, rank=NATIVE, recall=NATIVE, *, patches=()):
+        factories = dict(RANKERS.factories)
+        deliveries = dict(DELIVERIES)
+        selected = {"delivery": delivery, "rank": rank, "recall": recall}
+        for stage, strategy in [*selected.items(), *((p.stage, p.strategy) for p in patches)]:
+            parameters = strategy_parameters(stage, strategy)
+            if parameters is None:
+                continue
+            if stage == "delivery":
+                deliveries[strategy] = delivery_strategy(partial(benchmark_multi_passages.select_passages, **parameters))
+            elif stage == "rank":
+                factories[stage, strategy] = lambda _, p=parameters: partial(blended_history_rank, **p)
+            else:
+                factories[stage, strategy] = lambda _, p=parameters: partial(recall_from_pool, **p)
+        pipeline = StagePipeline(factories, {"rank": rank, "recall": recall})
+        return StageReplayHarness(self.contexts, pipeline=pipeline, delivery=deliveries, default_delivery=delivery)
 
     def capture(self, version, episode):
         recall_search = self.recall_search or version.recall != NATIVE
@@ -198,20 +227,36 @@ class StagedReasoningBank:
             checkpoint = StageCheckpoint("reasoningbank", batch.query, rank_size, "recall", index, {})
         else:
             checkpoint = StageCheckpoint("reasoningbank", batch.query, rank_size, "rank", batch, {})
+        return self.capture_from_checkpoint(version, checkpoint)
+
+    def capture_with_edited_bank(self, version, episode, checkpoint):
+        facts = tuple(unit for unit in candidate_units(checkpoint.source) if unit.native.get("immutable_history"))
+        units = self.retrieval.bounded_guidance(version, checkpoint.query) + facts
+        store_ref = ref([version.state, episode["history"]])
+        if checkpoint.start == "recall":
+            store = MemoryState(units)
+            source = IndexedStore(store, {"bge_pool_ref": store_ref}, ref(store))
+        else:
+            source = CandidateBatch(checkpoint.query, units, store_ref)
+        return self.capture_from_checkpoint(version, replace(checkpoint, source=source))
+
+    def capture_from_checkpoint(self, version, checkpoint):
         harness = self.stage_harness(version.delivery, version.rank, version.recall)
         ranked, records = harness.pipeline.execute(checkpoint, (), {})
-        seed = LongMemTask.context_seed(batch.query)
+        seed = LongMemTask.context_seed(checkpoint.query)
         retrieval, prepared, delivery = harness.prepare_delivery(ranked, seed, version.policy, version.delivery)
         snapshot = DecisionSnapshot(retrieval, prepared.visible, ContextObservation(prepared), seed)
         if checkpoint.start == "rank":
-            recall = dict(stage="recall", strategy="reasoningbank-bge-v1", input_ref=batch.store_ref,
-                          output_ref=ref(batch))
+            recall = dict(stage="recall", strategy="reasoningbank-bge-v1", input_ref=checkpoint.source.store_ref,
+                          output_ref=ref(checkpoint.source))
             records = [recall, *records]
         records.append(delivery)
         checkpoint = replace(checkpoint, original_stage_refs={r["stage"]: r["output_ref"] for r in records})
         positions = ranges_for(retrieval, prepared, checkpoint.source)
         stage_refs = [{k: v for k, v in r.items() if k != "output"} for r in records]
-        stage_refs[1]["ranked_units"] = [list(hit.unit_ids) for hit in ranked.hits]
+        next(record for record in stage_refs if record["stage"] == "rank")["ranked_units"] = [
+            list(hit.unit_ids) for hit in ranked.hits
+        ]
         return snapshot, dict(checkpoint=checkpoint, stages=stage_refs, source_ranges=positions)
 
     def answer(self, prepared, task_id, seed):

@@ -58,12 +58,14 @@ class LongMemRetrieval:
                                 top_k=self.top_n if factual_limit is None else factual_limit)
         factual = [Unit(hit["task_id"], dict(Content=hit["memory_items"][0]),
                         dict(retrieval_score=hit["score"], immutable_history=True)) for hit in factual_hits]
-        procedures = self.guidance(version, query)
+        return CandidateBatch(query, self.bounded_guidance(version, query) + tuple(factual),
+                              ref([version.state, episode["history"]]))
+
+    def bounded_guidance(self, version, query):
         # Bound procedural guidance so it cannot fill the entire factual memory budget.
-        prepared = ContextPipeline().prepare(MemoryState(tuple(procedures)), ContextSeed("", ""),
+        prepared = ContextPipeline().prepare(MemoryState(tuple(self.guidance(version, query))), ContextSeed("", ""),
             replace(version.policy, memory_chars=min(self.experience_chars, version.policy.memory_chars)))
-        units = tuple([*prepared.visible.U, *factual])
-        return CandidateBatch(query, units, ref([version.state, episode["history"]]))
+        return prepared.visible.U
 
     def guidance(self, version, query):
         procedures = []

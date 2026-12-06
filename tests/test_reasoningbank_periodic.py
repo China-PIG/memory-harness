@@ -14,6 +14,7 @@ from memory_harness.reasoningbank_periodic import PROTOCOL, load_stream, run_per
 from memory_harness.reasoningbank_stages import EXPANDED_RECALL, LEXICAL_HISTORY, EvidenceLocator, StagedReasoningBank
 from memory_harness.agents import ChatModel, ModelConfig
 from memory_harness.records import ContextPolicy, ref
+from memory_harness.reasoningbank_system_operations import SystemOperationAgent, validate_proposals
 from memory_harness.trajectory_v3 import PROFILE
 
 
@@ -80,7 +81,7 @@ class Add:
                             position=0, fields=dict(Content=REPAIR, Provenance="model-claimed-source")))]))
 
 
-def factory(operation, calls, locator_calls=None, task_model=TaskModel, **controller_options):
+def factory(operation, calls, locator_calls=None, task_model=TaskModel, scorer=Scorer, **controller_options):
     def create(arm, seed, root, archive):
         model = task_model(ModelConfig(model="test", endpoint="test://task", protocol="openai"), "task")
         model.calls = calls[arm, seed]
@@ -89,7 +90,7 @@ def factory(operation, calls, locator_calls=None, task_model=TaskModel, **contro
         locator = LocatorModel(ModelConfig(model="test", endpoint="test://locator", protocol="openai"), "evidence")
         if locator_calls is not None:
             locator.calls = locator_calls
-        controller = WindowController(runtime, Scorer(), EvidenceLocator(locator), operation, archive,
+        controller = WindowController(runtime, scorer(), EvidenceLocator(locator), operation, archive,
                                       **controller_options)
         return runtime, Writer(), controller
     return create
@@ -240,6 +241,127 @@ class ReasoningBankPeriodicTests(unittest.TestCase):
             self.assertEqual(version.delivery, "native")
             unit = next(u for u in version.state.U if u.id.startswith("maintenance:"))
             self.assertNotEqual(unit.fields["Provenance"], "model-claimed-source")
+
+    def test_trace_agent_compares_interventions_and_commits_best(self):
+        class Proposer(ChatModel):
+            def complete(self, messages, **options):
+                payload = json.loads(messages[-1]["content"])
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                witnesses = []
+                for trace in payload["memory_system_traces"]:
+                    self.assert_trace(trace)
+                    for journey in trace["evidence_journeys"]:
+                        if any(gap["first_absent"] == "context" for gap in journey["loss_intervals"]):
+                            witnesses.append(dict(task_id=trace["task_id"], evidence_ref=journey["evidence_ref"]))
+                return json.dumps(dict(proposals=[dict(hypothesis="Long conversation prefixes crowd out useful turns.",
+                    stage="delivery", parameters=dict(initial_share=35, prefer_opening=0), witnesses=witnesses)]))
+
+            @staticmethod
+            def assert_trace(trace):
+                assert "ranked_units" in trace and trace["source_ranges"]
+                assert all(stage.get("output_ref") for stage in trace["stages"])
+                assert "answer" not in trace and "reference_answer" not in trace
+
+        class MeasuresBoth(TaskModel):
+            def invoke(self, payload):
+                self.calls.append(dict(request=payload))
+                content = payload["messages"][-1]["content"]
+                has_text, has_edit = EVIDENCE in content, REPAIR in content
+                return dict(content="joint" if has_text and has_edit else
+                            "system" if has_text else "memory" if has_edit else "baseline")
+
+        scenarios = (
+            ({"system": 2, "memory": 3, "joint": 4}, "joint"),
+            ({"system": 2, "memory": 3, "joint": 1}, "memory_only"),
+            ({"system": 1, "memory": 1, "joint": 4}, "joint"),
+            ({"system": 3, "memory": 2, "joint": 1}, "system_only"),
+            ({"system": 1, "memory": 1, "joint": 1}, "noop"),
+        )
+        for grades, expected in scenarios:
+            class Grades(Scorer):
+                def score(self, objective, trace, snapshot):
+                    q = grades.get(trace["answer"], 1)
+                    return dict(status="scored", quality=q / 4, selection_version=PROFILE,
+                                dimensions=dict(evidence_grounding=q, answer_quality=q))
+
+            with self.subTest(grades=grades, winner=expected), TemporaryDirectory() as directory:
+                root = Path(directory)
+                calls = {(arm, 42): [] for arm in ("native", "harness")}
+                model = Proposer(ModelConfig(model="test", endpoint="test://system", protocol="openai"), "system")
+                create = factory(Add(), calls, task_model=MeasuresBoth, scorer=Grades, memory_attempts=1,
+                                 system_operation=SystemOperationAgent(model))
+                stream = tasks(3)
+                report = run_periodic(stream, root, create, seeds=(42,), every=2,
+                                      context=ContextPolicy(memory_chars=550))
+                harness = root / "seed-42/harness"
+                receipt = read_json(harness / "windows/0001/checkpoint.json")["maintenance"]
+                replay = receipt["controlled_replay"]
+                trials = {r["arm"]: r for r in replay["trials"]}
+                self.assertEqual(set(trials), {"memory_only", "system_only", "joint"})
+                self.assertEqual(replay["selected"]["arm"], expected)
+                self.assertEqual(report["maintenance"]["selected_operations"], {expected: 1})
+                self.assertEqual(receipt["committed"], dict(bank=expected in {"memory_only", "joint"},
+                                                           policy=expected in {"system_only", "joint"}))
+                self.assertEqual([r["answer"] for r in report["rows"][:5]], ["baseline"] * 5)
+                last = {"joint": "joint", "memory_only": "memory", "system_only": "system", "noop": "baseline"}
+                self.assertEqual(report["rows"][-1]["answer"], last[expected])
+                for trial in trials.values():
+                    self.assertEqual({(p["task_id"], p["seed"]) for p in trial["pairs"]},
+                                     {("task-0001", 42), ("task-0002", 42)})
+                for rows in zip(*(trial["pairs"] for trial in trials.values()), strict=True):
+                    self.assertEqual(len({p["before_trace_ref"] for p in rows}), 1)
+                self.assertEqual(len(model.calls), 1)
+                self.assertEqual(run_periodic(stream, root, create, seeds=(42,), every=2,
+                                              context=ContextPolicy(memory_chars=550)), report)
+                self.assertEqual(len(model.calls), 1)
+
+    def test_trace_agent_persists_custom_recall_limit(self):
+        class RecallProposer(ChatModel):
+            def complete(self, messages, **options):
+                self.calls.append(dict(request=messages, finish_reason="stop"))
+                traces = json.loads(messages[-1]["content"])["memory_system_traces"]
+                witnesses = [dict(task_id=trace["task_id"], evidence_ref=journey["evidence_ref"])
+                             for trace in traces for journey in trace["evidence_journeys"]
+                             if any(gap["first_absent"] == "recall" for gap in journey["loss_intervals"])]
+                return json.dumps(dict(proposals=[dict(hypothesis="The relevant sixth session was recalled too late.",
+                    stage="recall", parameters=dict(limit=6), witnesses=witnesses)]))
+
+        histories = [f"Session {i} | 2023/01/01\nuser: Unrelated message {i}." for i in range(1, 6)]
+        histories.extend(["Session 6 | 2023/01/01\nuser: " + EVIDENCE,
+                          "Session 7 | 2023/01/01\nuser: Another unrelated tail message."])
+        stream = tuple(dict(task, history=histories) for task in tasks(3))
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = {(arm, 42): [] for arm in ("native", "harness")}
+            model = RecallProposer(ModelConfig(model="test", endpoint="test://system", protocol="openai"), "system")
+            create = factory(Noop(), calls, system_stages=("recall",), system_operation=SystemOperationAgent(model))
+            report = run_periodic(stream, root, create, seeds=(42,), every=2)
+            harness = root / "seed-42/harness"
+            cycle = read_json(harness / "windows/0001/checkpoint.json")
+            self.assertEqual(cycle["maintenance"]["controlled_replay"]["selected"]["arm"], "system_only")
+            after = MemoryArchive(harness / "versions").read(cycle["after_ref"])
+            self.assertEqual(after.recall, 'trace-policy-v1:{"limit": 6}')
+            self.assertEqual(report["rows"][-1]["answer"], "The downtown garage.")
+            result = read_json(harness / "stream/task-0003/run.json")["value"]
+            self.assertEqual(result["stage_trace"]["stages"][0]["strategy"], after.recall)
+            ids = [unit["id"] for unit in result["snapshot"]["retrieval"]["view"]["U"]]
+            self.assertIn("history:task-0003:6", ids)
+            self.assertNotIn("history:task-0003:7", ids)
+
+    def test_system_operations_require_observed_loss_and_bounded_parameters(self):
+        traces = [dict(task_id="a", evidence_journeys=[
+            dict(evidence_ref="actual", loss_intervals=[dict(last_present="index", first_absent="recall")])])]
+        current = dict(recall="native", rank="native")
+        proposal = dict(hypothesis="Increase pool coverage", stage="recall", parameters=dict(limit=7),
+                        witnesses=[dict(task_id="a", evidence_ref="actual")])
+        result = validate_proposals(dict(proposals=[proposal]), traces, current, ("recall", "rank"))
+        self.assertEqual(result[0]["parameters"], {"limit": 7})
+        for bad in (dict(proposal, parameters={"limit": 11}),
+                    dict(proposal, parameters={"limit": 7, "quote": "literal"}),
+                    dict(proposal, witnesses=[dict(task_id="a", evidence_ref="invented")]),
+                    dict(proposal, stage="rank", parameters={"lexical_weight": 50})):
+            with self.assertRaises(ValueError):
+                validate_proposals(dict(proposals=[bad]), traces, current, ("recall", "rank"))
 
     def test_reject_delivery_when_task_replay_has_no_gain(self):
         class IgnoresExtraEvidence(TaskModel):
