@@ -21,6 +21,22 @@ harness 三个分支。模型配置、题单、种子和评审口径保持一致
 也可以传入 `window-net`、`trace-agent` 或 `trimem` 单独启动。它复用已有的 LongMemEval 数据、
 题序、rubric 和 Python 环境。三个分支都须更新到带 MaaS 适配的提交。
 
+若要在新目录中运行，可以先克隆启动脚本所在的分支，再把另外两个分支和结果放在同一个新目录中。
+启动脚本会克隆当前要运行的其他分支。数据和 Python 环境默认取自原来的 `~/memory-harness`。
+
+```bash
+expel_dir="$HOME/expel-deepseek-experiment"
+mkdir -p "$expel_dir" &&
+GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --single-branch \
+  --branch codex/expel-trimem-prompts \
+  https://github.com/China-PIG/memory-harness.git \
+  "$expel_dir/memory-harness-expel-trimem-prompts" &&
+tmux new-session -s expel-deepseek-new \
+  -c "$expel_dir/memory-harness-expel-trimem-prompts" \
+  -- env EXPEL_CHECKOUT_ROOT="$expel_dir" EXPEL_OUTPUT_BASE="$expel_dir/results" \
+  bash scripts/run-expel-series.sh
+```
+
 默认使用 [DeepSeek 配置](offline-maintenance-expel-deepseek.json)，任务模型通过华为云 MaaS V2 调用
 `deepseek-v4.1-flash-1017`。任务请求使用 `max_completion_tokens`，关闭深度思考。seed 42 仍用于实验登记，
 任务请求使用服务公开支持的参数。如果控制台分配了其他 DeepSeek 服务 ID，可以复制该配置，

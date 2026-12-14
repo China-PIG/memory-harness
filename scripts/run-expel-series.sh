@@ -9,6 +9,7 @@ case "$variant" in
 esac
 
 launcher_repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+checkout_root="${EXPEL_CHECKOUT_ROOT:-$HOME}"
 old_repo="${EXPEL_ASSET_REPO:-$HOME/memory-harness}"
 output_base="${EXPEL_OUTPUT_BASE:-$HOME/memory-harness-output-v2/expel-deepseek}"
 config="${EXPEL_CONFIG:-$launcher_repo/assets/offline-maintenance-expel-deepseek.json}"
@@ -49,10 +50,10 @@ checkout() {
   fi
 }
 
-window_repo="$HOME/memory-harness-expel-window-net"
-trace_repo="$HOME/memory-harness-expel-system-operation-agent"
-if [[ ! -d "$trace_repo" && -d "$HOME/memory-harness-expel-trace-agent" ]]; then
-  trace_repo="$HOME/memory-harness-expel-trace-agent"
+window_repo="$checkout_root/memory-harness-expel-window-net"
+trace_repo="$checkout_root/memory-harness-expel-system-operation-agent"
+if [[ ! -d "$trace_repo" && -d "$checkout_root/memory-harness-expel-trace-agent" ]]; then
+  trace_repo="$checkout_root/memory-harness-expel-trace-agent"
 fi
 if [[ "$variant" == all || "$variant" == window-net ]]; then
   checkout codex/expel-window-net "$window_repo"
