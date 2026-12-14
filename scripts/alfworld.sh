@@ -40,7 +40,7 @@ case "$command" in
     preflight)
         seed=$(python -c 'from traceevo.cli import load_config; import sys; print(load_config(sys.argv[1])[0]["selection_seed"])' "$config")
         env_seed=$(python -c 'from traceevo.cli import load_config; import sys; print(load_config(sys.argv[1])[0]["environment_seed"])' "$config")
-        python -m traceevo.cli manifest "${common[@]}" --output "$manifest" --seed "$seed"
+        python -m traceevo.cli manifest "${common[@]}" --output "$manifest" --seed "$seed" --eval-set "${TE_EVAL:-sample}"
         python -m scripts.check_adapter "${common[@]}" --manifest "$manifest" --seed "$env_seed" --output "$run/adapter_preflight.json"
         ;;
     smoke|learn|dev|all)

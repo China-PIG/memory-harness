@@ -25,17 +25,18 @@ bash scripts/alfworld.sh setup
 ```bash
 export TE_ARCHIVE="$HOME/alfworld-data-full.tar.gz"
 export TE_DATA="$PWD/data/alfworld"
-export TE_RUN_DIR="$PWD/runs/alfworld-seed42"
+export TE_EVAL=full
+export TE_RUN_DIR="$PWD/runs/alfworld-full-seed42"
 bash scripts/alfworld.sh preflight
 ```
 
-预检不调用模型。应得到 12、60、30 三组任务和 `"match": true`。会验证来源与数据哈希，重置同一环境两次，各执行一次 `look`。若只有更小的抽样包，数量不足或选不到互不重叠的样本时会停止。不要混合不同数据版本下的结果。
+预检不调用模型。上面的全量评测应得到 12、60、140 三组任务和 `"match": true`。它保留原来的 60 题学习规模，评测完整 Valid Seen。预检验证来源与数据哈希，重置同一环境两次，各执行一次 `look`。不设置 `TE_EVAL` 时采用原版每类 5 题、共 30 题的开发评测。评测范围在生成清单时固定，切换范围需更换运行目录并重做预检。全量模式会拒绝不完整的 Valid Seen 数据。
 
 ## 运行和恢复
 
 先核对 [MaaS 对话 V2](https://support.huaweicloud.com/model-call-maas/model-call-019.html) 和 [文本向量化](https://support.huaweicloud.com/model-call-maas/model-call-027.html) 是否都已在账户开通。默认配置见 [configs/base.json](../configs/base.json)，使用西南贵阳一的公共端点。实际路由取决于 endpoint。更换区域或模型时请在预检前复制整个 `configs/` 到 `local/config/` 并设置 `TE_CONFIG="$PWD/local/config/base.json"`，同步修改 endpoint、region 和准确的模型 ID。可以分别指定 `chat.api_key_env` 和 `embedding.api_key_env`。这里只填写环境变量名。
 
-下面的 `--allow-paid` 只授权本次命令发出真实请求。任务角色共 336 个回合，每回合至多 20 次动作请求，合计至多 6,720 次逻辑请求。另有提炼、规则更新、嵌入和重试。费用取决于实际用量。建议在 tmux 中执行。
+下面的 `--allow-paid` 只授权本次命令发出真实请求。全量评测共 776 个回合，每回合至多 20 次动作请求，合计至多 15,520 次任务逻辑请求。30 题开发评测共 336 个回合。另有提炼、规则更新、嵌入和重试。费用取决于实际用量。建议在 tmux 中执行。
 
 ```bash
 # 若服务器已通过环境变量提供密钥，可省略下一行
@@ -57,7 +58,7 @@ cat "$TE_RUN_DIR/dev/comparison.csv"
 | --- | --- | --- |
 | smoke | Train 每类 2 题 | 使用隔离的临时记忆库和缓存 |
 | learn | Train 每类 10 题 | 另起空库，顺序学习，各自保存最终快照 |
-| dev | Valid Seen 每类 5 题 | 3 个冻结快照各执行 30 题，无记忆控制组只执行一次共 30 题 |
+| dev | 完整 Valid Seen 140 题或抽样 30 题 | 三个冻结快照和一个无记忆控制组各跑同一批任务 |
 
 每个系统使用相同种子 42、任务排序、公开初始观测、命令模板、两个合成示例、2,000 字符的完整经验预算、动作上限和 DeepSeek 配置。温度 0，不向服务发送 seed。首轮无记忆控制组和 TraceEvo 配对，随后两个系统依次按同序重置相同任务。每题初始公开观测必须一致。不同调用的输出仍可能有随机性。此协议没有评测 Valid Unseen，不代表完整官方测试集表现。
 

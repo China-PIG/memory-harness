@@ -505,6 +505,7 @@ def main(argv=None):
     m.add_argument("--alfworld-source", required=True)
     m.add_argument("--output", required=True)
     m.add_argument("--seed", type=int, default=42)
+    m.add_argument("--eval-set", choices=["sample", "full"], default="sample")
     r = sub.add_parser("run")
     r.add_argument("--phase", choices=["smoke", "learn", "dev"], required=True)
     r.add_argument("--data", required=True)
@@ -518,7 +519,9 @@ def main(argv=None):
     e.add_argument("--phase", choices=["smoke", "learn", "dev"], required=True)
     args = p.parse_args(argv)
     if args.cmd == "manifest":
-        m = make_manifest(Path(args.data).resolve(), args.alfworld_source, args.output, args.seed)
+        m = make_manifest(
+            Path(args.data).resolve(), args.alfworld_source, args.output, args.seed, args.eval_set
+        )
         print(
             json.dumps(
                 {

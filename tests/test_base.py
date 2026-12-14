@@ -404,6 +404,15 @@ class ManifestTests(unittest.TestCase):
             ):
                 m = make_manifest(root, root, root / "manifest.json")
                 m2 = make_manifest(root, root, root / "manifest2.json")
+                with self.assertRaisesRegex(ValueError, "Full Valid Seen"):
+                    make_manifest(root, root, root / "full.json", eval_set="full")
+                with patch("traceevo.alfworld_adapter.FULL_SEEN_COUNTS", dict.fromkeys(TYPES, 6)):
+                    full = make_manifest(root, root, root / "full.json", eval_set="full")
+                    validate_manifest(full)
+                    self.assertEqual(len(full["groups"]["dev"]), 36)
+                    self.assertEqual(m["groups"]["learn"], full["groups"]["learn"])
+                    full["groups"]["dev"].pop()
+                    self.assertRaises(ValueError, validate_manifest, full)
                 self.assertEqual(m, m2)
                 validate_manifest(m)
                 self.assertEqual([len(m["groups"][g]) for g in ("smoke", "learn", "dev")], [12, 60, 30])

@@ -81,7 +81,13 @@ def inventory(data, split):
     return rows, excluded
 
 
-def make_manifest(data, source, output, seed=42):
+# Official json_2.1.1 metadata paired with the 0.4.2 games, in TYPES order.
+FULL_SEEN_COUNTS = dict(zip(TYPES, (35, 13, 27, 16, 25, 24), strict=True))
+
+
+def make_manifest(data, source, output, seed=42, eval_set="sample"):
+    if eval_set not in ("sample", "full"):
+        raise ValueError("unknown evaluation set")
     profile = verify_install(source)
     train, ex1 = inventory(data, "train")
     seen, ex2 = inventory(data, "valid_seen")
@@ -89,17 +95,20 @@ def make_manifest(data, source, output, seed=42):
         s: {t: sum(x["task_type"] == t for x in rows) for t in TYPES}
         for s, rows in [("train", train), ("valid_seen", seen)]
     }
+    if eval_set == "full" and counts["valid_seen"] != FULL_SEEN_COUNTS:
+        raise ValueError(f"Full Valid Seen requires {FULL_SEEN_COUNTS}, found {counts['valid_seen']}")
     if any(counts["train"][t] < 12 or counts["valid_seen"][t] < 5 for t in TYPES):
         publish(
             Path(output).with_suffix(".insufficient.json"),
             dict(counts=counts, excluded={"train": ex1, "valid_seen": ex2}),
         )
-        raise ValueError("insufficient eligible tasks; mentor review required")
+        raise ValueError("insufficient eligible tasks, check dataset and split counts")
     # Deduplicate exact game bytes across groups and splits; do not silently substitute if insufficient.
     selected = {"smoke": [], "learn": [], "dev": []}
     used = set()
     for t in TYPES:
-        for phase, rows, n in [("smoke", train, 2), ("learn", train, 10), ("dev", seen, 5)]:
+        dev_count = FULL_SEEN_COUNTS[t] if eval_set == "full" else 5
+        for phase, rows, n in [("smoke", train, 2), ("learn", train, 10), ("dev", seen, dev_count)]:
             candidates = sorted(
                 (x for x in rows if x["task_type"] == t), key=lambda x: digest([seed, phase, x["task_id"]])
             )
@@ -112,7 +121,7 @@ def make_manifest(data, source, output, seed=42):
                 if len(group) == n:
                     break
             if len(group) != n:
-                raise ValueError("insufficient nonoverlapping tasks; mentor review required")
+                raise ValueError("insufficient nonoverlapping tasks")
             selected[phase].extend(group)
     for phase, rows in selected.items():
         rows.sort(key=lambda x: digest([seed, "order", phase, x["task_id"]]))
@@ -123,6 +132,7 @@ def make_manifest(data, source, output, seed=42):
         dataset_revision=dataset_revision,
         source_profile=profile,
         selection_seed=seed,
+        eval_set=eval_set,
         counts=counts,
         excluded={"train": ex1, "valid_seen": ex2},
         groups=selected,
@@ -133,16 +143,22 @@ def make_manifest(data, source, output, seed=42):
 
 
 def validate_manifest(m):
+    eval_set = m.get("eval_set", "sample")
+    if eval_set not in ("sample", "full"):
+        raise ValueError("unknown evaluation set")
+    if eval_set == "full" and len(m["inventory"]["valid_seen"]) != sum(FULL_SEEN_COUNTS.values()):
+        raise ValueError("incomplete Valid Seen inventory")
     if m["source_profile"]["commit"] != ALF_COMMIT or m["dataset_revision"] != digest(m["inventory"]):
         raise ValueError("manifest revision mismatch")
     seen = set()
     ids = set()
     for phase, split, n in [("smoke", "train", 2), ("learn", "train", 10), ("dev", "valid_seen", 5)]:
         rows = m["groups"][phase]
-        if len(rows) != 6 * n:
+        expected = FULL_SEEN_COUNTS if phase == "dev" and eval_set == "full" else dict.fromkeys(TYPES, n)
+        if len(rows) != sum(expected.values()):
             raise ValueError("manifest count mismatch")
         for t in TYPES:
-            if sum(x["task_type"] == t for x in rows) != n:
+            if sum(x["task_type"] == t for x in rows) != expected[t]:
                 raise ValueError("class count mismatch")
         for row in rows:
             if (
