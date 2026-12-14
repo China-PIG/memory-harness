@@ -6,6 +6,7 @@ import os
 from urllib.parse import urlsplit
 
 from .agents import ChatModel, ModelConfig
+from .benchmark_transport import maas_chat_interval_ns, retry_maas_chat
 from .credentials import read_key
 from memory_system.reasoningbank.retrieval import BgeConfig, BgeM3
 
@@ -29,11 +30,32 @@ class ServerChatModel(ChatModel):
     def __init__(self, config, role, key, options):
         super().__init__(config, role, key)
         self.request_options = deepcopy(options)
+        endpoint = urlsplit(config.endpoint)
+        maas_chat = (config.protocol == "openai" and
+                     (endpoint.scheme, endpoint.netloc) == ("https", "api.modelarts-maas.com") and
+                     endpoint.path.endswith("/chat/completions"))
+        self.maas_interval_ns = maas_chat_interval_ns() if maas_chat else None
+        self.maas_deepseek_v2 = (maas_chat and endpoint.path == "/v2/chat/completions" and
+                                 config.model.lower().startswith(("deepseek", "dpsk")))
 
     def invoke(self, payload, **options):
         if self.request_options.keys() & payload.keys():
             raise ValueError("Request options overlap the supplied payload")
         return super().invoke(dict(deepcopy(payload), **self.request_options), **options)
+
+    def _prepare_request(self, body):
+        if self.maas_deepseek_v2:
+            body.pop("seed", None)
+            body["max_completion_tokens"] = body.pop("max_tokens")
+            template = body.pop("chat_template_kwargs", {})
+            if "enable_thinking" in template:
+                body.setdefault("thinking", {"type": "enabled" if template["enable_thinking"] else "disabled"})
+        return body
+
+    def _send(self, body, event):
+        if self.maas_interval_ns is not None:
+            return retry_maas_chat(super()._send, body, event, self.maas_interval_ns)
+        return super()._send(body, event)
 
 
 def make_chat(config, role, seed):
@@ -42,7 +64,7 @@ def make_chat(config, role, seed):
     values = deepcopy(config)
     options = values.pop("request_options", {})
     output_retry = retry_policy(values.pop("output_retry", None))
-    if not isinstance(options, dict) or set(options) - {"chat_template_kwargs", "reasoning_effort", "response_format"}:
+    if not isinstance(options, dict) or set(options) - {"chat_template_kwargs", "reasoning_effort", "response_format", "thinking"}:
         raise ValueError("Unsupported server request options")
     values.pop("api_key_env", None)
     cfg = replace(ModelConfig(**values), seed=seed)

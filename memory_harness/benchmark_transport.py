@@ -1,6 +1,8 @@
-"""Pace dispatch to Huawei's BGE endpoint across local experiment processes."""
+"""Pace Huawei MaaS requests across local experiment processes."""
 
 from contextlib import contextmanager
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 import fcntl
 import json
 from math import ceil, isfinite
@@ -9,10 +11,11 @@ from pathlib import Path
 import re
 import subprocess
 from threading import Lock
-from time import monotonic_ns, sleep
+from time import monotonic_ns, sleep, time
 from urllib.parse import urlsplit, urlunsplit
 
 from memory_system.reasoningbank import retrieval
+from ._http import HttpStatusError, MaaSRateLimitExhausted
 
 
 _guard = Lock()
@@ -21,7 +24,7 @@ _original = None
 _installed = None
 
 
-class BgeRateLimitExhausted(Exception):
+class BgeRateLimitExhausted(MaaSRateLimitExhausted):
     """Pause a study that can resume after the embedding service recovers."""
 
 
@@ -120,6 +123,9 @@ def _cooldown_ns(error):
     text = str(error).lower()
     if not text.startswith("http 429:"):
         return 0
+    retry_after = _retry_after_ns(getattr(error, "retry_after", ""))
+    if retry_after is not None:
+        return max(1, retry_after)
     if re.search(r"(?:per\s+|/)min(?:ute)?\b|\brpm\b", text):
         return 65_000_000_000
     if re.search(r"(?:per\s+|/)s(?:ec(?:ond)?)?\b|\bqps\b", text):
@@ -127,6 +133,49 @@ def _cooldown_ns(error):
     # Huawei sometimes omits the quota period in the response. Reserve the
     # longer known cooldown in that case.
     return 65_000_000_000
+
+
+def _retry_after_ns(value):
+    value = value.strip()
+    if value.isascii() and value.isdecimal():
+        return int(value) * 1_000_000_000
+    if value:
+        try:
+            date = parsedate_to_datetime(value)
+            if date.tzinfo is None:
+                date = date.replace(tzinfo=timezone.utc)
+            return ceil(max(0, date.timestamp() - time()) * 1_000_000_000)
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return None
+
+
+def maas_chat_interval_ns():
+    interval = float(os.environ.get("MAAS_CHAT_MIN_INTERVAL_SECONDS", "1.1"))
+    if not isfinite(interval) or interval <= 0:
+        raise ValueError("MAAS_CHAT_MIN_INTERVAL_SECONDS must be finite and positive")
+    return ceil(interval * 1_000_000_000)
+
+
+def retry_maas_chat(send, body, event, interval_ns):
+    path = _state_path().with_name("huawei-chat-request.lock")
+    for attempt in range(1, 4):
+        _await_slot(path, interval_ns)
+        event.update(model_calls=attempt, model_retries=attempt - 1)
+        try:
+            return send(body, event)
+        except HttpStatusError as exc:
+            if exc.status != 429:
+                raise
+            after = _retry_after_ns(exc.retry_after)
+            delay = max(interval_ns, after if after is not None else _cooldown_ns(exc) * 2 ** (attempt - 1))
+            _apply_cooldown(path, interval_ns, delay)
+            event.setdefault("rate_limits", []).append(dict(status=429, cooldown_seconds=delay / 1_000_000_000))
+            if attempt == 3:
+                raise MaaSRateLimitExhausted(
+                    f"Huawei MaaS chat returned HTTP 429 for {body['model']} on three attempts. "
+                    "Rerun with the same configuration and output directory after the cooldown."
+                ) from exc
 
 
 def _paced(backend):
