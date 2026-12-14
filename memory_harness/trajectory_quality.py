@@ -9,6 +9,7 @@ import math
 from copy import deepcopy
 from pathlib import Path
 
+from ._http import MaaSRateLimitExhausted
 from .records import canonical, ref
 from .model_output import OutputValidationError, validated_completion
 
@@ -135,6 +136,8 @@ class TrajectoryQualityScorer:
                           error=str(exc), failure_type=exc.failure_type, output_attempts=exc.attempts)
             if not v3:
                 result["memory_related"] = False
+        except MaaSRateLimitExhausted:
+            raise
         except Exception as exc:
             result = dict(status="unscored" if v3 else "judge_error", quality=None, error=str(exc))
             if not v3:

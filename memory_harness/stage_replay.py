@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from time import monotonic
 
+from ._http import MaaSRateLimitExhausted
 from .checks import aggregate_checks, diagnose
 from .evidence import VERSION
 from .records import ContextObservation, RetrievalSnapshot, ref
@@ -336,6 +337,8 @@ class StageReplayHarness:
                     retrieval=hits,
                     context_observation=ContextObservation(ctx),
                 )
+        except MaaSRateLimitExhausted:
+            raise
         except Exception as e:
             return dict(report, status="failed", error=str(e))
         base = report["arm_reports"][baseline]

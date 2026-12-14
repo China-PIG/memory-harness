@@ -221,7 +221,7 @@ def usage(calls, events=None, *, wall_clock_ms=None):
         )
     return dict(
         **tokens,
-        model_calls=len(calls),
+        model_calls=sum(c.get("model_calls", 1) for c in calls),
         model_retries=sum(c.get("model_retries", 0) for c in calls),
         tool_calls=sum(names.values()) if events is not None else None,
         tool_calls_by_name=names if events is not None else None,

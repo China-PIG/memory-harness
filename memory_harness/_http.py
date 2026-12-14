@@ -4,6 +4,16 @@ import json
 import subprocess
 
 
+class HttpStatusError(RuntimeError):
+    def __init__(self, status, body, retry_after=""):
+        self.status, self.retry_after = status, retry_after
+        super().__init__(f"HTTP {status}: {body[:800]}")
+
+
+class MaaSRateLimitExhausted(Exception):
+    """Pause a resumable run when Huawei MaaS stays rate limited."""
+
+
 def post_json(endpoint, body, *, credential=None, timeout=120):
     headers = {"Content-Type": "application/json"}
     if credential:
@@ -19,7 +29,7 @@ def post_json(endpoint, body, *, credential=None, timeout=120):
             "--max-time",
             str(timeout),
             "--write-out",
-            "\n%{http_code}",
+            "\n%{http_code}\n%header{retry-after}",
             "--config",
             "-",
             "--url",
@@ -32,7 +42,8 @@ def post_json(endpoint, body, *, credential=None, timeout=120):
     )
     if proc.returncode:
         raise RuntimeError(proc.stderr.strip())
-    raw, status = proc.stdout.rsplit("\n", 1)
-    if not status.startswith("2"):
-        raise RuntimeError(f"HTTP {status}: {raw[:800]}")
+    raw, status, retry_after = proc.stdout.rsplit("\n", 2)
+    status = int(status)
+    if not 200 <= status < 300:
+        raise HttpStatusError(status, raw, retry_after)
     return json.loads(raw)
