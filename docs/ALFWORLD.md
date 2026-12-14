@@ -1,0 +1,88 @@
+# ALFWorld 上的三系统对照
+
+本分支把 TraceEvo-Base v0.1 的执行器接到 Memory Harness。默认使用华为云 MaaS `deepseek-v4.1-flash-1017` 执行每一步动作和学习阶段的提炼，用 `bge-m3` 做向量检索。各系统独立学习，在相同的 Valid Seen 任务上与共享的无记忆控制组配对。仓库不含密钥、数据集、已学习的记忆或真实 API 分数。
+
+## 在 Ubuntu 服务器上准备
+
+在新目录执行。已有 memory-harness 实验和数据可以留在原处。需要 Python 3.11（含 venv、开发头文件）、Git、GNU make、G++ 和可访问的 Python 包源。TextWorld 使用 CPU。Fast Downward 和 Jericho 可能需要本地编译。
+
+```bash
+git clone --depth 1 -b codex/traceevo-alfworld-deepseek \
+  https://github.com/China-PIG/memory-harness.git memory-harness-alfworld
+cd memory-harness-alfworld
+bash scripts/alfworld.sh setup
+```
+
+`setup` 创建并使用 `.venv-alfworld`，拉取 [ALFWorld 固定版本](https://github.com/alfworld/alfworld/tree/aaba6870f86c5be6a08a491f32a50b906227bc3e)，安装依赖并运行 `pip check`。可在 setup 前设置 `PYTHON=/path/to/python3.11` 和 `TE_ALFWORLD_SOURCE=/path/to/alfworld` 复用该版本的干净源码。后续命令会自动选择这个虚拟环境。系统 Python 无须切换。
+
+### 使用已有数据
+
+选择下面一种方式。运行 `preflight` 和实验时保持相同的环境变量。
+
+* 已解压时用 `export TE_DATA="$HOME/.cache/alfworld"` 或替换为包含 `json_2.1.1` 的实际目录。也接受直接指向 `json_2.1.1`。默认检查 `ALFWORLD_DATA` 和 `~/.cache/alfworld`。
+* 只有压缩包时用下面这组命令。导入器只在新目录中提取 Train 和 Valid Seen 下的 `game.tw-pddl`、`traj_data.json`。不会修改原压缩包或覆盖已有数据。轻量包若缺少配对文件，可换完整包并指定新路径。
+
+```bash
+export TE_ARCHIVE="$HOME/alfworld-data-full.tar.gz"
+export TE_DATA="$PWD/data/alfworld"
+export TE_RUN_DIR="$PWD/runs/alfworld-seed42"
+bash scripts/alfworld.sh preflight
+```
+
+预检不调用模型。应得到 12、60、30 三组任务和 `"match": true`。会验证来源与数据哈希，重置同一环境两次，各执行一次 `look`。若只有更小的抽样包，数量不足或选不到互不重叠的样本时会停止。不要混合不同数据版本下的结果。
+
+## 运行和恢复
+
+先核对 [MaaS 对话 V2](https://support.huaweicloud.com/model-call-maas/model-call-019.html) 和 [文本向量化](https://support.huaweicloud.com/model-call-maas/model-call-027.html) 是否都已在账户开通。默认配置见 [configs/base.json](../configs/base.json)，使用西南贵阳一的公共端点。实际路由取决于 endpoint。更换区域或模型时请在预检前复制整个 `configs/` 到 `local/config/` 并设置 `TE_CONFIG="$PWD/local/config/base.json"`，同步修改 endpoint、region 和准确的模型 ID。可以分别指定 `chat.api_key_env` 和 `embedding.api_key_env`。这里只填写环境变量名。
+
+下面的 `--allow-paid` 只授权本次命令发出真实请求。任务角色共 336 个回合，每回合至多 20 次动作请求，合计至多 6,720 次逻辑请求。另有提炼、规则更新、嵌入和重试。费用取决于实际用量。建议在 tmux 中执行。
+
+```bash
+# 若服务器已通过环境变量提供密钥，可省略下一行
+read -rsp 'MaaS API key: ' MAAS_API_KEY; echo; export MAAS_API_KEY
+bash scripts/alfworld.sh smoke --allow-paid
+cat "$TE_RUN_DIR/smoke/comparison.csv"
+bash scripts/alfworld.sh learn --allow-paid
+bash scripts/alfworld.sh dev --allow-paid
+cat "$TE_RUN_DIR/dev/comparison.csv"
+```
+
+也可以在预检后用 `bash scripts/alfworld.sh all --allow-paid` 串行完成三个阶段。每组冒烟须得到 12 个已知结果，至少一次写入和一次经响应确认的交付。ExpeL 只从成功回合学习，若 12 题中没有较早的成功示例，可能无法通过。各阶段的审计通过后才生成对应比较表。已完成阶段可以复用，未提交的尝试保留在 `attempts/` 中。检查中断原因后，可用同一命令追加 `--retry-interrupted` 从该任务重新执行，可能产生额外费用。不要并发写同一目录。配置、代码、依赖或数据变更后请换新的 `TE_RUN_DIR` 并重做预检。
+
+任务模型每次只输出一行动作。非法格式计为失败。API、环境、提炼和数据校验错误会中断运行，不把未知得分填零。HTTP 429 有限重试，模型 ID 不符或输出截断时停止。日志可能包含完整任务与模型输出，请将运行目录保留在本地。
+
+## 评测口径
+
+| 阶段 | 任务 | 每个系统的行为 |
+| --- | --- | --- |
+| smoke | Train 每类 2 题 | 使用隔离的临时记忆库和缓存 |
+| learn | Train 每类 10 题 | 另起空库，顺序学习，各自保存最终快照 |
+| dev | Valid Seen 每类 5 题 | 3 个冻结快照各执行 30 题，无记忆控制组只执行一次共 30 题 |
+
+每个系统使用相同种子 42、任务排序、公开初始观测、命令模板、两个合成示例、2,000 字符的完整经验预算、动作上限和 DeepSeek 配置。温度 0，不向服务发送 seed。首轮无记忆控制组和 TraceEvo 配对，随后两个系统依次按同序重置相同任务。每题初始公开观测必须一致。不同调用的输出仍可能有随机性。此协议没有评测 Valid Unseen，不代表完整官方测试集表现。
+
+| 方法 | 学习与检索 |
+| --- | --- |
+| ReasoningBank | 按轨迹提炼 1 到 3 条带来源的经验。复用 [参考分支](https://github.com/China-PIG/memory-harness/tree/c65e5e456f636733cad0505e89a3310da233d119) 的经验解析与 BGE 检索，按历史任务目标的相似度取前 3 个任务，按原序交付其经验。 |
+| ExpeL | 复用 [参考分支](https://github.com/China-PIG/memory-harness/tree/359716a67bf34fd4cef07a455e722b46353cd0f3) 的规则操作和排序。成功回合生成过程示例，每满 4 个成功回合提炼一次规则，尾批仍可作为示例。按重要性送入规则，再选最多 2 个相似的成功示例。新规则计数 2，编辑或赞成加 1，反对减 1，归零移除。 |
+| TraceEvo-Base | 在成功和失败上提炼 0 到 3 条经验，按经验文本与当前目标的相似度选前 3 条，假设不参与检索。保留原始的只追加写入。 |
+
+这是单次尝试的受控适配。ExpeL 未启用额外反思重试，因此也不产生同一任务的成败重试对。三个系统均关闭线上调参、提示词演化、干预和重放。所有任务只看到公开反馈，评测不调用提炼器。已有双轨迹供后续优化分析，当前实验验证基础性能。
+
+## 查看结果
+
+* `$TE_RUN_DIR/dev/comparison.csv` 给出四组成功率、平均动作数、交付题数、已提交尝试的任务和记忆 token 数，以及相对无记忆的成功率差。用量缺失时完整总数留空。
+* 同目录 `comparison.json` 含 6 组两两配对的双方单独成功数、共同成功数、共同失败数和 B 减 A 的成功率差。另有 `by_type.csv` 和 `paired_tasks.csv`。
+* `<系统>/<阶段>/audit.json` 检查来源、请求、交付和快照，并按角色统计所有尝试的用量，包含中断或未提交的尝试。无记忆控制组保存在 `traceevo/dev` 的 A 臂。
+* `<系统>/<阶段>/memory_history.csv` 按经验 ID 追踪写入、修改、移除、检索得分、选择名次、交付次数和任务结果。可用 `per_task.csv` 中的引用到 `<系统>/artifacts/<引用>.json` 回查完整记录。
+* `<系统>/<阶段>/attempts/<序号-组>/<尝试>/` 中的 `agent.jsonl` 记录动作与观察，`memory.jsonl` 记录每条经验的前后版本和请求凭据，`system.jsonl` 记录各阶段的输入、输出、策略及用量。确认交付只表示实际请求包含该经验且收到响应，不能证明模型使用它或它导致了成功。
+
+## 离线测试
+
+```bash
+python -m unittest discover -s tests -p 'test_base.py'
+python -m unittest discover -s tests -p 'test_protocol.py'
+python -m unittest discover -s tests -p 'test_alfworld_suite.py'
+```
+
+这些测试用模拟环境和模拟 HTTP 响应，不发送付费请求。服务器上的真实任务仍需完成预检和有授权的模型调用。

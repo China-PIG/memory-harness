@@ -1,5 +1,10 @@
 # Memory Harness
 
+## ALFWorld 三系统对照实验
+
+在同一批 ALFWorld 任务上，用华为云 DeepSeek 对照无记忆、ReasoningBank、ExpeL 和 TraceEvo-Base。
+支持已有数据目录、压缩包、冻结评测、断点续跑和逐条记忆追踪。见[服务器运行与结果说明](docs/ALFWORLD.md)。
+
 Memory Harness 用同一个任务追踪记忆系统交给模型的证据，并通过对照实验检验改变这些记忆会怎样影响回答或行动。MemAgent、MemoChat 和 ReasoningBank 共用一条实验流程，每个系统单独生成一份可重放的 JSON 报告。
 
 ## Universal Memory Harness

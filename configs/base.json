@@ -1,0 +1,41 @@
+{
+  "schema_version":"1",
+  "approved_for_paid_run": false,
+  "scope_id":"traceevo-alfworld-v01",
+  "environment_seed":42,
+  "selection_seed":42,
+  "max_steps":20,
+  "top_k":3,
+  "memory_budget_chars":2000,
+  "feedback_to_extractor":true,
+  "agent_prompt":"agent_prompt.txt",
+  "fewshot":"fewshot.txt",
+  "extraction_prompt":"extraction_prompt.txt",
+  "chat": {
+    "model":"deepseek-v4.1-flash-1017",
+    "endpoint":"https://api.modelarts-maas.com/v2/chat/completions",
+    "region":"cn-southwest-2",
+    "api_key_env":"MAAS_API_KEY",
+    "temperature":0,
+    "max_completion_tokens":3072,
+    "thinking":"disabled",
+    "seed_supported":false,
+    "timeout_s":300,
+    "max_attempts":3,
+    "min_interval_s":1.1,
+    "retry_delay_s":2,
+    "max_retry_wait_s":60
+  },
+  "embedding": {
+    "model":"bge-m3",
+    "endpoint":"https://api.modelarts-maas.com/v1/embeddings",
+    "region":"cn-southwest-2",
+    "api_key_env":"MAAS_API_KEY",
+    "dimensions":1024,
+    "timeout_s":120,
+    "max_attempts":3,
+    "min_interval_s":1.1,
+    "retry_delay_s":2,
+    "max_retry_wait_s":60
+  }
+}

@@ -1,0 +1,4 @@
+Two fixed, synthetic command-format examples (not dataset episodes, not expert trajectories):
+Example 1: Observation: A cabinet 7 is closed. Command: open cabinet 7
+Example 2: Observation: You are facing a shelf 8. You hold a book 6. Command: move book 6 to shelf 8
+These are illustrative only; never assume these objects or identifiers exist in your actual environment.

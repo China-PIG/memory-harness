@@ -12,3 +12,10 @@ venv/
 .vscode/
 reviews/
 /runs/local/
+.env
+.env.*
+.venv*/
+/data/
+/vendor/
+/local/
+/runs/

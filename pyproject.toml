@@ -14,7 +14,7 @@ universal = ["mem0ai==2.2.1", "openviking-sdk==0.1.22"]
 expel-faiss = ["faiss-cpu>=1.9,<2", "sentence-transformers>=5,<6"]
 
 [tool.setuptools.packages.find]
-include = ["memory_harness*", "memory_system*"]
+include = ["memory_harness*", "memory_system*", "traceevo*"]
 
 [tool.setuptools.package-data]
 memory_harness = ["memory_operation_agent_p1.md"]

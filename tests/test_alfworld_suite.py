@@ -1,0 +1,182 @@
+"""All task/model outputs here are synthetic, including the HTTP fixtures."""
+
+import argparse
+import contextlib
+import io
+import json
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from test_base import ROOT, FakeEnv
+
+from scripts.prepare_data import import_archive
+from traceevo.alfworld_adapter import ALF_COMMIT, TYPES, make_manifest
+from traceevo.baselines import PROMPTS
+from traceevo.compare import SYSTEMS, compare, run_suite
+from traceevo.core import Artifacts, read
+from traceevo.models import MaaSClient
+
+
+class ComparisonTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.run = self.root / "suite"
+
+    def test_archive_is_filtered_and_never_overwrites(self):
+        archive = self.root / "test.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            for split in ["train", "valid_seen", "valid_unseen", "../other"]:
+                for name in ["game.tw-pddl", "traj_data.json", "private.log"]:
+                    entry = tarfile.TarInfo(f".cache/alfworld/json_2.1.1/{split}/task/{name}")
+                    entry.size = 2
+                    tar.addfile(entry, io.BytesIO(b"{}"))
+        import_archive(archive, self.run)
+        self.assertEqual(len(list(self.run.rglob("*.*-pddl"))), 2)
+        self.assertFalse(list(self.run.rglob("*.log")))
+        self.assertFalse(list(self.run.rglob("valid_unseen")))
+        self.assertFalse(list(self.root.rglob("other")))
+        self.assertRaises(FileExistsError, import_archive, archive, self.run)
+
+    def test_paid_guard(self):
+        with self.assertRaisesRegex(ValueError, "allow-paid"):
+            run_suite(argparse.Namespace(allow_paid=False))
+
+    def respond(self, request, timeout):
+        body = json.loads(request.data)
+        self.assertEqual(request.get_header("Authorization"), "Bearer OFFLINE_TEST")
+        result = dict(model=body["model"], usage=dict(prompt_tokens=3, completion_tokens=2, total_tokens=5))
+        if "input" in body:
+            result.update(data=[dict(index=0, embedding=[1.0, 0.0])])
+        else:
+            self.assertNotIn("PRIVATE_SENTINEL", str(body))
+            self.assertEqual(body["thinking"], {"type": "disabled"})
+            prompt = body["messages"][0]["content"]
+            if prompt.startswith("You are an agent"):
+                self.task_calls += 1
+                answer = "look"
+            else:
+                view = json.loads(body["messages"][1]["content"])
+                if prompt == PROMPTS["reasoningbank"]:
+                    answer = dict(
+                        memory_items=[
+                            dict(
+                                title="Check",
+                                description="when moving",
+                                content="Check the room.",
+                                source_turns=[1],
+                            )
+                        ]
+                    )
+                elif prompt == PROMPTS["expel"]["demo"]:
+                    answer = dict(demonstration="Look around first.")
+                elif prompt == PROMPTS["expel"]["rules"]:
+                    self.assertEqual(len(view["successes"]), 4)
+                    if not view["rules"]:
+                        change = dict(kind="ADD", content="Observe feedback.")
+                    else:
+                        rule = view["rules"][0]
+                        change = dict(kind="DOWNVOTE", id=rule["id"])
+                    answer = dict(operations=[change])
+                else:
+                    answer = dict(
+                        items=[
+                            dict(
+                                title="Inspect",
+                                applicable_conditions="moving",
+                                strategy="Check visible objects.",
+                                failure_warnings="Watch for obstacles.",
+                                evidence_status="observed",
+                                source_event_sequences=[view["events"][0]["sequence"]],
+                            )
+                        ]
+                    )
+                answer = json.dumps(answer)
+            result.update(choices=[dict(finish_reason="stop", message=dict(content=answer))])
+        return io.BytesIO(json.dumps(result).encode())
+
+    def test_full_comparison_resume_freeze_and_mismatch(self):
+        config = self.root / "config"
+        config.mkdir()
+        for p in (ROOT / "configs").iterdir():
+            (config / p.name).write_bytes(p.read_bytes())
+        cfg = read(config / "base.json")
+        cfg["embedding"]["dimensions"] = 2
+        (config / "base.json").write_text(json.dumps(cfg))
+        data = self.root / "data"
+        for split, n in [("train", 12), ("valid_seen", 5)]:
+            for t in TYPES:
+                for i in range(n):
+                    p = data / "json_2.1.1" / split / t / str(i)
+                    p.mkdir(parents=True)
+                    (p / "traj_data.json").write_text(
+                        json.dumps(dict(task_type=t, private="PRIVATE_SENTINEL"))
+                    )
+                    (p / "game.tw-pddl").write_text(json.dumps(dict(solvable=True, case=f"{split}-{t}-{i}")))
+        profile = dict(commit=ALF_COMMIT, alfworld="mock", textworld="mock")
+        manifest = self.root / "manifest.json"
+        with patch("traceevo.alfworld_adapter.verify_install", return_value=profile):
+            make_manifest(data, self.root, manifest)
+        args = argparse.Namespace(
+            phase="all",
+            manifest=manifest,
+            run_dir=self.run,
+            data=data,
+            alfworld_source=self.root,
+            config=config / "base.json",
+            retry_interrupted=False,
+            allow_paid=True,
+        )
+        self.task_calls = 0
+
+        def client(c):
+            return MaaSClient(c, key="OFFLINE_TEST", opener=self.respond, sleeper=lambda _: None)
+
+        def env(*args):
+            return FakeEnv(score=int(self.task_calls % 7 != 6))
+
+        with (
+            patch("traceevo.cli.environment_profile", return_value=dict(alfworld=profile)),
+            patch("traceevo.cli.git_info", return_value="test"),
+            patch("traceevo.cli.MaaSClient", side_effect=client),
+            patch("traceevo.cli.ALFWorldAdapter", side_effect=env),
+            patch("os.fsync"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            run_suite(args)
+            self.assertEqual(self.task_calls, 336)
+            args.phase = "dev"
+            run_suite(args)
+            self.assertEqual(self.task_calls, 336)
+        report = read(self.run / "dev" / "comparison.json")
+        self.assertEqual(set(report["aggregate"]), {"no_memory", *SYSTEMS})
+        self.assertEqual(len(report["paired"]), 6)
+        for name, m in report["aggregate"].items():
+            self.assertEqual(m["scored"], 30)
+            self.assertEqual(m["delivered_tasks"], 0 if name == "no_memory" else 30)
+        for name in SYSTEMS:
+            folder = self.run / name
+            summary = read(folder / "dev" / "summary.json")
+            self.assertEqual(
+                summary["final_bank_ref"], read(folder / "learn" / "summary.json")["final_bank_ref"]
+            )
+            self.assertEqual(
+                read(folder / "dev" / "audit.json")["all_attempt_cost_by_role"]["extractor"]["attempts"], 0
+            )
+            self.assertFalse(read(folder / "learn" / "audit.json")["consistency_errors"])
+            self.assertEqual(len(summary["rows"]), 60 if name == "traceevo" else 30)
+        a = Artifacts(self.run / "expel" / "artifacts")
+        expel = read(self.run / "expel" / "learn" / "summary.json")["rows"]
+        changes = [
+            item["change"] for row in expel for item in a.get(row["memory_trace_ref"])["events"][0]["items"]
+        ]
+        self.assertTrue({"added", "removed", "updated"} <= set(changes))
+        self.assertTrue(all(x["learning_status"] == "no_items" for x in expel if not x["score"]))
+        bad = self.run / "expel" / "dev" / "receipts" / "000-B.json"
+        bad.write_text(json.dumps(dict(read(bad), initial_ref="bad")))
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            compare(self.run, "dev")

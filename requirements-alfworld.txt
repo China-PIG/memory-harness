@@ -1,0 +1,9 @@
+# Linux, Python 3.11. ALFWorld is pinned separately by scripts/alfworld.sh.
+numpy==1.26.4
+spacy==3.7.5
+fast-downward-textworld==20.6.4
+jericho==3.3.1
+textworld[pddl]==1.6.2
+PyYAML==6.0.2
+tqdm==4.67.1
+termcolor==2.5.0
