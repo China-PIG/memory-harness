@@ -17,14 +17,23 @@ harness 三个分支。模型配置、题单、种子和评审口径保持一致
 | `codex/expel-system-operation-agent` | `window-net`，Agent 根据轨迹提出召回、排序或交付操作，三路重放 |
 | `codex/expel-trimem-prompts` | `answer-net`，三路重放，加两位操作 Agent 的提示词更新 |
 
-在服务器新开 tmux 会话，从第三条分支运行 `bash scripts/run-expel-series.sh`。脚本克隆前两条分支，
-逐轮运行和评分。它复用原仓库的数据、题序、rubric、Python 环境和正在运行的 Qwen 服务，
-默认读取已有 seed 42 的 `reasoningbank-seed42-window-net/run-config.json`。如需使用上一轮的
-ExpeL 专用配置，可用 `EXPEL_CONFIG=/absolute/path/to/config.json` 指定。各轮使用该配置中的
-同一套 ExpeL 设置，缺省为轨迹示例、BGE 示例检索和一次原生重试。
+在服务器新开 tmux 会话，从第三条分支运行 `bash scripts/run-expel-series.sh`。脚本逐轮运行和评分，
+也可以传入 `window-net`、`trace-agent` 或 `trimem` 单独启动。它复用已有的 LongMemEval 数据、
+题序、rubric 和 Python 环境。三个分支都须更新到带 MaaS 适配的提交。
 
-轨迹、日志和评分分别保存在 `~/memory-harness-output-v2/expel-seed42-<variant>` 及同名
-带 `-eval` 后缀的目录。脚本遇到阶段退出错误会停止。恢复后可重新运行，已有检查点会复用。
+默认使用 [DeepSeek 配置](offline-maintenance-expel-deepseek.json)，任务模型通过华为云 MaaS V2 调用
+`deepseek-v4.1-flash-1017`。任务请求使用 `max_completion_tokens`，关闭深度思考。seed 42 仍用于实验登记，
+任务请求使用服务公开支持的参数。如果控制台分配了其他 DeepSeek 服务 ID，可以复制该配置，
+将 `task.model` 替换为控制台提供的模型 ID，再用 `EXPEL_CONFIG=/absolute/path/to/config.json` 指定。
+启动时从 `MAAS_API_KEY` 或终端隐藏输入读取华为云密钥。
+
+同一服务器账号下的 MaaS 聊天请求共享节流。默认请求间隔至少 1.1 秒，可用
+`MAAS_CHAT_MIN_INTERVAL_SECONDS` 调高。HTTP 429 优先遵循 `Retry-After`，没有该响应头时按
+秒级或分钟级限额退避，最多重试两次。连续三次限流会暂停。重新执行同一条命令时，程序从已有检查点
+继续，限流的任务或评分会重新请求。
+
+默认结果目录为 `~/memory-harness-output-v2/expel-deepseek/expel-seed42-<variant>`。逐题评分在同名
+带 `-eval` 后缀的目录。用 `EXPEL_OUTPUT_BASE` 指定其他输出根目录。切换任务模型或代码版本时使用新目录。
 
 ## 双组周期系统干预
 

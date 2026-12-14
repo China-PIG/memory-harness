@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
-# Run the three ExpeL variants in order in one server tmux session.
+# Run all three ExpeL variants, or one named variant, in a server tmux session.
 set -euo pipefail
+
+variant="${1:-all}"
+case "$variant" in
+  all|window-net|trace-agent|trimem) ;;
+  *) echo "Usage: bash scripts/run-expel-series.sh [all|window-net|trace-agent|trimem]" >&2; exit 2 ;;
+esac
 
 launcher_repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 old_repo="${EXPEL_ASSET_REPO:-$HOME/memory-harness}"
-output_base="${EXPEL_OUTPUT_BASE:-$HOME/memory-harness-output-v2}"
-config="${EXPEL_CONFIG:-$HOME/memory-harness-output-v2/reasoningbank-seed42-window-net/run-config.json}"
-py="${EXPEL_PYTHON:-$old_repo/.venv-run/bin/python}"
+output_base="${EXPEL_OUTPUT_BASE:-$HOME/memory-harness-output-v2/expel-deepseek}"
+config="${EXPEL_CONFIG:-$launcher_repo/assets/offline-maintenance-expel-deepseek.json}"
+default_python="$old_repo/.venv-run/bin/python"
+if [[ ! -x "$default_python" ]]; then
+  default_python="$old_repo/.venv/bin/python"
+fi
+py="${EXPEL_PYTHON:-$default_python}"
 data="$old_repo/runs/local/official-bench/data/longmemeval_s_cleaned.json"
 study="$old_repo/runs/local/lme-periodic-qwen-glm-trajectory-v3-strict"
 upstream="$study/upstream"
@@ -40,10 +50,19 @@ checkout() {
 }
 
 window_repo="$HOME/memory-harness-expel-window-net"
-trace_repo="$HOME/memory-harness-expel-trace-agent"
-checkout codex/expel-trimem-prompts "$launcher_repo"
-checkout codex/expel-window-net "$window_repo"
-checkout codex/expel-system-operation-agent "$trace_repo"
+trace_repo="$HOME/memory-harness-expel-system-operation-agent"
+if [[ ! -d "$trace_repo" && -d "$HOME/memory-harness-expel-trace-agent" ]]; then
+  trace_repo="$HOME/memory-harness-expel-trace-agent"
+fi
+if [[ "$variant" == all || "$variant" == window-net ]]; then
+  checkout codex/expel-window-net "$window_repo"
+fi
+if [[ "$variant" == all || "$variant" == trace-agent ]]; then
+  checkout codex/expel-system-operation-agent "$trace_repo"
+fi
+if [[ "$variant" == all || "$variant" == trimem ]]; then
+  checkout codex/expel-trimem-prompts "$launcher_repo"
+fi
 
 if [[ -z "${MAAS_API_KEY:-}" ]]; then
   read -r -s -p 'Huawei Cloud MaaS API key: ' MAAS_API_KEY </dev/tty
@@ -72,8 +91,14 @@ run_variant() (
     2>&1 | tee -a "$out/score.log"
 )
 
-run_variant "$window_repo" window-net --replay-gate window-net --system-stages delivery
-run_variant "$trace_repo" trace-agent --replay-gate window-net \
-  --system-operation trace-agent --system-stages delivery rank recall
-run_variant "$launcher_repo" trimem --replay-gate answer-net --prompt-evolution \
-  --system-operation trace-agent --system-stages delivery rank recall
+if [[ "$variant" == all || "$variant" == window-net ]]; then
+  run_variant "$window_repo" window-net --replay-gate window-net --system-stages delivery
+fi
+if [[ "$variant" == all || "$variant" == trace-agent ]]; then
+  run_variant "$trace_repo" trace-agent --replay-gate window-net \
+    --system-operation trace-agent --system-stages delivery rank recall
+fi
+if [[ "$variant" == all || "$variant" == trimem ]]; then
+  run_variant "$launcher_repo" trimem --replay-gate answer-net --prompt-evolution \
+    --system-operation trace-agent --system-stages delivery rank recall
+fi
