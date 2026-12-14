@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from . import benchmark_scoring as scoring
+from ._http import MaaSRateLimitExhausted
 from .benchmark_native import bind, locked, read_json
 from .model_output import VERSION as OUTPUT_VERSION, OutputValidationError, validated_completion
 from .records import plain, publish_json, ref
@@ -83,6 +84,8 @@ class AnswerJudge:
                 except OutputValidationError as exc:
                     result = dict(status="judge_error", score=None, error=str(exc),
                                   failure_type=exc.failure_type, output_attempts=exc.attempts)
+                except MaaSRateLimitExhausted:
+                    raise
                 except Exception as exc:
                     result = dict(status="judge_error", score=None, error=f"{type(exc).__name__}: {exc}")
                 result.update(input_ref=key, question_id=reference["question_id"],
@@ -201,4 +204,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except MaaSRateLimitExhausted as exc:
+        raise SystemExit(str(exc)) from None

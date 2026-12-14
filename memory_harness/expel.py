@@ -10,6 +10,7 @@ from dataclasses import replace
 from memory_system.expel.system import (DEMONSTRATION_FORMATS, VERSION, apply_operations,
                                        has_demonstration, history_keys, ranked_rules,
                                        validate_operations, validate_state)
+from ._http import MaaSRateLimitExhausted
 from .longitudinal import LongitudinalHarness
 from .core import Unit
 from .model_output import validated_completion
@@ -395,6 +396,8 @@ def learn_episode(writer, native_retries, version, episode, result, cache, execu
             try:
                 return dict(raw=writer.model.complete(messages, **options),
                             calls=deepcopy(writer.model.calls[offset:]), expel_native_call=True)
+            except MaaSRateLimitExhausted:
+                raise
             except Exception as exc:
                 return dict(error=f"{type(exc).__name__}: {exc}",
                             calls=deepcopy(writer.model.calls[offset:]), expel_native_call=True)

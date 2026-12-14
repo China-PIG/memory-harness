@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+from ._http import MaaSRateLimitExhausted
+
 
 VERSION = "validated-final-output-v1"
 
@@ -56,6 +58,8 @@ def validated_completion(model, messages, validate, *, validation_feedback=None,
             if latest.get("finish_reason") == "length":
                 raise ValueError("Final output was truncated at the output-token limit")
             value = validate(raw)
+        except MaaSRateLimitExhausted:
+            raise
         except Exception as exc:
             error = exc
         latest = model.calls[-1] if len(model.calls) > offset else {}

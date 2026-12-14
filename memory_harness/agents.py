@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, replace
 import json
 from time import monotonic
 from uuid import uuid4
-from ._http import post_json
+from ._http import MaaSRateLimitExhausted, post_json
 from .records import usage
 
 
@@ -34,6 +34,12 @@ class ChatModel:
         model.config = replace(self.config, seed=seed)
         return model
 
+    def _prepare_request(self, body):
+        return body
+
+    def _send(self, body, event):
+        return post_json(self.config.endpoint, body, credential=self._key, timeout=self.config.timeout)
+
     def invoke(self, payload, *, temperature=None, max_tokens=None):
         cfg = self.config
         temp = cfg.temperature if temperature is None else temperature
@@ -52,6 +58,7 @@ class ChatModel:
                 body["seed"] = cfg.seed
         else:
             raise ValueError("Unknown chat protocol")
+        body = self._prepare_request(body)
         event = dict(
             id=str(uuid4()),
             role=self.role,
@@ -67,9 +74,7 @@ class ChatModel:
         self.calls.append(event)
         start = monotonic()
         try:
-            data = post_json(
-                cfg.endpoint, body, credential=self._key, timeout=cfg.timeout
-            )
+            data = self._send(body, event)
             if cfg.protocol == "ollama":
                 message, stop = data["message"], data.get("done_reason")
                 a, b = data.get("prompt_eval_count"), data.get("eval_count")
@@ -200,6 +205,8 @@ class HttpAgentClient:
                     payload["messages"].append(reply)
             else:
                 raise RuntimeError("Task request budget exhausted")
+        except MaaSRateLimitExhausted:
+            raise
         except Exception as e:
             emit("failed", error=str(e))
             trace.update(status="agent_error", error=str(e))

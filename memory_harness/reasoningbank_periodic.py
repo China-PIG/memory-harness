@@ -9,7 +9,8 @@ from memory_system.bounded_reasoningbank import LengthBoundedBge, TOKEN_LIMIT, T
 
 from .benchmark_data import _history_keys, _longmem_history, _rows
 from .benchmark_native import bind, locked, read_json
-from .benchmark_transport import BgeRateLimitExhausted, RetryingBge
+from ._http import MaaSRateLimitExhausted
+from .benchmark_transport import RetryingBge
 from .core import MemoryState
 from .maintenance_memory import MemoryArchive, MemoryVersion, append_experience
 from .reasoningbank_components import ProceduralPolicy, ProceduralWriter
@@ -232,7 +233,7 @@ def source_refs(*, expel=False):
     here = Path(__file__).parent
     files = sorted(file for file in here.glob("reasoningbank_*.py")
                    if file.name != "reasoningbank_benchmark.py") + [
-        here / name for name in ("maintenance_memory.py", "model_output.py", "server_models.py", "qa_quality.py",
+        here / name for name in ("_http.py", "maintenance_memory.py", "model_output.py", "server_models.py", "qa_quality.py",
                                  "trajectory_quality.py", "trajectory_v3.py", "stage_replay.py",
                                  "stage_analysis.py", "stage_aggregation.py", "stages.py", "evidence.py",
                                  "benchmark_evidence.py", "benchmark_multi_passages.py", "benchmark_candidates.py",
@@ -419,5 +420,5 @@ def main(argv=None):
 if __name__ == "__main__":
     try:
         main()
-    except BgeRateLimitExhausted as exc:
+    except MaaSRateLimitExhausted as exc:
         raise SystemExit(str(exc)) from None
