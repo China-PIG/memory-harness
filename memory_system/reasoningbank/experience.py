@@ -51,13 +51,14 @@ def writer_messages(session, instruction):
     ]
 
 
-def parse_items(content, turn_count):
+def parse_items(content, turn_count, *, allow_overflow=False):
+    """Validate each proposal. Only opt in to surplus proposals when the caller enforces its own cap."""
     text = content.strip()
     if text.startswith(("```json\n", "```\n")) and text.endswith("```"):
         text = text.split("\n", 1)[1][:-3].strip()
     data = json.loads(text)
     items = data.get("memory_items") if isinstance(data, dict) else None
-    if not isinstance(items, list) or not 1 <= len(items) <= 3:
+    if not isinstance(items, list) or not items or (len(items) > 3 and not allow_overflow):
         raise ValueError("Expected one to three memory items")
     for item in items:
         for field in ("title", "description", "content"):

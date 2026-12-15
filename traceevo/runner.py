@@ -8,6 +8,7 @@ from .baselines import (
     BATCH,
     DEMO_TOP_N,
     PROMPTS,
+    RB_LIMIT,
     ExpeLWriter,
     GoalRanker,
     GoalRetriever,
@@ -33,7 +34,7 @@ def make_policy(a, cfg, prompt, fewshot, extract_prompt):
     system = cfg.get("system", "traceevo")
     write, retrieval, rank = {
         "traceevo": ("append-only-v1", "public_experience_json", "cosine-desc-id-asc-v1"),
-        "reasoningbank": ("reasoningbank-items-v1", "historical_goal", "top-k-goals-v1"),
+        "reasoningbank": ("reasoningbank-items-v2", "historical_goal", "top-k-goals-v1"),
         "expel": ("expel-success-batch-v1", "rules_and_historical_goal", "importance-then-demos-v1"),
     }[system]
     extract_prompt = PROMPTS.get(system, extract_prompt)
@@ -50,7 +51,11 @@ def make_policy(a, cfg, prompt, fewshot, extract_prompt):
                         "system": system,
                         "version": write,
                         "train_only": True,
-                        **({"batch": BATCH} if system == "expel" else {"max_items": 3}),
+                        **{
+                            "traceevo": {"max_items": 3},
+                            "expel": {"batch": BATCH},
+                            "reasoningbank": {"max_items": RB_LIMIT, "overflow": "validate-all-keep-first"},
+                        }[system],
                     },
                 ),
                 p(

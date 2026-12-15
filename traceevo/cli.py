@@ -20,7 +20,7 @@ from .alfworld_adapter import (
     verify_install,
 )
 from .baselines import ExpeLStore
-from .core import Artifacts, MemoryStore, filehash, new_id, publish, read
+from .core import Artifacts, MemoryStore, digest, filehash, new_id, publish, read
 from .models import MaaSClient
 from .runner import EpisodeRunner, make_policy
 
@@ -159,6 +159,19 @@ def environment_profile(source):
 
 def phase_rows(root, phase):
     return [read(p) for p in sorted((root / phase / "receipts").glob("*.json"))]
+
+
+def receipt_matches(reg, phase, row):
+    if row["run_id"] != reg["run_id"] or row["phase"] != phase:
+        return False
+    if phase == "smoke" and "imported_smoke" in reg:
+        imported = reg["imported_smoke"]
+        if row["task_id"] in imported["receipt_hashes"]:
+            return (
+                digest(row) == imported["receipt_hashes"][row["task_id"]]
+                and row["policy_bundle_ref"] == imported["registration"]["binding"]["policy_bundle_ref"]
+            )
+    return row["policy_bundle_ref"] == reg["binding"]["policy_bundle_ref"]
 
 
 def summarize(rows, planned):
@@ -323,9 +336,10 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
                     require(
                         r["task_id"] == row["task_id"]
                         and r["bank_snapshot_ref"] == before
-                        and r["policy_bundle_ref"] == policy,
+                        and receipt_matches(reg, phase, r),
                         "receipt binding mismatch",
                     )
+                    progress = "REUSED "
                 else:
                     if attempts.exists() and any(attempts.iterdir()) and not args.retry_interrupted:
                         raise RuntimeError(
@@ -360,6 +374,7 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
                             "attempt failed; no receipt or bank-head advance; inspect logs before explicit retry"
                         )
                     publish(path, r)
+                    progress = ""
                 rows.append(r)
                 if paired_initial is not None:
                     require(paired_initial == r["initial_ref"], "paired initial mismatch")
@@ -375,7 +390,7 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
                 else:
                     current = r["bank_after_ref"]
                 print(
-                    f"{phase} {i + 1}/{len(planned)} {arm} score={r['score']} steps={r['steps']} D={len(r['D'])} bank={r['bank_after_ref'][:17]}",
+                    f"{progress}{phase} {i + 1}/{len(planned)} {arm} score={r['score']} steps={r['steps']} D={len(r['D'])} bank={r['bank_after_ref'][:17]}",
                     flush=True,
                 )
         summary = dict(
@@ -389,6 +404,8 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
             aggregate={arm: summarize([r for r in rows if r["arm"] == arm], len(planned)) for arm in arms},
         )
         if phase == "smoke":
+            if "imported_smoke" in reg:
+                summary["imported_smoke"] = reg["imported_smoke"]
             summary["engineering_smoke_gate_passed"] = bool(
                 len(rows) == 12
                 and any(r["learning_status"] == "written" for r in rows)

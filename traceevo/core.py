@@ -151,6 +151,9 @@ class TraceRecorder:
             event_type=event_type,
             **data,
         )
+        return self._append(event)
+
+    def _append(self, event):
         self.file.write(canonical(event).decode() + "\n")
         self.file.flush()
         os.fsync(self.file.fileno())
@@ -179,6 +182,17 @@ class AgentTraceRecorder(TraceRecorder):
 class SystemTraceRecorder(TraceRecorder):
     def __init__(self, path, binding, artifacts):
         super().__init__(path, binding, "system_trace", artifacts)
+
+    def import_prefix(self, trace_ref, count):
+        """Retain the original event IDs and times up to the successful response."""
+        old = self.artifacts.get(trace_ref)
+        if self.events or self.sealed or old["binding"] != self.binding or not 0 < count < len(old["events"]):
+            raise ValueError("invalid system trace prefix")
+        for index, event in enumerate(old["events"][:count]):
+            if event["sequence"] != index or event["trace_id"] != old["trace_id"]:
+                raise ValueError("inconsistent system trace")
+            self._append(dict(event, trace_id=self.trace_id))
+        self.emit("recovered_response", source_system_trace_ref=trace_ref, imported_events=count, api_calls=0)
 
     def stage(self, name, input_obj, output_obj, policy_ref, **extra):
         return self.emit(

@@ -52,6 +52,22 @@ cat "$TE_RUN_DIR/dev/comparison.csv"
 
 任务模型每次只输出一行动作。非法格式计为失败。API、环境、提炼和数据校验错误会中断运行，不把未知得分填零。HTTP 429 有限重试，模型 ID 不符或输出截断时停止。日志可能包含完整任务与模型输出，请将运行目录保留在本地。
 
+## 恢复 ReasoningBank 冒烟阶段的超量输出
+
+旧版 `ed53f80` 的写入器只接受 1 到 3 条经验，但提炼提示漏写了数量限制。新版明确要求按重要性返回 1 到 3 条。若模型仍返回更多，先检查全部条目的字段和引用的步骤，再保留模型原序的前 3 条。原始响应保留在轨迹中，`memory_items_capped` 事件记录提议数和保留数。空列表、无效引用和截断输出仍会中断。其他基准的默认解析规则保持不变。
+
+若 TraceEvo 已通过冒烟检查，ReasoningBank 冒烟因上述错误中断，且尚未开始 ExpeL 和正式学习，可以在原项目目录运行以下命令。默认原目录为 `runs/alfworld-full-seed42`，数据目录为 `data/alfworld-official`。其他路径分别用 `TE_SOURCE_RUN` 和 `TE_DATA` 指定。
+
+```bash
+git pull --ff-only
+bash scripts/resume_alfworld.sh
+bash scripts/resume_alfworld.sh --allow-paid
+```
+
+不带 `--allow-paid` 时只离线恢复。带该参数可一次完成恢复和付费续跑。脚本保留原目录，在同级新目录 `<原目录>-rbfix` 核查已提交记录与失败任务的完整响应，用原轨迹和原分数完成写入。若有多个未提交尝试、配置不同或校验失败，会停止。后续使用同一脚本时会复用新目录。仅在新的尝试中断、检查过原因并接受额外调用成本后追加 `--retry-interrupted`。
+
+新目录的 `registration.json` 包含旧版注册信息和已导入冒烟记录的哈希。失败尝试下的 `recovery/` 保留恢复后的记录，原模型调用只计费统计一次。终端的 `REUSED` 表示读取已有结果。正式学习从独立空库开始，不复用冒烟经验。
+
 ## 评测口径
 
 | 阶段 | 任务 | 每个系统的行为 |

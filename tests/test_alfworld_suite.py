@@ -12,12 +12,14 @@ from unittest.mock import patch
 
 from test_base import ROOT, FakeEnv
 
+from memory_system.reasoningbank.experience import parse_items
 from scripts.prepare_data import import_archive
 from traceevo.alfworld_adapter import ALF_COMMIT, TYPES, make_manifest
 from traceevo.baselines import PROMPTS
 from traceevo.compare import SYSTEMS, compare, run_suite
 from traceevo.core import Artifacts, read
 from traceevo.models import MaaSClient
+from traceevo.recover import SOURCE_COMMIT, import_smoke
 
 
 class ComparisonTests(unittest.TestCase):
@@ -99,7 +101,7 @@ class ComparisonTests(unittest.TestCase):
             result.update(choices=[dict(finish_reason="stop", message=dict(content=answer))])
         return io.BytesIO(json.dumps(result).encode())
 
-    def test_full_comparison_resume_freeze_and_mismatch(self):
+    def make_fixture(self):
         config = self.root / "config"
         config.mkdir()
         for p in (ROOT / "configs").iterdir():
@@ -132,6 +134,10 @@ class ComparisonTests(unittest.TestCase):
             allow_paid=True,
         )
         self.task_calls = 0
+        return args, profile
+
+    def test_full_comparison_resume_freeze_and_mismatch(self):
+        args, profile = self.make_fixture()
 
         def client(c):
             return MaaSClient(c, key="OFFLINE_TEST", opener=self.respond, sleeper=lambda _: None)
@@ -180,3 +186,99 @@ class ComparisonTests(unittest.TestCase):
         bad.write_text(json.dumps(dict(read(bad), initial_ref="bad")))
         with self.assertRaisesRegex(ValueError, "inconsistent"):
             compare(self.run, "dev")
+
+    def test_extra_items_are_validated_before_selection(self):
+        item = dict(title="Look", description="Inspect", content="Look", source_turns=[1])
+        payload = json.dumps({"memory_items": [item] * 4})
+        with self.assertRaisesRegex(ValueError, "one to three"):
+            parse_items(payload, 1)
+        with self.assertRaisesRegex(ValueError, "source turns"):
+            parse_items(
+                json.dumps({"memory_items": [item] * 3 + [dict(item, source_turns=[2])]}),
+                1,
+                allow_overflow=True,
+            )
+
+    def test_import_failed_smoke_without_charging_again(self):
+        args, profile = self.make_fixture()
+        args.phase = "smoke"
+        self.run.mkdir()
+        (self.run / "task_manifest.json").write_bytes(args.manifest.read_bytes())
+        (self.run / "adapter_preflight.json").write_text(json.dumps(dict(match=True, profile=profile)))
+        dest = self.root / "continued"
+
+        class TimeoutEnv(FakeEnv):
+            def step(self, action):
+                return "still searching", False
+
+        def env(*_):
+            return TimeoutEnv(score=0) if self.task_calls == 13 else FakeEnv()
+
+        def four_items(request, timeout):
+            result = json.loads(self.respond(request, timeout).read())
+            if "choices" in result:
+                msg = result["choices"][0]["message"]
+                if "memory_items" in msg["content"] and self.task_calls >= 33:
+                    item = json.loads(msg["content"])["memory_items"][0]
+                    msg["content"] = json.dumps(
+                        dict(memory_items=[dict(item, title=str(i)) for i in range(4)])
+                    )
+            return io.BytesIO(json.dumps(result).encode())
+
+        def client(c):
+            return MaaSClient(c, key="OFFLINE_TEST", opener=four_items, sleeper=lambda _: None)
+
+        # Simulate the v1 writer failing just after its model response.
+        from traceevo.baselines import ReasoningBankWriter
+
+        finish = ReasoningBankWriter.from_response
+
+        def v1(writer, raw, view, response, recorder):
+            parse_items(writer.a.get(response)["text"], 41)
+            return finish(writer, raw, view, response, recorder)
+
+        with (
+            patch("traceevo.cli.environment_profile", return_value=dict(alfworld=profile)),
+            patch("traceevo.cli.git_info", return_value="next"),
+            patch("traceevo.recover.git_info", return_value="next"),
+            patch("traceevo.cli.MaaSClient", side_effect=client),
+            patch("traceevo.cli.ALFWorldAdapter", side_effect=env),
+            patch("os.fsync"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            with (
+                patch("traceevo.cli.git_info", return_value=SOURCE_COMMIT),
+                patch.dict(PROMPTS, reasoningbank="old writer"),
+                patch.object(ReasoningBankWriter, "from_response", v1),
+                self.assertRaisesRegex(RuntimeError, "attempt failed"),
+            ):
+                run_suite(args)
+            self.assertEqual(self.task_calls, 33)
+            bad = next((self.run / "reasoningbank/smoke/attempts/001-B").glob("*/result.json"))
+            before = read(bad)
+            with patch("traceevo.models.MaaSClient._send", side_effect=AssertionError("offline only")):
+                import_smoke(self.run, dest, args.config)
+            self.assertEqual(read(bad), before)
+            self.assertFalse((self.run / "reasoningbank/smoke/receipts/001-B.json").exists())
+            args.run_dir = dest
+            args.manifest = dest / "task_manifest.json"
+            run_suite(args)
+            run_suite(args)
+        self.assertEqual(self.task_calls, 33 + 10 + 12)
+        folder = dest / "reasoningbank"
+        store = Artifacts(folder / "artifacts")
+        rows = read(folder / "smoke/summary.json")["rows"]
+        for key in ("raw_ref", "agent_trace_ref", "score", "status", "steps", "agent_cost", "system_cost"):
+            self.assertEqual(rows[1][key], before[key])
+        self.assertEqual(rows[1]["score"], 0)
+        self.assertEqual(rows[1]["steps"], 20)
+        self.assertEqual(rows[1]["recovered_from"], before["system_trace_ref"])
+        for row in rows[1:]:
+            events = store.get(row["system_trace_ref"])["events"]
+            cap = next(e for e in events if e["event_type"] == "memory_items_capped")
+            self.assertEqual((cap["proposed"], cap["kept"]), (4, 3))
+            refs = store.get(row["bank_after_ref"])["experience_refs"]
+            self.assertEqual([store.get(r)["title"] for r in refs[-3:]], ["0", "1", "2"])
+        costs = read(folder / "smoke/audit.json")["all_attempt_cost_by_role"]
+        self.assertEqual(costs["extractor"]["attempts"], 12)
+        self.assertEqual(costs["task"]["attempts"], 31)

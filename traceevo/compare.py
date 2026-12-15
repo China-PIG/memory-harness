@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .alfworld_adapter import validate_manifest
 from .audit import audit
-from .cli import load_config, lock, paired, phase_rows, require, run_phase, summarize
+from .cli import load_config, lock, paired, phase_rows, receipt_matches, require, run_phase, summarize
 from .core import Artifacts, publish, read
 
 SYSTEMS = ("traceevo", "reasoningbank", "expel")
@@ -47,10 +47,8 @@ def aligned_rows(root, phase):
                 require(
                     row["task_id"] == task["task_id"]
                     and row["task_type"] == task["task_type"]
-                    and row["run_id"] == reg["run_id"]
                     and row["system"] == name
-                    and row["phase"] == phase
-                    and row["policy_bundle_ref"] == binding["policy_bundle_ref"]
+                    and receipt_matches(reg, phase, row)
                     and type(row["score"]) is int
                     and row["score"] in (0, 1),
                     "invalid task binding or score",
