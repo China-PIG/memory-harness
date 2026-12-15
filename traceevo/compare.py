@@ -7,7 +7,16 @@ from pathlib import Path
 
 from .alfworld_adapter import validate_manifest
 from .audit import audit
-from .cli import load_config, lock, paired, phase_rows, receipt_matches, require, run_phase, summarize
+from .cli import (
+    load_config,
+    lock,
+    paired,
+    phase_rows,
+    receipt_matches,
+    require,
+    run_phase,
+    summarize,
+)
 from .core import Artifacts, publish, read
 
 SYSTEMS = ("traceevo", "reasoningbank", "expel")
@@ -101,6 +110,7 @@ def compare(root, phase):
                 "success_rate",
                 "mean_steps",
                 "delivered_tasks",
+                "quarantined",
                 "task_tokens",
                 "memory_tokens",
                 "delta_vs_no_memory",
@@ -116,6 +126,7 @@ def compare(root, phase):
                     x["success_rate_scored"],
                     x["mean_steps"],
                     x["delivered_tasks"],
+                    x["learning_counts"].get("quarantined", 0),
                     x["agent_cost"]["total_tokens"],
                     x["system_cost"]["total_tokens"],
                     delta,
@@ -194,6 +205,11 @@ def main():
     parser.add_argument("--config", default="configs/base.json")
     parser.add_argument("--allow-paid", action="store_true")
     parser.add_argument("--retry-interrupted", action="store_true")
+    parser.add_argument(
+        "--quarantine-invalid",
+        action="store_true",
+        help="Keep the task score but reject malformed memory batches without a retry",
+    )
     run_suite(parser.parse_args())
 
 

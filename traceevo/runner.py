@@ -22,7 +22,13 @@ from .core import (
     TrajectoryCollector,
     new_id,
 )
-from .memory import ExperienceExtractor, MemoryDelivery, MemoryRanker, MemoryRetriever
+from .memory import (
+    ExperienceExtractor,
+    InvalidMemoryOutput,
+    MemoryDelivery,
+    MemoryRanker,
+    MemoryRetriever,
+)
 from .memory_trace import record_memory_trace
 from .models import ModelError
 
@@ -347,30 +353,33 @@ class EpisodeRunner:
                 try:
                     started = monotonic()
                     offset = len(sr.events)
-                    items, receipt = self.extractor.extract(raw_ref, sr, self.cfg["feedback_to_extractor"])
-                    sr.stage(
-                        "extract",
-                        {"raw_ref": raw_ref},
-                        {"extraction_ref": receipt, "items": items},
-                        self.policy["extraction_prompt_ref"],
-                        elapsed_ms=round((monotonic() - started) * 1000, 2),
-                        cost=usage_from(sr.events[offset:]),
-                    )
-                    started = monotonic()
-                    after = self.store.commit(bank_ref, items, raw_ref, receipt, binding["attempt_id"])
-                    learning_status = "written" if items else "no_items"
-                    sr.stage(
-                        "write",
-                        {"parent_ref": bank_ref, "extraction_ref": receipt},
-                        {"after_ref": after, "experience_ids": [x["experience_id"] for x in items]},
-                        self.policy["write_policy_ref"],
-                        elapsed_ms=round((monotonic() - started) * 1000, 2),
-                        cost=usage_from([]),
-                    )
+                    try:
+                        items, receipt = self.extractor.extract(
+                            raw_ref, sr, self.cfg["feedback_to_extractor"]
+                        )
+                    except InvalidMemoryOutput as exc:
+                        if not self.cfg.get("quarantine_invalid"):
+                            raise
+                        # Persist the rejected answer and the task score. Never commit an invalid batch.
+                        learning_error = str(exc)
+                        learning_status = "quarantined"
+                        sr.emit(
+                            "memory_output_quarantined",
+                            reason=learning_error,
+                            raw_ref=raw_ref,
+                            bank_ref=bank_ref,
+                            cost=usage_from(sr.events[offset:]),
+                        )
+                    else:
+                        after, learning_status = self._write(
+                            raw_ref, sr, bank_ref, binding["attempt_id"], items, receipt, started, offset
+                        )
                 except Exception as e:
                     after = bank_ref
                     learning_status = "error"
-                    learning_error = str(e) if isinstance(e, ModelError) else type(e).__name__
+                    learning_error = (
+                        str(e) if isinstance(e, (ModelError, InvalidMemoryOutput)) else type(e).__name__
+                    )
                     sr.emit("stage_error", stage="extract_or_write", error_type=learning_error)
             else:
                 learning_status = "skipped_unknown"
@@ -411,3 +420,24 @@ class EpisodeRunner:
             agent_cost=usage_from(ar.events),
             system_cost=usage_from(sr.events),
         )
+
+    def _write(self, raw_ref, sr, bank_ref, attempt_id, items, receipt, started, offset):
+        sr.stage(
+            "extract",
+            {"raw_ref": raw_ref},
+            {"extraction_ref": receipt, "items": items},
+            self.policy["extraction_prompt_ref"],
+            elapsed_ms=round((monotonic() - started) * 1000, 2),
+            cost=usage_from(sr.events[offset:]),
+        )
+        started = monotonic()
+        after = self.store.commit(bank_ref, items, raw_ref, receipt, attempt_id)
+        sr.stage(
+            "write",
+            {"parent_ref": bank_ref, "extraction_ref": receipt},
+            {"after_ref": after, "experience_ids": [x["experience_id"] for x in items]},
+            self.policy["write_policy_ref"],
+            elapsed_ms=round((monotonic() - started) * 1000, 2),
+            cost=usage_from([]),
+        )
+        return after, "written" if items else "no_items"

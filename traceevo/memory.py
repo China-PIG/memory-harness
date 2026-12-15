@@ -192,6 +192,31 @@ class MemoryDelivery:
         return ids
 
 
+class InvalidMemoryOutput(ValueError):
+    """Only completed writer responses may trigger optional quarantine."""
+
+
+def memory_object(text):
+    """Accept a single JSON object, optionally inside a Markdown code block."""
+    text = text.strip()
+    if text.startswith(("```json\n", "```\n")) and text.endswith("```"):
+        text = text.split("\n", 1)[1][:-3].strip()
+
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise InvalidMemoryOutput("duplicate JSON field")
+        return obj
+
+    try:
+        obj = json.loads(text, object_pairs_hook=unique)
+    except json.JSONDecodeError as exc:
+        raise InvalidMemoryOutput("malformed writer JSON") from exc
+    if not isinstance(obj, dict):
+        raise InvalidMemoryOutput("writer response must be an object")
+    return obj
+
+
 class ExperienceExtractor:
     def __init__(self, artifacts, model, prompt, prompt_ref):
         self.a = artifacts
@@ -199,7 +224,7 @@ class ExperienceExtractor:
         self.prompt = prompt
         self.prompt_ref = prompt_ref
 
-    def extract(self, raw_ref, rec, feedback_enabled):
+    def learning_view(self, raw_ref, feedback_enabled):
         raw = self.a.get(raw_ref)
         if raw["task"]["split"] != "train":
             raise ValueError("learning from non-train forbidden")
@@ -213,6 +238,10 @@ class ExperienceExtractor:
         if feedback_enabled and raw["feedback_ref"]:
             f = self.a.get(raw["feedback_ref"])
             view["authorized_outcome"] = f["score"]
+        return view
+
+    def extract(self, raw_ref, rec, feedback_enabled):
+        view = self.learning_view(raw_ref, feedback_enabled)
         messages = [
             dict(role="system", content=self.prompt),
             dict(role="user", content=canonical(view).decode()),
@@ -221,21 +250,28 @@ class ExperienceExtractor:
         rec.emit("extraction_input", raw_ref=raw_ref, view_ref=view_ref, prompt_ref=self.prompt_ref)
         response = self.model.chat(messages, "extractor", rec)
         response_ref = self.a.put("extraction_response", {"text": response})
-        data = json.loads(response)
-        if (
-            not isinstance(data, dict)
-            or set(data) != {"items"}
-            or not isinstance(data["items"], list)
-            or len(data["items"]) > 3
-        ):
-            raise ValueError("invalid extraction schema")
+        return self.from_response(raw_ref, view_ref, response_ref, rec)
+
+    def from_response(self, raw_ref, view_ref, response_ref, rec, *, require_alias=False):
+        raw = self.a.get(raw_ref)
+        if raw["task"]["split"] != "train":
+            raise ValueError("learning from non-train forbidden")
+        data = memory_object(self.a.get(response_ref)["text"])
+        if set(data) != {"items"} or not isinstance(data["items"], list):
+            raise InvalidMemoryOutput("invalid extraction schema")
         items = []
+        renamed = []
         valid = {
             e["sequence"]
             for e in raw["events"]
             if e["event_type"] in ("initial_observation", "action", "observation")
         }
         for i, obj in enumerate(data["items"]):
+            if isinstance(obj, dict) and "source_sequences" in obj:
+                if "source_event_sequences" in obj:
+                    raise InvalidMemoryOutput("ambiguous evidence fields")
+                obj["source_event_sequences"] = obj.pop("source_sequences")
+                renamed.append(i)
             if not isinstance(obj, dict) or set(obj) != {
                 "title",
                 "applicable_conditions",
@@ -244,15 +280,15 @@ class ExperienceExtractor:
                 "source_event_sequences",
                 "evidence_status",
             }:
-                raise ValueError("invalid item fields")
+                raise InvalidMemoryOutput("invalid item fields")
             for field in ("title", "applicable_conditions", "strategy", "failure_warnings"):
                 if not isinstance(obj[field], str) or not obj[field].strip() or len(obj[field]) > 1000:
-                    raise ValueError("invalid text field")
+                    raise InvalidMemoryOutput("invalid text field: " + field)
             seq = obj["source_event_sequences"]
             if not isinstance(seq, list) or not seq or any(type(x) is not int or x not in valid for x in seq):
-                raise ValueError("invalid source events")
+                raise InvalidMemoryOutput("invalid source events")
             if obj["evidence_status"] not in ("observed", "hypothesis"):
-                raise ValueError("invalid evidence status")
+                raise InvalidMemoryOutput("invalid evidence status")
             item = dict(
                 obj,
                 experience_id=digest([raw_ref, i, obj]),
@@ -270,6 +306,21 @@ class ExperienceExtractor:
                 parent_version_ref=None,
             )
             items.append(item)
+        if require_alias and not renamed:
+            raise ValueError("No source_sequences alias in the saved response")
+        if renamed:
+            rec.emit(
+                "evidence_field_normalized",
+                response_ref=response_ref,
+                item_indices=renamed,
+                original="source_sequences",
+                canonical="source_event_sequences",
+            )
+        if len(items) > 3:
+            rec.emit(
+                "memory_items_capped", response_ref=response_ref, proposed=len(items), kept=3, order="model"
+            )
+            items = items[:3]
         receipt = self.a.put(
             "extraction",
             dict(
@@ -278,6 +329,8 @@ class ExperienceExtractor:
                 response_ref=response_ref,
                 prompt_ref=self.prompt_ref,
                 items=items,
+                normalized_indices=renamed,
+                proposed_count=len(data["items"]),
             ),
         )
         return items, receipt

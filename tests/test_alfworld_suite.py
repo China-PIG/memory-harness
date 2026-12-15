@@ -19,7 +19,8 @@ from traceevo.baselines import PROMPTS
 from traceevo.compare import SYSTEMS, compare, run_suite
 from traceevo.core import Artifacts, read
 from traceevo.models import MaaSClient
-from traceevo.recover import SOURCE_COMMIT, import_smoke
+from traceevo.memory import ExperienceExtractor
+from traceevo.recover import LEARN_COMMIT, SOURCE_COMMIT, import_learning, import_smoke
 
 
 class ComparisonTests(unittest.TestCase):
@@ -198,6 +199,86 @@ class ComparisonTests(unittest.TestCase):
                 1,
                 allow_overflow=True,
             )
+
+    def test_import_scored_learning_alias_and_resume_next_task(self):
+        args, profile = self.make_fixture()
+        self.run.mkdir()
+        (self.run / "task_manifest.json").write_bytes(args.manifest.read_bytes())
+        (self.run / "adapter_preflight.json").write_text(json.dumps(dict(match=True, profile=profile)))
+        target = self.root / "continued"
+
+        class LongEpisode(FakeEnv):
+            def step(self, action):
+                return "Nothing happens.", False
+
+        def env(*_):
+            return LongEpisode(score=0) if self.task_calls == 36 + 23 else FakeEnv()
+
+        def response(req, timeout):
+            output = self.respond(req, timeout)
+            if self.task_calls == 36 + 23 + 20:
+                data = json.loads(output.getvalue())
+                msg = data["choices"][0]["message"]
+                if '"items"' in msg["content"]:
+                    item = json.loads(msg["content"])["items"][0]
+                    del item["source_event_sequences"]
+                    item["source_sequences"] = [11, 15, 16, 25, 26, 31, 35, 36, 100, 101]
+                    msg["content"] = json.dumps(dict(items=[item] * 3))
+                    return io.BytesIO(json.dumps(data).encode())
+            return output
+
+        def client(cfg):
+            return MaaSClient(cfg, key="OFFLINE_TEST", opener=response, sleeper=lambda _: None)
+
+        finish = ExperienceExtractor.from_response
+
+        def strict(writer, raw, view, ref, rec):
+            if "source_sequences" in writer.a.get(ref)["text"]:
+                raise ValueError("invalid item fields")
+            return finish(writer, raw, view, ref, rec)
+
+        with (
+            patch("traceevo.cli.environment_profile", return_value=dict(alfworld=profile)),
+            patch("traceevo.recover.git_info", return_value="next"),
+            patch("traceevo.cli.MaaSClient", side_effect=client),
+            patch("traceevo.cli.ALFWorldAdapter", side_effect=env),
+            patch("os.fsync"),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            with (
+                patch("traceevo.cli.git_info", return_value=LEARN_COMMIT),
+                patch.object(ExperienceExtractor, "from_response", strict),
+                self.assertRaisesRegex(RuntimeError, "attempt failed"),
+            ):
+                run_suite(args)
+            learn = self.run / "traceevo/learn"
+            failed = read(next((learn / "attempts/023-B").glob("*/result.json")))
+            with patch("traceevo.models.MaaSClient._send", side_effect=AssertionError("offline only")):
+                import_learning(self.run, target, args.config, quarantine_invalid=True)
+            self.assertFalse((learn / "receipts/023-B.json").exists())
+            restored = read(target / "traceevo/learn/receipts/023-B.json")
+            for k in ("agent_cost", "system_cost", "steps", "score", "status", "agent_trace_ref", "raw_ref"):
+                self.assertEqual(restored[k], failed[k])
+            self.assertEqual(
+                (restored["steps"], restored["score"], restored["learning_status"]), (20, 0, "written")
+            )
+            store = Artifacts(target / "traceevo/artifacts")
+            after = store.get(restored["bank_after_ref"])
+            self.assertEqual(after["parent_ref"], restored["bank_snapshot_ref"])
+            self.assertEqual(len(after["experience_refs"]), 26)
+            args.run_dir = target
+            args.manifest = target / "task_manifest.json"
+            args.quarantine_invalid = True
+            with (
+                patch("traceevo.cli.git_info", return_value="next"),
+                patch("traceevo.cli.ALFWorldAdapter", side_effect=RuntimeError("next task")) as start,
+                self.assertRaisesRegex(RuntimeError, "next task"),
+            ):
+                run_suite(args)
+            self.assertEqual(
+                start.call_args.args[1]["task_id"], read(args.manifest)["groups"]["learn"][24]["task_id"]
+            )
+            self.assertEqual(self.task_calls, 36 + 23 + 20)
 
     def test_import_failed_smoke_without_charging_again(self):
         args, profile = self.make_fixture()

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from traceevo.alfworld_adapter import (
     ALF_COMMIT,
@@ -17,7 +17,7 @@ from traceevo.alfworld_adapter import (
 from traceevo.audit import audit
 from traceevo.cli import load_config
 from traceevo.core import AgentTraceRecorder, Artifacts, MemoryStore, TaskInput, publish
-from traceevo.memory import MemoryDelivery, MemoryRanker, eligible
+from traceevo.memory import InvalidMemoryOutput, MemoryDelivery, MemoryRanker, eligible, memory_object
 from traceevo.models import MaaSClient, ModelError, validate_vectors
 from traceevo.runner import EpisodeRunner, make_policy, usage_from
 
@@ -252,6 +252,58 @@ class BaseTests(unittest.TestCase):
             self.assertEqual(r["learning_status"], "error")
             self.assertEqual(r["bank_after_ref"], self.empty)
             self.assertIsNotNone(r["raw_ref"])
+
+    def test_quarantine_keeps_score_and_stops_on_non_parser_errors(self):
+        cfg = dict(self.cfg, quarantine_invalid=True)
+        for i, mode in enumerate(("bad_source", "bad_extract")):
+            runner = EpisodeRunner(self.a, self.store, FakeModel(mode), self.emb, cfg, self.policy)
+            row = self.run_task(i, runner=runner)
+            self.assertEqual((row["score"], row["learning_status"]), (1, "quarantined"))
+            self.assertEqual(row["bank_after_ref"], self.empty)
+            self.assertEqual(row["system_cost"]["logical_calls"], 1)
+        self.assertFalse(audit(self.root, "learn")["consistency_errors"])
+        runner = EpisodeRunner(self.a, self.store, self.model, self.emb, cfg, self.policy)
+        with patch.object(self.store, "commit", side_effect=ValueError("wrong scope")):
+            self.assertEqual(self.run_task(2, runner=runner)["learning_status"], "error")
+        with patch.object(runner.extractor, "extract", side_effect=ModelError("HTTP_429")):
+            self.assertEqual(self.run_task(3, runner=runner)["learning_status"], "error")
+
+    def test_alias_keeps_evidence_and_rejects_ambiguous_fields(self):
+        raw = self.run_task(0)["raw_ref"]
+        writer = self.runner.extractor
+        initial = next(
+            e["sequence"] for e in self.a.get(raw)["events"] if e["event_type"] == "initial_observation"
+        )
+        item = dict(
+            title="x",
+            applicable_conditions="x",
+            strategy="x",
+            failure_warnings="x",
+            source_sequences=[initial],
+            evidence_status="observed",
+        )
+
+        def parse(items):
+            view = self.a.put("learning_view", writer.learning_view(raw, True))
+            text = "```json\n" + json.dumps(dict(items=items)) + "\n```"
+            ref = self.a.put("extraction_response", dict(text=text))
+            return writer.from_response(raw, view, ref, Mock())
+
+        results, ref = parse([dict(item, title=str(i)) for i in range(4)])
+        self.assertEqual([x["title"] for x in results], ["0", "1", "2"])
+        self.assertEqual(self.a.get(ref)["normalized_indices"], [0, 1, 2, 3])
+        self.assertEqual(results[0]["source_event_sequences"], [initial])
+        self.assertNotIn("source_sequences", results[0])
+        for invalid in [
+            dict(item, source_event_sequences=[initial]),
+            dict(item, source_sequences=[99999]),
+            dict(item, source_sequences=[True]),
+            dict(item, extra="x"),
+        ]:
+            with self.assertRaises(InvalidMemoryOutput):
+                parse([item] * 3 + [invalid])
+        with self.assertRaises(InvalidMemoryOutput):
+            memory_object('{"items":[],"items":[]}')
 
     def test_no_experience(self):
         r = self.run_task(

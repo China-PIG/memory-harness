@@ -71,6 +71,15 @@ def audit(root, phase):
                 ]
             bank = a.get(r["bank_snapshot_ref"])
             after = a.get(r["bank_after_ref"])
+            if r["learning_status"] == "quarantined":
+                assert phase in ("learn", "smoke") and r["score"] in (0, 1)
+                assert r["bank_snapshot_ref"] == r["bank_after_ref"]
+                assert not any(e.get("stage") == "write" for e in sr["events"])
+                rejected = [e for e in sr["events"] if e["event_type"] == "memory_output_quarantined"]
+                assert len(rejected) == 1 and rejected[0]["reason"] == r["learning_error"]
+                assert any(
+                    e["event_type"] == "model_response" and e["role"] == "extractor" for e in sr["events"]
+                )
             policy = a.get(r["policy_bundle_ref"])
             assert [a.get(ref)["experience_id"] for ref in bank["experience_refs"]] == r["B"]
             for side, snapshot in [("before_ref", bank), ("after_ref", after)]:

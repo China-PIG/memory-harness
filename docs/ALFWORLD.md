@@ -68,6 +68,23 @@ bash scripts/resume_alfworld.sh --allow-paid
 
 新目录的 `registration.json` 包含旧版注册信息和已导入冒烟记录的哈希。失败尝试下的 `recovery/` 保留恢复后的记录，原模型调用只计费统计一次。终端的 `REUSED` 表示读取已有结果。正式学习从独立空库开始，不复用冒烟经验。
 
+## 恢复 TraceEvo 学习阶段的字段名错误
+
+版本 `71f4dcb` 的 TraceEvo 在提炼结果使用 `source_sequences` 时会报 `ValueError`。新版在读取模型输出时将它映射为 `source_event_sequences`，保留原回答和全部编号，并在系统轨迹中记录 `evidence_field_normalized`。若两个字段同时出现、字段重复或证据编号不属于该轨迹的公开动作和观察，该批经验不能入库。对超过 3 条的提议，全部通过校验后才保留前 3 条。
+
+在原 tmux 会话中进入项目目录，更新后使用下面的命令。第一条恢复命令只读取旧实验、在新目录中恢复并校验记录。第二条会继续调用 MaaS，单独执行第二条也会先自动恢复。
+
+```bash
+git pull --ff-only
+export TE_DATA="$PWD/data/alfworld-official"
+bash scripts/resume_alfworld.sh --from-learn --quarantine-invalid
+bash scripts/resume_alfworld.sh --from-learn --quarantine-invalid --allow-paid
+```
+
+默认从 `runs/alfworld-full-seed42-rbfix` 读取，在同级 `alfworld-full-seed42-rbfix-continued` 下继续。可用 `TE_SOURCE_RUN` 指定源目录。导入要求三组 smoke 已通过、其他系统尚未开始学习，且 TraceEvo 当前学习题只有一次密封的、已评分且因上述别名中断的尝试。系统会核查任务、原始轨迹、模型请求、响应、配置、快照链和旧版提交。保留已有的冒烟和学习记录，离线处理当前回答，复用原来的得分、动作、费用。恢复后的记录在原尝试的副本下的 `recovery/`，旧目录不会被覆盖。若校验不通过，不会启动付费任务。
+
+可选的 `--quarantine-invalid` 在首次导入时固定，后续续跑须保持该选项一致。它对三个系统的后续提炼同样生效。已正常收到模型完整回答但结构、引用或规则操作未通过校验时，保留任务得分、原始输出和成本，整批拒绝写入，不自动重试并继续下一题。终端会显示 `QUARANTINED`，`per_task.csv` 的 `learning_error` 列记录原因，`learn/comparison.csv` 的 `quarantined` 列统计次数。分析学习结果时请报告该数值和使用的选项。不加该选项时按原流程停止。模型调用异常、输出截断、环境、文件或写入错误始终会停止运行。
+
 ## 评测口径
 
 | 阶段 | 任务 | 每个系统的行为 |

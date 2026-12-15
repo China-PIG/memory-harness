@@ -1,4 +1,4 @@
-"""Offline, non-destructive import of a v1 ALFWorld smoke interrupted by surplus RB items."""
+"""Offline import of sealed ALFWorld responses rejected by older parsers."""
 
 import argparse
 import json
@@ -11,30 +11,36 @@ from .audit import audit
 from .baselines import ReasoningBankWriter
 from .cli import git_info, load_config, lock, phase_rows, receipt_matches, require
 from .core import Artifacts, MemoryStore, SystemTraceRecorder, digest, publish, read
+from .memory import ExperienceExtractor
 from .memory_trace import record_memory_trace
 from .runner import make_policy, usage_from
 
 SOURCE_COMMIT = "ed53f80a57c8874ac1bcdde23e5891baa5e79f83"
+LEARN_COMMIT = "71f4dcb276b357d42c4d095425ccb34f93373e38"
 
 
-def recover_response(folder, a, reg, policy, cfg, task, index, parent, initial):
+def recover_response(folder, a, reg, policy, cfg, task, index, parent, initial, *, phase="smoke"):
     """Continue the sealed attempt after the extractor response. No model or environment is constructed."""
     key = f"{index:03d}-B"
-    attempts = list((folder / "smoke" / "attempts" / key).iterdir())
-    require(len(attempts) == 1, "Need a single uncommitted ReasoningBank attempt")
+    system, scope, writer_type, options = {
+        "smoke": ("reasoningbank", "smoke", ReasoningBankWriter, dict(require_overflow=True)),
+        "learn": ("traceevo", "formal", ExperienceExtractor, dict(require_alias=True)),
+    }[phase]
+    attempts = list((folder / phase / "attempts" / key).iterdir())
+    require(len(attempts) == 1, "Need a single uncommitted attempt")
     attempt = attempts[0]
     result = read(attempt / "result.json")
     old = a.get(result["system_trace_ref"])
     binding = old["binding"]
     expected = dict(
-        system="reasoningbank",
-        phase="smoke",
+        system=system,
+        phase=phase,
         arm="B",
         task_id=task["task_id"],
         task_index=index,
         run_id=reg["run_id"],
         bank_snapshot_ref=parent,
-        scope_id=cfg["scope_id"] + ":" + reg["run_id"] + ":smoke",
+        scope_id=cfg["scope_id"] + ":" + reg["run_id"] + ":" + scope,
         policy_bundle_ref=reg["binding"]["policy_bundle_ref"],
     )
     require(
@@ -48,8 +54,8 @@ def recover_response(folder, a, reg, policy, cfg, task, index, parent, initial):
         and result["error_type"] is None
         and type(result["score"]) is int
         and result["score"] in (0, 1)
-        and result["initial_ref"] == initial,
-        "Not a paired, scored extraction failure",
+        and (initial is None or result["initial_ref"] == initial),
+        "Not a scored extraction failure",
     )
     events = old["events"]
     require(len(events) >= 4, "Incomplete trace")
@@ -76,7 +82,11 @@ def recover_response(folder, a, reg, policy, cfg, task, index, parent, initial):
     raw = a.get(raw_ref)
     require(
         raw["agent_trace_ref"] == result["agent_trace_ref"]
-        and raw["initial_state_ref"] == initial
+        and raw["initial_state_ref"] == result["initial_ref"]
+        and a.get(raw["initial_state_ref"])
+        == dict(observation=raw["task"]["observation"], description=raw["task"]["description"])
+        and raw["task"]["task_id"] == task["task_id"]
+        and raw["task"]["split"] == task["split"] == "train"
         and raw["task"]["case_fingerprint"] == task["case_fingerprint"]
         and raw["outcome"] == dict(status=result["status"], steps=result["steps"])
         and all(raw[k] == v for k, v in binding.items()),
@@ -84,7 +94,7 @@ def recover_response(folder, a, reg, policy, cfg, task, index, parent, initial):
     )
     prompt_ref = a.get(binding["policy_bundle_ref"])["extraction_prompt_ref"]
     prompt = a.get(prompt_ref)["text"]
-    writer = ReasoningBankWriter(a, None, prompt, prompt_ref)
+    writer = writer_type(a, None, prompt, prompt_ref)
     view = writer.learning_view(raw_ref, cfg["feedback_to_extractor"])
     system_msg, user_msg = request["request"]["messages"]
     require(
@@ -104,7 +114,7 @@ def recover_response(folder, a, reg, policy, cfg, task, index, parent, initial):
             a.put("learning_view", view),
             a.put("extraction_response", {"text": response["content"]}),
             sr,
-            require_overflow=True,
+            **options,
         )
         sr.stage(
             "extract",
@@ -155,7 +165,7 @@ def recover_response(folder, a, reg, policy, cfg, task, index, parent, initial):
     finally:
         sr.close()
     publish(recovered / "result.json", updated)
-    publish(folder / "smoke" / "receipts" / (key + ".json"), updated)
+    publish(folder / phase / "receipts" / (key + ".json"), updated)
     print(
         f"Recovered {key} score={result['score']} steps={result['steps']} "
         f"items={len(items)} additional_api_calls=0",
@@ -269,10 +279,108 @@ def import_smoke(source, destination, config):
     print("Imported smoke to", destination)
 
 
+def import_learning(source, destination, config, *, quarantine_invalid=False):
+    """Keep all three smoke histories and the committed TraceEvo learning prefix."""
+    from .compare import SYSTEMS, aligned_rows
+
+    source, destination = Path(source).resolve(), Path(destination).resolve()
+    require(source.is_dir() and not destination.is_relative_to(source), "Choose separate run directories")
+    require(not destination.exists(), "Destination exists. Resume that run instead of importing again.")
+    commit = git_info()
+    cfg, texts = load_config(config)
+    with lock(source / ".suite.lock"), tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        manifest = read(source / "task_manifest.json")
+        validate_manifest(manifest)
+        preflight = read(source / "adapter_preflight.json")
+        require(
+            preflight["match"] and preflight["profile"] == manifest["source_profile"], "Preflight mismatch"
+        )
+        require(
+            not any((source / s / "dev").exists() for s in SYSTEMS)
+            and not any((source / s / "learn").exists() for s in SYSTEMS if s != "traceevo")
+            and not (source / "traceevo/learn/summary.json").exists(),
+            "Expected an interruption during TraceEvo learning",
+        )
+        aligned_rows(source, "smoke")
+        stage = Path(tmp) / "run"
+        publish(stage / "task_manifest.json", manifest)
+        publish(stage / "adapter_preflight.json", preflight)
+        for system in SYSTEMS:
+            original, folder = source / system, stage / system
+            reg = read(original / "registration.json")
+            binding = reg["binding"]
+            require(binding["code_commit"] == LEARN_COMMIT, "Unsupported learning run revision")
+            require(
+                read(original / "smoke/summary.json")["engineering_smoke_gate_passed"], "Smoke gate failed"
+            )
+            # Regenerate path-dependent reports in the destination; never edit the source attempts.
+            shutil.copytree(original / "artifacts", folder / "artifacts")
+            a = Artifacts(folder / "artifacts")
+            active_cfg = dict(cfg, system=system, approved_for_paid_run=True)
+            require(
+                a.get(binding["config_ref"]) == active_cfg and a.get(binding["manifest_ref"]) == manifest,
+                "Changed configuration or task manifest",
+            )
+            policy = make_policy(a, active_cfg, *texts)
+            require(policy == binding["policy_bundle_ref"], "Policy changed since learning started")
+            if quarantine_invalid:
+                active_cfg["quarantine_invalid"] = True
+            new_reg = dict(
+                reg, binding=dict(binding, code_commit=commit, config_ref=a.put("config", active_cfg))
+            )
+            for phase in ("smoke", "learn") if system == "traceevo" else ("smoke",):
+                for name in ("attempts", "receipts"):
+                    src = original / phase / name
+                    if src.is_dir():
+                        shutil.copytree(src, folder / phase / name)
+                rows = phase_rows(folder, phase)
+                tasks = manifest["groups"][phase]
+                if phase == "learn":
+                    n = len(rows)
+                    require(n < len(tasks), "Expected an uncommitted learning attempt")
+                    parent = MemoryStore(a, cfg["scope_id"] + ":" + reg["run_id"] + ":formal").empty()
+                    for i, row in enumerate(rows):
+                        require(
+                            receipt_matches(reg, phase, row)
+                            and row["system"] == system
+                            and row["task_id"] == tasks[i]["task_id"]
+                            and row["task_index"] == i
+                            and row["bank_snapshot_ref"] == parent
+                            and row["arm"] == "B",
+                            "Broken learning prefix",
+                        )
+                        parent = row["bank_after_ref"]
+                    recover_response(
+                        folder, a, reg, policy, active_cfg, tasks[n], n, parent, None, phase=phase
+                    )
+                    rows = phase_rows(folder, phase)
+                checks = audit(folder, phase)
+                require(
+                    not checks["consistency_errors"] and checks["committed_receipts"] == len(rows),
+                    f"Imported {system}/{phase} did not pass audit",
+                )
+                hashes = {r["task_id"]: digest(r) for r in rows}
+                if phase == "learn":
+                    new_reg["imported_learn"] = dict(registration=reg, receipt_hashes=hashes)
+                else:
+                    # Keep imported_smoke intact: some RB rows belong to the earlier v1 prompt.
+                    new_reg["smoke_source"] = dict(binding=binding, receipt_hashes=hashes)
+            publish(folder / "registration.json", new_reg)
+        stage.rename(destination)
+    print("Imported smoke and learning prefix to", destination)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--config", default="configs/base.json")
+    parser.add_argument("--from-learn", action="store_true")
+    parser.add_argument("--quarantine-invalid", action="store_true")
     args = parser.parse_args()
-    import_smoke(args.source, args.output, args.config)
+    if args.from_learn:
+        import_learning(args.source, args.output, args.config, quarantine_invalid=args.quarantine_invalid)
+    elif args.quarantine_invalid:
+        parser.error("--quarantine-invalid requires --from-learn")
+    else:
+        import_smoke(args.source, args.output, args.config)

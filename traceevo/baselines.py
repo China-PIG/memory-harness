@@ -10,7 +10,7 @@ from memory_system.reasoningbank.experience import WRITER_FORMAT, parse_items
 from memory_system.reasoningbank.retrieval import retrieve
 
 from .core import MemorySnapshot, MemoryStore, canonical, digest
-from .memory import ExperienceExtractor, eligible
+from .memory import ExperienceExtractor, InvalidMemoryOutput, eligible, memory_object
 
 BATCH = 4
 DEMO_TOP_N = 2
@@ -105,7 +105,11 @@ class ReasoningBankWriter(ExperienceExtractor):
         raw = self.a.get(raw_ref)
         events = observations(raw)
         response = self.a.get(response_ref)["text"]
-        proposals = parse_items(response, len(events), allow_overflow=True)
+        data = memory_object(response)
+        try:
+            proposals = parse_items(json.dumps(data), len(events), allow_overflow=True)
+        except ValueError as exc:
+            raise InvalidMemoryOutput(str(exc)) from exc
         if require_overflow and len(proposals) <= RB_LIMIT:
             raise ValueError("No excess memory items to recover")
         selection = dict(proposed=len(proposals), kept=min(len(proposals), RB_LIMIT), order="model")
@@ -169,10 +173,17 @@ def expel_changes(store, raw, raw_ref, demo, operations):
     sources = [x["source_refs"][0] for x in examples[-(BATCH - 1) :]] + [raw_ref]
     source_ref = store.a.put("expel_batch", {"success_refs": sources})
     state = rule_state(prior)
-    after, changes = apply_operations(state, operations, source_ref, allowed_ids={u.id for u in state.U})
+    # Validate the stored state outside of the model-output error boundary.
+    from memory_system.expel.system import validate_state
+
+    validate_state(state)
+    try:
+        after, changes = apply_operations(state, operations, source_ref, allowed_ids={u.id for u in state.U})
+    except (TypeError, ValueError) as exc:
+        raise InvalidMemoryOutput("invalid ExpeL rule operations") from exc
     for op in operations:
         if len(op.get("content", "")) > 200:
-            raise ValueError("rule length")
+            raise InvalidMemoryOutput("rule length")
     old = {x["experience_id"]: (x, ref) for x, ref in zip(prior, store.open(parent)["experience_refs"])}
     updated = [item]
     for unit in after.U:
@@ -239,19 +250,19 @@ class ExpeLWriter(ExperienceExtractor):
             )
             text, ref = completion(self, self.prompt[label], view, rec)
             responses.append(ref)
-            return json.loads(text)
+            return memory_object(text)
 
         if self.a.get(raw["feedback_ref"])["score"] == 1:
-            demo = ask("demo", trajectory(raw))["demonstration"]
+            demo = ask("demo", trajectory(raw)).get("demonstration")
             if not isinstance(demo, str) or not demo.strip() or len(demo) > 600:
-                raise ValueError("invalid demonstration")
+                raise InvalidMemoryOutput("invalid demonstration")
             prior = store.items(raw["bank_snapshot_ref"])
             examples = [x for x in prior if x["kind"] == "demo"]
             if (len(examples) + 1) % BATCH == 0:
                 successes = [trajectory(self.a.get(x["source_refs"][0])) for x in examples[-(BATCH - 1) :]]
                 operations = ask(
                     "rules", dict(successes=successes + [trajectory(raw)], rules=rule_list(rule_state(prior)))
-                )["operations"]
+                ).get("operations")
         items, removed, changes = expel_changes(store, raw, raw_ref, demo, operations)
         rec.emit("expel_update", changes=changes, removed=removed, success=bool(demo))
         return items, self.a.put(

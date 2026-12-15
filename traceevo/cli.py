@@ -164,8 +164,11 @@ def phase_rows(root, phase):
 def receipt_matches(reg, phase, row):
     if row["run_id"] != reg["run_id"] or row["phase"] != phase:
         return False
-    if phase == "smoke" and "imported_smoke" in reg:
-        imported = reg["imported_smoke"]
+    if phase == "smoke" and "smoke_source" in reg:
+        if reg["smoke_source"]["receipt_hashes"].get(row["task_id"]) != digest(row):
+            return False
+    if phase in ("smoke", "learn") and f"imported_{phase}" in reg:
+        imported = reg[f"imported_{phase}"]
         if row["task_id"] in imported["receipt_hashes"]:
             return (
                 digest(row) == imported["receipt_hashes"][row["task_id"]]
@@ -232,6 +235,8 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
     )
     cfg["system"] = system
     cfg["approved_for_paid_run"] = True
+    if getattr(args, "quarantine_invalid", False):
+        cfg["quarantine_invalid"] = True
     if system == "expel":
         require(cfg["feedback_to_extractor"], "ExpeL requires train feedback")
     require(
@@ -376,6 +381,10 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
                     publish(path, r)
                     progress = ""
                 rows.append(r)
+                if r["learning_status"] == "quarantined":
+                    print(
+                        "QUARANTINED", system, phase, key, r["learning_error"], "bank unchanged", flush=True
+                    )
                 if paired_initial is not None:
                     require(paired_initial == r["initial_ref"], "paired initial mismatch")
                 if phase == "dev":
@@ -403,9 +412,9 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
             rows=rows,
             aggregate={arm: summarize([r for r in rows if r["arm"] == arm], len(planned)) for arm in arms},
         )
+        if f"imported_{phase}" in reg:
+            summary[f"imported_{phase}"] = reg[f"imported_{phase}"]
         if phase == "smoke":
-            if "imported_smoke" in reg:
-                summary["imported_smoke"] = reg["imported_smoke"]
             summary["engineering_smoke_gate_passed"] = bool(
                 len(rows) == 12
                 and any(r["learning_status"] == "written" for r in rows)
@@ -444,6 +453,7 @@ def export(root, phase):
         "score",
         "steps",
         "learning_status",
+        "learning_error",
         "B",
         "C",
         "R",
