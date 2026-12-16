@@ -206,6 +206,9 @@ def main():
     parser.add_argument("--allow-paid", action="store_true")
     parser.add_argument("--retry-interrupted", action="store_true")
     parser.add_argument(
+        "--slow-maas", action="store_true", help="Use bounded long 429 backoff for a registered dev run"
+    )
+    parser.add_argument(
         "--quarantine-invalid",
         action="store_true",
         help="Keep the task score but reject malformed memory batches without a retry",

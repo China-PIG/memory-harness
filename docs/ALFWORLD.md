@@ -85,6 +85,21 @@ bash scripts/resume_alfworld.sh --from-learn --quarantine-invalid --allow-paid
 
 可选的 `--quarantine-invalid` 在首次导入时固定，后续续跑须保持该选项一致。它对三个系统的后续提炼同样生效。已正常收到模型完整回答但结构、引用或规则操作未通过校验时，保留任务得分、原始输出和成本，整批拒绝写入，不自动重试并继续下一题。终端会显示 `QUARANTINED`，`per_task.csv` 的 `learning_error` 列记录原因，`learn/comparison.csv` 的 `quarantined` 列统计次数。分析学习结果时请报告该数值和使用的选项。不加该选项时按原流程停止。模型调用异常、输出截断、环境、文件或写入错误始终会停止运行。
 
+## 评测遇到连续 HTTP 429
+
+若已在 `c838294` 版本用 `--from-learn --quarantine-invalid` 完成学习、评测中途遭遇限流，可在原项目目录更新后续跑。以下命令沿用 `runs/alfworld-full-seed42-rbfix-continued`，保留已经提交的结果。中断题从第一个动作重新执行，可能产生额外费用。
+
+```bash
+git pull --ff-only
+TE_DATA="$PWD/data/alfworld-official" bash scripts/resume_alfworld.sh --from-learn --quarantine-invalid --slow-maas --retry-interrupted --allow-paid
+```
+
+`--slow-maas` 只续跑 dev。默认配置下，同一客户端的请求起始时间至少相隔 6 秒。遇到 429 时停留在当前步骤，保留环境与请求内容，最多发起 5 次 HTTP 尝试。重试前默认分别等待 60、120、240、480 秒。如果服务端要求更长时间，会遵守 `Retry-After`，超过 900 秒则停止。若返回 `insufficient_quota` 则直接停止。其他 HTTP 状态码不会触发这个策略。
+
+错误日志只记录识别出的错误码、分类和退避信息。可根据 [华为云 MaaS 错误码](https://support.huaweicloud.com/model-call-maas/model-call-035.html) 判断请求频率、Token 速率或平台保护等情况。未识别到错误码时会显示 `unknown`。
+
+原始注册文件保持不变。仅允许同版本或从 `c838294` 到本次限流补丁的直接升级，仍核对配置、环境、策略和数据。新尝试的请求间隔、重试预算和实际提交号记录在对应系统的 `dev/transport.json`，每个新结果通过 `transport_ref` 关联。报告运行时间和调用成本时应注明重试策略的变化。
+
 ## 评测口径
 
 | 阶段 | 任务 | 每个系统的行为 |

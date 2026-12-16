@@ -24,6 +24,37 @@ from .core import Artifacts, MemoryStore, digest, filehash, new_id, publish, rea
 from .models import MaaSClient
 from .runner import EpisodeRunner, make_policy
 
+DEV_BASE = "c838294c300871250a409789ddaf976d3e5bbbec"
+SLOW_TRANSPORT = dict(min_interval_s=6.0, retry_delay_s=60, max_retry_wait_s=900, max_attempts=5)
+
+
+def dev_transport_revision(commit, registered):
+    """Only the reviewed transport patch can continue a c838294 dev registration."""
+    if commit == registered:
+        return
+    root = Path(__file__).resolve().parent.parent
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+
+    require(
+        registered == DEV_BASE and git("log", "-1", "--format=%P", commit) == DEV_BASE,
+        "transport continuation requires the direct rate-limit patch for c838294",
+    )
+    paths = set(git("diff", "--name-only", DEV_BASE, commit).splitlines())
+    require(
+        paths
+        <= {
+            "traceevo/cli.py",
+            "traceevo/compare.py",
+            "traceevo/models.py",
+            "scripts/resume_alfworld.sh",
+            "tests/test_rate_limit.py",
+            "docs/ALFWORLD.md",
+        },
+        "unexpected code changes since the registered dev run",
+    )
+
 
 def require(cond, message):
     if not cond:
@@ -226,6 +257,12 @@ def summarize(rows, planned):
 def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
     root = Path(args.run_dir).resolve()
     phase = args.phase
+    slow = getattr(args, "slow_maas", False)
+    if slow:
+        require(
+            phase == "dev" and (root / "registration.json").is_file(),
+            "slow continuation is only for registered dev runs",
+        )
     manifest = read(args.manifest)
     validate_manifest(manifest)
     cfg, texts = load_config(args.config)
@@ -270,6 +307,13 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
             environment_ref=a.put("environment_profile", envprofile),
             code_commit=git_info(),
         )
+        registration = root / "registration.json"
+        executing_commit = binding["code_commit"]
+        if slow:
+            original = read(registration)["binding"]
+            dev_transport_revision(executing_commit, original["code_commit"])
+            # The registered experiment is immutable. Record the transport revision separately.
+            binding["code_commit"] = original["code_commit"]
         if reference is not None:
             other = read(reference / "registration.json")["binding"]
             common = Artifacts(reference / "artifacts").get(other["config_ref"])
@@ -287,7 +331,6 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
             ):
                 require(active[key] == baseline[key], "shared comparison policy mismatch: " + key)
             binding["paired_run_id"] = read(reference / "registration.json")["run_id"]
-        registration = root / "registration.json"
         if registration.exists():
             reg = read(registration)
             require(reg["binding"] == binding, "run inputs changed; use new run ID")
@@ -316,8 +359,26 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
             print("Already complete:", root / phase / "summary.json")
             return
         # shared clients: same DeepSeek profile across roles and arms
-        model = MaaSClient(cfg["chat"])
-        embedder = MaaSClient(cfg["embedding"])
+        profiles = {k: dict(cfg[k]) for k in ("chat", "embedding")}
+        transport = root / phase / "transport.json"
+        if slow:
+            for profile in profiles.values():
+                for key, value in SLOW_TRANSPORT.items():
+                    profile[key] = max(profile[key], value)
+            metadata = dict(
+                registered_commit=binding["code_commit"],
+                executing_commit=executing_commit,
+                run_id=run_id,
+                profiles=profiles,
+                policy_bundle_ref=policy,
+            )
+            publish(transport, metadata)
+            transport_ref = a.put("transport", metadata)
+            print("Slow MaaS retry policy:", transport, flush=True)
+        elif transport.exists():
+            raise ValueError("Resume this dev run with --slow-maas")
+        model = MaaSClient(profiles["chat"])
+        embedder = MaaSClient(profiles["embedding"])
         runner = EpisodeRunner(a, store, model, embedder, cfg, policy)
         current = empty
         rows = []
@@ -363,6 +424,8 @@ def run_phase(args, *, system="traceevo", reference=None, allow_paid=False):
                         attempt_dir=attempt,
                         expected_initial_ref=paired_initial if arm == "B" else None,
                     )
+                    if slow:
+                        r["transport_ref"] = transport_ref
                     publish(attempt / "result.json", r)
                     # Do not convert API/environment errors into success/failure or silently retry a whole task.
                     if r["score"] is None or r["learning_status"] == "error":

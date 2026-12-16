@@ -19,16 +19,19 @@ export TE_CONFIG="${TE_CONFIG:-$PWD/configs/base.json}"
 unset TE_ARCHIVE
 
 paid=false
+phase=all
 for opt in "$@"; do
     case "$opt" in
         --allow-paid) paid=true ;;
         --retry-interrupted) ;;
+        --slow-maas) phase=dev ;;
         --quarantine-invalid) import_args+=(--quarantine-invalid) ;;
         *) echo "Unknown option: $opt" >&2; exit 2 ;;
     esac
 done
 if [[ -d .venv-alfworld ]]; then source .venv-alfworld/bin/activate; fi
 if [[ ! -d "$TE_RUN_DIR" ]]; then
+    [[ "$phase" != dev ]] || { echo "Missing original run: $TE_RUN_DIR" >&2; exit 1; }
     python -m traceevo.recover --source "$source_run" --output "$TE_RUN_DIR" --config "$TE_CONFIG" "${import_args[@]}"
 fi
 echo "Run directory: $TE_RUN_DIR"
@@ -41,5 +44,5 @@ fi
 : "${MAAS_API_KEY:?Set MAAS_API_KEY to resume the paid run}"
 exec > >(tee -a "$TE_RUN_DIR/overnight.log") 2>&1
 trap 'rc=$?; printf "Finished %s exit=%s\n" "$(date -Is)" "$rc"' EXIT
-bash scripts/alfworld.sh all "$@"
+bash scripts/alfworld.sh "$phase" "$@"
 cat "$TE_RUN_DIR/dev/comparison.csv"

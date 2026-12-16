@@ -3,10 +3,12 @@
 import json
 import math
 import os
+import re
 import socket
 import time
 import urllib.error
 import urllib.request
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
 from .core import new_id
@@ -14,6 +16,38 @@ from .core import new_id
 
 class ModelError(RuntimeError):
     pass
+
+
+def rate_limit_details(error):
+    """Keep classified metadata only. Provider error bodies can echo prompts and credentials."""
+    header = (error.headers or {}).get("Retry-After")
+    try:
+        seconds = float(header)
+    except (TypeError, ValueError):
+        try:
+            seconds = parsedate_to_datetime(header).timestamp() - time.time() if header else 0
+        except (TypeError, ValueError, OverflowError, OSError):
+            seconds = 0
+    seconds = max(0, math.ceil(seconds)) if math.isfinite(seconds) else 0
+    try:
+        body = json.loads(error.read(16384))
+    except (ValueError, OSError, AttributeError):
+        body = {}
+    body = body if isinstance(body, dict) else {}
+    inner = body.get("error")
+    inner = inner if isinstance(inner, dict) else {}
+    code = str(body.get("error_code") or inner.get("code") or body.get("code") or "")
+    if not re.fullmatch(r"(?:ModelArts|APIG)\.\d{3,8}|insufficient_quota|rate_limit_exceeded", code):
+        code = None
+    reason = {
+        "ModelArts.81101": "request_rate",
+        "ModelArts.81114": "tokens_per_minute",
+        "ModelArts.81111": "traffic_spike",
+        "ModelArts.81116": "scaling_protection",
+        "insufficient_quota": "insufficient_quota",
+        "rate_limit_exceeded": "rate_limit",
+    }.get(code, "unknown")
+    return dict(provider_code=code, limit_reason=reason, retry_after_s=seconds)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -115,7 +149,25 @@ class MaaSClient:
                 return data
             except urllib.error.HTTPError as e:
                 last_error = f"HTTP_{e.code}"
-                retry = e.code == 429 and attempt < cfg["max_attempts"]
+                details = {}
+                retry = False
+                if e.code == 429:
+                    details = rate_limit_details(e)
+                    wait = max(cfg["retry_delay_s"] * 2 ** (attempt - 1), details["retry_after_s"])
+                    retry = (
+                        attempt < cfg["max_attempts"]
+                        and wait <= cfg["max_retry_wait_s"]
+                        and details["limit_reason"] != "insufficient_quota"
+                    )
+                    details["wait_s"] = wait if retry else None
+                    action = f"wait={wait}s" if retry else "stopped"
+                    print(
+                        f"HTTP_429 {role} attempt={attempt}/{cfg['max_attempts']} "
+                        f"code={details['provider_code'] or 'unknown'} reason={details['limit_reason']} "
+                        f"retry_after={details['retry_after_s']}s {action}",
+                        flush=True,
+                    )
+                e.close()
                 rec.emit(
                     "model_error",
                     call_id=call_id,
@@ -124,19 +176,11 @@ class MaaSClient:
                     role=role,
                     error_type=last_error,
                     retry=retry,
+                    **details,
                     usage=None,
                     latency_ms=round((time.monotonic() - start) * 1000, 2),
                 )
                 if retry:
-                    try:
-                        wait = max(
-                            cfg["retry_delay_s"] * 2 ** (attempt - 1),
-                            float(e.headers.get("Retry-After", "0")),
-                        )
-                    except (ValueError, AttributeError):
-                        wait = cfg["retry_delay_s"] * 2 ** (attempt - 1)
-                    if wait > cfg["max_retry_wait_s"]:
-                        raise ModelError("rate limit wait exceeds configured limit") from None
                     self.sleep(wait)
                     continue
                 raise ModelError(last_error) from None
